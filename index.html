@@ -167,6 +167,8 @@ const ORG="";
 const HEADER_ROW=true;   // indirilen .txt dosyasının ilk satırına kolon başlıkları yazılsın mı
 /* Kullanıcı listesi dosyası (HTML ile aynı klasörde olmalı) */
 const USER_FILE="users.csv";
+/* Türkiye İl-İlçe listesi dosyası (HTML ile aynı klasörde olmalı) */
+const TR_FILE="tr_il_ilce.csv";
 /* Firma tipi (VC_FLAG) seçenekleri – açıklamalar operasyondan teyit edilince doldurulacak */
 const VCF=[["1",""],["4",""],["5",""],["6",""],["9",""]];
 /* ===================================================================== */
@@ -239,9 +241,9 @@ const T={
   {k:"COMPANY_NAME_1",tr:"Unvan",t:"text",c:"d",req:1,max:100,note:"Boş gelirse sistem kaydı ekleyemez"},
   {k:"BRANCH_DEFINITION",tr:"Şube Tanımı",t:"text",c:"t",max:100},
   {k:"DISPLAY_NAME",tr:"Görünen Ad",t:"text",c:"d",max:100},
-  {k:"CITY_CODE",tr:"İl Kodu",t:"text",c:"s",note:"Sistemde hiçbir alana aktarılmaz"},
-  {k:"CITY",tr:"İl",t:"text",c:"t",max:40},
-  {k:"POSTAL_CODE",tr:"Posta Kodu",t:"text",c:"s",max:21},
+  {k:"CITY_CODE",tr:"İl Kodu",t:"text",c:"s",note:"İl seçilince veya posta kodu girilince otomatik dolar"},
+  {k:"CITY",tr:"İl",t:"sel",l:"TR_CITY",max:40},
+  {k:"POSTAL_CODE",tr:"Posta Kodu",t:"text",c:"s",max:21,note:"5 haneli TR posta kodu girilince il ve ilçe otomatik dolar"},
   {k:"COMPANY_ADDRESS_1",tr:"Adres",t:"text",c:"d",req:1,max:200,note:"Boş gelirse sistem kaydı ekleyemez"},
   {k:"COMPANY_GLN",tr:"Firma GLN",t:"text",c:"t",max:100},
   {k:"SHIP_TO_GLN",tr:"Teslim GLN",t:"text",c:"t",max:20},
@@ -251,7 +253,7 @@ const T={
   {k:"E_INVOICE",tr:"E-Fatura",t:"sel",fix:EFT,max:1},
   {k:"COMPANY_TYPE",tr:"Şirket Tipi",t:"sel",max:20},
   {k:"COUNTRY_CODE",tr:"Ülke",t:"sel",l:"COUNTRY",max:3,df:"TR"},
-  {k:"DISTRICT",tr:"İlçe",t:"text",c:"t",max:40}]}
+  {k:"DISTRICT",tr:"İlçe",t:"sel",l:"TR_DIST",max:40}]}
 };
 T.p7.xl=Object.fromEntries(T.p7.cols.map(c=>[c.k,c.k]));
 const TABS=["p5","p8","p7"];
@@ -477,19 +479,218 @@ async function clearBig(id){const b=BIG[id];
  localStorage.setItem(b.no,"1");setBig(id,{});b.stamp="kaldirildi";
  bigInfo();}
 
-function opts(c){const o=DATA[curOrg()];const L=c.fix||(o&&o[c.l||c.k])||[];
+
+/* ---------- Türkiye İl / İlçe / Posta Kodu Yönetimi ---------- */
+let TR_CITIES=[]; // [[CITY, CITY_CODE], ...]
+const TR_DIST_BY_CITY=new Map(); // CITY -> [DISTRICT, ...]
+const TR_CODE_BY_CITY=new Map(); // CITY -> CITY_CODE
+const TR_CITY_BY_CODE=new Map(); // CITY_CODE -> CITY
+const TR_NORM_CITY=new Map(); // normalized -> canonical CITY
+const TR_NORM_DIST=new Map(); // CITY -> Map(normalized -> canonical DISTRICT)
+const ZIP_CACHE=new Map(); // 5-digit zip -> {city, code, dist}
+
+function trNorm(s){
+ return String(s||"").trim()
+  .replace(/İ/g,"I").replace(/ı/g,"I").replace(/i/g,"I")
+  .replace(/Ş/g,"S").replace(/ş/g,"S")
+  .replace(/Ğ/g,"G").replace(/ğ/g,"G")
+  .replace(/Ü/g,"U").replace(/ü/g,"U")
+  .replace(/Ö/g,"O").replace(/ö/g,"O")
+  .replace(/Ç/g,"C").replace(/ç/g,"C")
+  .toUpperCase().replace(/[^A-Z0-9]/g,"");
+}
+
+function buildTrGeo(rows){
+ TR_CITIES=[];TR_DIST_BY_CITY.clear();TR_CODE_BY_CITY.clear();TR_CITY_BY_CODE.clear();TR_NORM_CITY.clear();TR_NORM_DIST.clear();
+ const seenCity=new Set();
+ rows.forEach((r,i)=>{
+  if(r.length<3)return;
+  const code=(r[0]||"").trim().padStart(2,"0"),city=(r[1]||"").trim(),dist=(r[2]||"").trim();
+  if(!city)return;
+  if(i===0&&["CITY_CODE","IL_KODU","PLAKA"].includes(city.toUpperCase())||["CITY","IL"].includes(city.toUpperCase()))return;
+  if(!seenCity.has(city)){
+   seenCity.add(city);
+   TR_CITIES.push([city,code]);
+   TR_CODE_BY_CITY.set(city,code);
+   TR_CITY_BY_CODE.set(code,city);
+   TR_NORM_CITY.set(trNorm(city),city);
+   TR_DIST_BY_CITY.set(city,[]);
+   TR_NORM_DIST.set(city,new Map());
+  }
+  if(dist){
+   const arr=TR_DIST_BY_CITY.get(city);
+   if(!arr.includes(dist))arr.push(dist);
+   TR_NORM_DIST.get(city).set(trNorm(dist),dist);
+  }
+ });
+ /* Yaygın kısa ad eşleştirmeleri */
+ [["AFYON","AFYONKARAHISAR"],["MARAS","KAHRAMANMARAS"],["ANTEP","GAZIANTEP"],["URFA","SANLIURFA"],["ICEL","MERSIN"]].forEach(([alias,target])=>{
+  const canon=TR_NORM_CITY.get(target);
+  if(canon)TR_NORM_CITY.set(alias,canon);
+ });
+}
+
+async function loadTrGeo(){
+ if(TR_CITIES.length)return;
+ try{
+  const res=await fetch(TR_FILE+"?t="+Date.now(),{cache:"no-store"});
+  if(!res.ok)return;
+  buildTrGeo(parseCSV(decode(await res.arrayBuffer())));
+  refreshOrg();
+ }catch(e){}
+}
+
+function resolveCity(raw){
+ const s=String(raw||"").trim();if(!s)return "";
+ if(TR_CODE_BY_CITY.has(s))return s;
+ const n=trNorm(s);
+ if(TR_NORM_CITY.has(n))return TR_NORM_CITY.get(n);
+ /* "ISTANBUL - TUZLA" veya "MENTEŞE/MUĞLA" gibi birleşik ifadelerden ili yakala */
+ const parts=s.split(/[-/(),]+/).map(x=>trNorm(x)).filter(Boolean);
+ for(const p of parts){if(TR_NORM_CITY.has(p))return TR_NORM_CITY.get(p);}
+ return s;
+}
+
+function resolveDist(city,raw){
+ const s=String(raw||"").trim();if(!s||!city)return s;
+ const dm=TR_NORM_DIST.get(city);if(!dm)return s;
+ const n=trNorm(s);
+ if(dm.has(n))return dm.get(n);
+ for(const [k,v] of dm){if(n.includes(k)||k.includes(n))return v;}
+ return s;
+}
+
+function distOptsHtml(city,selectedDist){
+ const list=(city&&TR_DIST_BY_CITY.get(city))||[];
+ let html='<option value="">(boş)</option>';
+ const all=[...list];
+ if(selectedDist&&!all.includes(selectedDist))all.unshift(selectedDist);
+ html+=all.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join("");
+ return html;
+}
+
+function onCityChange(sel){
+ const tr=sel.closest("tr");if(!tr)return;
+ const city=sel.value;
+ const codeInp=tr.querySelector('[data-k="CITY_CODE"]');
+ const distSel=tr.querySelector('[data-k="DISTRICT"]');
+ if(codeInp)codeInp.value=TR_CODE_BY_CITY.get(city)||"";
+ if(distSel){
+  const prev=distSel.value;
+  distSel.innerHTML=distOptsHtml(city,"");
+  const matched=resolveDist(city,prev);
+  if(matched&&[...distSel.options].some(o=>o.value===matched))distSel.value=matched;
+ }
+}
+
+function onCityCodeChange(inp){
+ const tr=inp.closest("tr");if(!tr)return;
+ const raw=inp.value.trim();if(!raw)return;
+ const code=raw.padStart(2,"0");
+ const city=TR_CITY_BY_CODE.get(code);
+ if(city){
+  inp.value=code;
+  const citySel=tr.querySelector('[data-k="CITY"]');
+  if(citySel&&citySel.value!==city){citySel.value=city;onCityChange(citySel);}
+ }
+}
+
+async function lookupZip(zip){
+ if(ZIP_CACHE.has(zip))return ZIP_CACHE.get(zip);
+ try{
+  const res=await fetch("https://api.zippopotam.us/tr/"+encodeURIComponent(zip));
+  if(!res.ok){ZIP_CACHE.set(zip,null);return null;}
+  const data=await res.json();
+  const place=(data.places&&data.places[0])||null;
+  if(!place){ZIP_CACHE.set(zip,null);return null;}
+  const rawState=place["state"]||"";
+  const rawPlace=place["place name"]||"";
+  const city=resolveCity(rawState)||resolveCity(rawPlace);
+  const code=TR_CODE_BY_CITY.get(city)||"";
+  /* place name genelde "Tuzla / İstanbul" veya "Merkez" biçimindedir */
+  const distCandidate=rawPlace.split("/")[0].trim();
+  const dist=resolveDist(city,distCandidate);
+  const out={city,code,dist};
+  ZIP_CACHE.set(zip,out);
+  return out;
+ }catch(e){return null;}
+}
+
+async function onPostalInput(inp){
+ const tr=inp.closest("tr");if(!tr)return;
+ const countrySel=tr.querySelector('[data-k="COUNTRY_CODE"]');
+ if(countrySel&&countrySel.value&&countrySel.value!=="TR")return;
+ const digits=inp.value.replace(/\D/g,"");
+ if(digits.length!==5)return;
+ const hit=await lookupZip(digits);
+ if(!hit||!hit.city)return;
+ const citySel=tr.querySelector('[data-k="CITY"]');
+ const codeInp=tr.querySelector('[data-k="CITY_CODE"]');
+ const distSel=tr.querySelector('[data-k="DISTRICT"]');
+ if(citySel){
+  if(![...citySel.options].some(o=>o.value===hit.city)){
+   citySel.add(new Option(hit.city,hit.city));
+  }
+  citySel.value=hit.city;
+ }
+ if(codeInp&&hit.code)codeInp.value=hit.code;
+ if(distSel){
+  distSel.innerHTML=distOptsHtml(hit.city,hit.dist);
+  if(hit.dist)distSel.value=hit.dist;
+ }
+}
+
+function opts(c){
+ if(c.l==="TR_CITY"){
+  return '<option value="">(boş)</option>'+TR_CITIES.map(([city,code])=>`<option value="${esc(city)}">${esc(city)} (${esc(code)})</option>`).join("");
+ }
+ if(c.l==="TR_DIST")return '<option value="">(önce il seçin)</option>';
+ const o=DATA[curOrg()];const L=c.fix||(o&&o[c.l||c.k])||[];
  return '<option value="">(boş)</option>'+L.map(([k,v])=>`<option value="${esc(k)}">${esc(String(k).trim()===""?"(boşluk)":k)}${v?" - "+esc(v):""}</option>`).join("");}
 function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
- if(c.t==="sel")return `<select data-k="${c.k}"${ti}>${opts(c)}</select>`;
+ if(c.t==="sel"){
+  const ev=t==="p7"&&c.k==="CITY"?' onchange="onCityChange(this)"':'';
+  return `<select data-k="${c.k}"${ti}${ev}>${opts(c)}</select>`;
+ }
  if(c.t==="lk")return `<input class="${c.c}" data-k="${c.k}" list="dl_${c.l}" autocomplete="off"${ti} placeholder="${esc(c.tr)}" oninput="lkInput(this)" onchange="lkShow(this)"><span class="ds"></span>`;
- const ev=t==="p5"&&c.k==="ARTICLE_CODE"?' onchange="p5Mark(this)"':(t==="p7"&&c.k==="COMPANY_CODE"?' onchange="p7Mark(this)"':'');
+ let ev="";
+ if(t==="p5"&&c.k==="ARTICLE_CODE")ev=' onchange="p5Mark(this)"';
+ else if(t==="p7"&&c.k==="COMPANY_CODE")ev=' onchange="p7Mark(this)"';
+ else if(t==="p7"&&c.k==="CITY_CODE")ev=' onchange="onCityCodeChange(this)"';
+ else if(t==="p7"&&c.k==="POSTAL_CODE")ev=' oninput="onPostalInput(this)" onchange="onPostalInput(this)"';
  return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="${esc(c.tr)}" ${(c.t==="num"||c.t==="dec")?'inputmode="decimal"':''}${ev}>`;}
 const tb=t=>$("tb_"+t);
 function addRow(t,vals){const tr=document.createElement("tr");
  tr.innerHTML="<td></td>"+T[t].cols.map(c=>"<td>"+cell(c,t)+"</td>").join("")+`<td><button onclick="this.closest('tr').remove();renum('${t}')">Sil</button></td>`;
  tb(t).appendChild(tr);if(vals)setVals(tr,vals);renum(t);markRow(t,tr);return tr;}
 function getVals(tr){const o={};tr.querySelectorAll("[data-k]").forEach(e=>o[e.dataset.k]=e.value);return o;}
-function setVals(tr,o){tr.querySelectorAll("[data-k]").forEach(e=>{if(o[e.dataset.k]!==undefined)e.value=o[e.dataset.k];});}
+function setVals(tr,o){
+ if(o.CITY!==undefined||o.CITY_CODE!==undefined||o.DISTRICT!==undefined){
+  const citySel=tr.querySelector('[data-k="CITY"]');
+  const codeInp=tr.querySelector('[data-k="CITY_CODE"]');
+  const distSel=tr.querySelector('[data-k="DISTRICT"]');
+  if(citySel&&distSel){
+   let city=o.CITY!==undefined?resolveCity(o.CITY):citySel.value;
+   if(!city&&o.CITY_CODE){city=TR_CITY_BY_CODE.get(String(o.CITY_CODE).trim().padStart(2,"0"))||"";}
+   if(city&&![...citySel.options].some(opt=>opt.value===city))citySel.add(new Option(city,city));
+   if(o.CITY!==undefined||city)citySel.value=city;
+   const autoCode=TR_CODE_BY_CITY.get(city)||"";
+   if(codeInp){
+    if(o.CITY_CODE!==undefined&&String(o.CITY_CODE).trim()!=="")codeInp.value=String(o.CITY_CODE).trim();
+    else if(autoCode)codeInp.value=autoCode;
+   }
+   const rawDist=o.DISTRICT!==undefined?o.DISTRICT:distSel.value;
+   const dist=resolveDist(city,rawDist);
+   distSel.innerHTML=distOptsHtml(city,dist);
+   if(dist)distSel.value=dist;
+  }
+ }
+ tr.querySelectorAll("[data-k]").forEach(e=>{
+  const k=e.dataset.k;
+  if(["CITY","CITY_CODE","DISTRICT"].includes(k))return;
+  if(o[k]!==undefined)e.value=o[k];
+ });
+}
 const isEmpty=tr=>!Object.values(getVals(tr)).some(x=>String(x).trim()!=="");
 function copyLast(t){const r=[...tb(t).rows].reverse().find(x=>!isEmpty(x));if(!r){addRow(t);return;}
  const v=getVals(r);T[t].clear.forEach(k=>v[k]="");
@@ -523,7 +724,11 @@ function markRow(t,tr){
 function refreshLk(){TABS.forEach(t=>[...tb(t).rows].forEach(tr=>markRow(t,tr)));}
 
 function refreshOrg(){TABS.forEach(t=>[...tb(t).rows].forEach(tr=>{const v=getVals(tr);
- tr.querySelectorAll("select[data-k]").forEach(s=>{s.innerHTML=opts(T[t].cols.find(x=>x.k===s.dataset.k));});setVals(tr,v);}));
+ tr.querySelectorAll("select[data-k]").forEach(s=>{
+  const col=T[t].cols.find(x=>x.k===s.dataset.k);
+  if(col.l==="TR_DIST")s.innerHTML=distOptsHtml(v.CITY,v.DISTRICT);
+  else s.innerHTML=opts(col);
+ });setVals(tr,v);}));
  refreshLk();}
 orgSel.onchange=refreshOrg;
 
@@ -652,6 +857,7 @@ function startApp(auth){
  CUR_USER=auth.u;
  ALLOWED_ORGS=parseOrgs(auth.orgs);
  $("loginGate").style.display="none";
+ loadTrGeo();
  if(!STARTED){STARTED=true;loadDefault(false);}
  else{if(Object.keys(DATA).length)applyData(DATA,"");bigInfo();}
 }
