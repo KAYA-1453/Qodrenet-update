@@ -859,7 +859,9 @@ function parseOrgs(raw){
 }
 function parseManagePerm(raw){
  const s=String(raw??"").trim().toUpperCase();
- return ["1","EVET","YES","TRUE","ADMIN","YETKILI","Y"].includes(s);
+ if(["1","EVET","YES","TRUE","ADMIN","YETKILI","Y"].includes(s))return true;
+ if(["0","HAYIR","NO","FALSE","N",""].includes(s))return false;
+ return false;
 }
 function applyPerms(){
  const disp=CAN_MANAGE_LK?"":"none";
