@@ -360,16 +360,26 @@ function finish(D){
 function emptyMsg(state){
  return (state==="kaldirildi"?"Projeler kaldırıldı.":"Projeler yüklenmedi.")+" 'Lookup dosyasını yükle' ya da 'Otomatik yükle' ile yükleyin.";}
 
+function allowedOrgs(D){
+ const all=Object.keys(D).sort();
+ if(!ALLOWED_ORGS)return all;
+ const set=new Set(ALLOWED_ORGS);
+ return all.filter(o=>set.has(o));
+}
+
 function applyData(D,stamp,state){
  DATA=D;const n=Object.keys(D).length;
  if(IS_C){
   $("orgFix").textContent="Proje: "+ORG+(D[ORG]&&D[ORG].name?" – "+D[ORG].name:"");
   info.innerHTML=!n?esc(emptyMsg(state)):(D[ORG]?`<span class="chk" title="Yüklü">✓</span>Yüklü`:esc(`${ORG} projesinin listeleri dosyada yok.`));
  }else{
+  const list=allowedOrgs(D);
   const cur=orgSel.value;orgSel.innerHTML="";
-  Object.keys(D).sort().forEach(o=>orgSel.add(new Option(o+" - "+D[o].name,o)));
-  if(cur&&D[cur])orgSel.value=cur;
-  info.innerHTML=n?`<span class="chk" title="Yüklü">✓</span>Yüklü (${n} proje)`:esc(emptyMsg(state));
+  list.forEach(o=>orgSel.add(new Option(o+" - "+D[o].name,o)));
+  if(cur&&list.includes(cur))orgSel.value=cur;
+  if(!n)info.innerHTML=esc(emptyMsg(state));
+  else if(!list.length)info.innerHTML=esc("Bu kullanıcı için yetkili proje bulunamadı.");
+  else info.innerHTML=`<span class="chk" title="Yüklü">✓</span>Yüklü (${list.length} proje)`;
  }
  $("xL").disabled=!n;
  refreshOrg();}
@@ -629,11 +639,19 @@ function saveBlob(b,name){const a=document.createElement("a");a.href=URL.createO
 
 TABS.forEach(t=>{header(t);addRow(t);});
 if(IS_C&&!ORG){alert("Müşteri sürümünde ORG ayarı boş. HTML'in başındaki ayar bloğuna proje kodunu yazın.");}
-const AUTH_KEY="ys19_auth_ok";
-let STARTED=false;
-function startApp(){
+const AUTH_KEY="ys19_auth_data";
+let STARTED=false, CUR_USER="", ALLOWED_ORGS=null;
+function parseOrgs(raw){
+ const s=String(raw??"").trim().toUpperCase();
+ if(!s||s==="*"||s==="ALL"||s==="HEPSI")return null;
+ return s.split(/[,|]+/).map(x=>x.trim()).filter(Boolean);
+}
+function startApp(auth){
+ CUR_USER=auth.u;
+ ALLOWED_ORGS=parseOrgs(auth.orgs);
  $("loginGate").style.display="none";
  if(!STARTED){STARTED=true;loadDefault(false);}
+ else if(Object.keys(DATA).length){applyData(DATA,"");}
 }
 async function doLogin(e){
  e.preventDefault();
@@ -647,15 +665,16 @@ async function doLogin(e){
   const rows=parseCSV(decode(await res.arrayBuffer())).filter(r=>r.some(x=>String(x).trim()!==""));
   const map=new Map();
   rows.forEach((r,i)=>{
-   const k=(r[0]||"").trim(),v=(r[1]||"").trim();
+   const k=(r[0]||"").trim(),v=(r[1]||"").trim(),orgs=(r[2]||"").trim();
    if(!k)return;
    if(i===0&&["KULLANICI_ADI","USER","USERNAME","KOD"].includes(k.toUpperCase()))return;
-   map.set(k,v);
+   map.set(k,{p:v,orgs});
   });
-  if(map.has(u)&&map.get(u)===p){
-   sessionStorage.setItem(AUTH_KEY,u);
+  if(map.has(u)&&map.get(u).p===p){
+   const auth={u,orgs:map.get(u).orgs};
+   sessionStorage.setItem(AUTH_KEY,JSON.stringify(auth));
    $("lp").value="";
-   startApp();
+   startApp(auth);
   }else{
    $("lerr").textContent="Kullanıcı adı veya şifre hatalı.";
   }
@@ -667,10 +686,12 @@ async function doLogin(e){
 }
 function doLogout(){
  sessionStorage.removeItem(AUTH_KEY);
+ CUR_USER="";ALLOWED_ORGS=null;
+ orgSel.innerHTML="";refreshOrg();
  $("loginGate").style.display="flex";
  $("lu").focus();
 }
-if(sessionStorage.getItem(AUTH_KEY)){startApp();}
+try{const saved=JSON.parse(sessionStorage.getItem(AUTH_KEY)||"null");if(saved&&saved.u)startApp(saved);}catch(e){}
 </script>
 </body>
 </html>
