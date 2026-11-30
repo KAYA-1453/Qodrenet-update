@@ -1,5 +1,6 @@
-KULLANICI_ADI,SIFRE
-admin,1234
-operasyon,wms2026
-kaya,1453
-allp,allp2026
+KULLANICI_ADI,SIFRE,ORG_CODES
+admin,1234,*
+operasyon,wms2026,*
+kaya,1453,*
+allp,allp2026,*
+berkan,bn1245,ALCO
