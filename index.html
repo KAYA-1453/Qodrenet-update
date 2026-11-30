@@ -260,8 +260,9 @@ const $=id=>document.getElementById(id);
 const orgSel=$("org"),info=$("info");
 const isXL=(t,k)=>Object.values(T[t].xl).includes(k);
 const curOrg=()=>IS_C?ORG:orgSel.value;
-const artMap=()=>ART[curOrg()]||new Map();
-const cmpMap=()=>CMP[curOrg()]||new Map();
+const isOrgAllowed=o=>!ALLOWED_ORGS||ALLOWED_ORGS.includes(o);
+const artMap=()=>{const o=curOrg();return (o&&isOrgAllowed(o)&&ART[o])||new Map();};
+const cmpMap=()=>{const o=curOrg();return (o&&isOrgAllowed(o)&&CMP[o])||new Map();};
 const normArt=s=>String(s||"").trim().replace(/^0+/,"");
 const now=()=>new Date().toLocaleString("tr-TR");
 
@@ -385,11 +386,12 @@ function applyData(D,stamp,state){
  refreshOrg();}
 
 function bigInfo(){
- ["A","C"].forEach(id=>{const b=BIG[id],n=Object.values(b.obj).reduce((s,m)=>s+m.size,0);
+ ["A","C"].forEach(id=>{const b=BIG[id],n=Object.entries(b.obj).reduce((s,[o,m])=>s+(isOrgAllowed(o)?m.size:0),0);
+  const rawN=Object.values(b.obj).reduce((s,m)=>s+m.size,0);
   b.ok=n>0;
   $(b.el).innerHTML=b.ok?`<span class="chk" title="Yüklü">✓</span>Yüklü (${n.toLocaleString("tr-TR")} ${b.unit})`
-   :esc(b.stamp==="kaldirildi"?`${b.name} kaldırıldı (${b.use} yapılmaz).`:`Yüklü değil (${b.use} yapılmaz).`);
-  $(b.btn).disabled=!b.ok;});
+   :esc(b.stamp==="kaldirildi"?`${b.name} kaldırıldı (${b.use} yapılmaz).`:(rawN>0?`Yetkili proje için ${b.unit} kaydı yok.`:`Yüklü değil (${b.use} yapılmaz).`));
+  $(b.btn).disabled=!rawN;});
  ARTOK=BIG.A.ok;CMPOK=BIG.C.ok;
  refreshLk();}
 
@@ -651,7 +653,7 @@ function startApp(auth){
  ALLOWED_ORGS=parseOrgs(auth.orgs);
  $("loginGate").style.display="none";
  if(!STARTED){STARTED=true;loadDefault(false);}
- else if(Object.keys(DATA).length){applyData(DATA,"");}
+ else{if(Object.keys(DATA).length)applyData(DATA,"");bigInfo();}
 }
 async function doLogin(e){
  e.preventDefault();
@@ -687,7 +689,7 @@ async function doLogin(e){
 function doLogout(){
  sessionStorage.removeItem(AUTH_KEY);
  CUR_USER="";ALLOWED_ORGS=null;
- orgSel.innerHTML="";refreshOrg();
+ orgSel.innerHTML="";refreshOrg();bigInfo();
  $("loginGate").style.display="flex";
  $("lu").focus();
 }
