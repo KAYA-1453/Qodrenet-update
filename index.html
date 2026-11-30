@@ -86,9 +86,9 @@ select{max-width:210px}
   <span id="info3">Yükleniyor...</span>
   <button class="rm" id="xC" onclick="clearBig('C')" title="Sistemdeki firma listesini ve tarayıcıdaki kopyasını kaldırır">Firma listesini kaldır</button>
  </div>
- <div class="row">
-  <label class="file" title="Lookup dosyaları; birden fazla seçilebilir">Lookup dosyasını yükle<input type="file" id="lf" accept=".csv,.txt" multiple></label>
-  <button onclick="loadDefault(true)" title="HTML ile aynı yerdeki lookup dosyalarını yeniden okur">Otomatik yükle</button>
+ <div class="row" id="lkActions">
+  <label class="file" id="btnUploadLk" title="Lookup dosyaları; birden fazla seçilebilir">Lookup dosyasını yükle<input type="file" id="lf" accept=".csv,.txt" multiple></label>
+  <button id="btnAutoLk" onclick="loadDefault(true)" title="HTML ile aynı yerdeki lookup dosyalarını yeniden okur">Otomatik yükle</button>
  </div>
 </div>
 
@@ -450,6 +450,7 @@ async function loadDefault(force){
 
 /* Elle yükleme: liste satırları listeleri, ürün satırları ürün listesini, firma satırları firma listesini değiştirir */
 $("lf").onchange=async e=>{
+ if(!CAN_MANAGE_LK){e.target.value="";return;}
  const files=[...e.target.files];if(!files.length)return;
  const D={},X={A:{},C:{}};let small=0;const cnt={A:0,C:0};const msgs=[];
  for(const file of files){
@@ -470,10 +471,13 @@ $("lf").onchange=async e=>{
 
 /* Kaldırma */
 function clearLists(){
+ if(!CAN_MANAGE_LK)return;
  if(!confirm("Yüklenen projeler (proje, ürün grubu, ülke vb.) kaldırılsın mı?\n\nTablolardaki liste seçimleri boşalır, tarayıcıdaki kopya da silinir.\n'Otomatik yükle'ye basılana ya da dosya seçilene kadar listeler yeniden yüklenmez."))return;
  localStorage.removeItem(KEY);localStorage.setItem(NOL,"1");
  applyData({},"","kaldirildi");}
-async function clearBig(id){const b=BIG[id];
+async function clearBig(id){
+ if(!CAN_MANAGE_LK)return;
+ const b=BIG[id];
  if(!confirm(`${b.name} kaldırılsın mı?\n\n${b.use[0].toUpperCase()+b.use.slice(1)} çalışmaz, tarayıcıdaki kopya da silinir.\n'Otomatik yükle'ye basılana ya da dosya seçilene kadar yeniden yüklenmez.`))return;
  try{await IDB.del(b.key);}catch(e){}
  localStorage.setItem(b.no,"1");setBig(id,{});b.stamp="kaldirildi";
@@ -847,15 +851,28 @@ function saveBlob(b,name){const a=document.createElement("a");a.href=URL.createO
 TABS.forEach(t=>{header(t);addRow(t);});
 if(IS_C&&!ORG){alert("Müşteri sürümünde ORG ayarı boş. HTML'in başındaki ayar bloğuna proje kodunu yazın.");}
 const AUTH_KEY="ys19_auth_data";
-let STARTED=false, CUR_USER="", ALLOWED_ORGS=null;
+let STARTED=false, CUR_USER="", ALLOWED_ORGS=null, CAN_MANAGE_LK=false;
 function parseOrgs(raw){
  const s=String(raw??"").trim().toUpperCase();
  if(!s||s==="*"||s==="ALL"||s==="HEPSI")return null;
  return s.split(/[,|]+/).map(x=>x.trim()).filter(Boolean);
 }
+function parseManagePerm(raw){
+ const s=String(raw??"").trim().toUpperCase();
+ return ["1","EVET","YES","TRUE","ADMIN","YETKILI","Y"].includes(s);
+}
+function applyPerms(){
+ const disp=CAN_MANAGE_LK?"":"none";
+ $("xL").style.display=disp;
+ $("xA").style.display=disp;
+ $("xC").style.display=disp;
+ $("lkActions").style.display=CAN_MANAGE_LK?"flex":"none";
+}
 function startApp(auth){
  CUR_USER=auth.u;
  ALLOWED_ORGS=parseOrgs(auth.orgs);
+ CAN_MANAGE_LK=!!auth.admin;
+ applyPerms();
  $("loginGate").style.display="none";
  loadTrGeo();
  if(!STARTED){STARTED=true;loadDefault(false);}
@@ -873,13 +890,14 @@ async function doLogin(e){
   const rows=parseCSV(decode(await res.arrayBuffer())).filter(r=>r.some(x=>String(x).trim()!==""));
   const map=new Map();
   rows.forEach((r,i)=>{
-   const k=(r[0]||"").trim(),v=(r[1]||"").trim(),orgs=(r[2]||"").trim();
+   const k=(r[0]||"").trim(),v=(r[1]||"").trim(),orgs=(r[2]||"").trim(),perm=(r[3]||"").trim();
    if(!k)return;
    if(i===0&&["KULLANICI_ADI","USER","USERNAME","KOD"].includes(k.toUpperCase()))return;
-   map.set(k,{p:v,orgs});
+   map.set(k,{p:v,orgs,admin:parseManagePerm(perm)});
   });
   if(map.has(u)&&map.get(u).p===p){
-   const auth={u,orgs:map.get(u).orgs};
+   const infoU=map.get(u);
+   const auth={u,orgs:infoU.orgs,admin:infoU.admin};
    sessionStorage.setItem(AUTH_KEY,JSON.stringify(auth));
    $("lp").value="";
    startApp(auth);
@@ -894,11 +912,13 @@ async function doLogin(e){
 }
 function doLogout(){
  sessionStorage.removeItem(AUTH_KEY);
- CUR_USER="";ALLOWED_ORGS=null;
+ CUR_USER="";ALLOWED_ORGS=null;CAN_MANAGE_LK=false;
+ applyPerms();
  orgSel.innerHTML="";refreshOrg();bigInfo();
  $("loginGate").style.display="flex";
  $("lu").focus();
 }
+applyPerms();
 try{const saved=JSON.parse(sessionStorage.getItem(AUTH_KEY)||"null");if(saved&&saved.u)startApp(saved);}catch(e){}
 </script>
 </body>

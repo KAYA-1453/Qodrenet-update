@@ -1,6 +1,5 @@
-KULLANICI_ADI,SIFRE,ORG_CODES,DOSYA_YETKISI
-admin,1234,*,1
-operasyon,wms2026,*,
-kaya,1453,*,1
-allp,allp2026,*,
-berkan,bn1245,ALCO,
+KULLANICI_ADI;SIFRE;ORG_CODES;DOSYA_YETKISI
+admin;1234;*;EVET
+operasyon;wms2026;*;HAYIR
+bayer_user;1234;BAYE;HAYIR
+ornek_ekip;1234;ABBV|BAYE;HAYIR
