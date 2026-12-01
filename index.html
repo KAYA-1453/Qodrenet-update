@@ -312,11 +312,20 @@ const pad=(n,l)=>String(n).padStart(l||2,"0");
 /* Seçim kolonunun seçili projedeki liste değerleri (sabit liste ya da lookup) */
 const listOf=c=>c.fix||((DATA[curOrg()]||{})[c.l||c.k])||[];
 /* Tarihi GG.AA.YYYY biçimine çevirir: Excel seri no, YYYY-AA-GG, GG/AA/YYYY, GG-AA-YYYY, G.A.YYYY */
+function maskDate(el){
+ let d=el.value.replace(/\D/g,"").slice(0,8);
+ if(d.length>4)el.value=d.slice(0,2)+"."+d.slice(2,4)+"."+d.slice(4);
+ else if(d.length>2)el.value=d.slice(0,2)+"."+d.slice(2);
+ else el.value=d;
+}
 function normDate(v){const s=String(v??"").trim();if(!s)return "";
+ if(/^\d{8}$/.test(s))return s.slice(0,2)+"."+s.slice(2,4)+"."+s.slice(4);
+ if(/^\d{6}$/.test(s))return s.slice(0,2)+"."+s.slice(2,4)+".20"+s.slice(4);
  if(/^\d{5}$/.test(s)){const n=Number(s);if(n>20000&&n<80000){const d=new Date(Date.UTC(1899,11,30)+n*86400000);
   return pad(d.getUTCDate())+"."+pad(d.getUTCMonth()+1)+"."+d.getUTCFullYear();}}
  let m=s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);if(m)return pad(m[3])+"."+pad(m[2])+"."+m[1];
  m=s.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{4})/);if(m)return pad(m[1])+"."+pad(m[2])+"."+m[3];
+ m=s.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{2})$/);if(m)return pad(m[1])+"."+pad(m[2])+".20"+m[3];
  return s;}
 function isDate(s){const m=String(s).match(/^(\d{2})\.(\d{2})\.(\d{4})$/);if(!m)return false;
  const d=new Date(Date.UTC(+m[3],+m[2]-1,+m[1]));
@@ -716,7 +725,7 @@ function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
   const extra=t==="p9"&&c.k==="COMPANY_CODE"?' oninput="lkInput(this);renum(\'p9\')" onchange="lkShow(this);renum(\'p9\')"':' oninput="lkInput(this)" onchange="lkShow(this)"';
   return `<input class="${c.c}" data-k="${c.k}" list="dl_${c.l}" autocomplete="off"${ti} placeholder="${esc(c.tr)}"${extra}><span class="ds"></span>`;
  }
- if(c.t==="date")return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="GG.AA.YYYY" maxlength="10" onchange="this.value=normDate(this.value)">`;
+ if(c.t==="date")return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="GG.AA.YYYY" maxlength="10" oninput="maskDate(this)" onchange="this.value=normDate(this.value)" onblur="this.value=normDate(this.value)">`;
  let ev="";
  if(t==="p5"&&c.k==="ARTICLE_CODE")ev=' onchange="p5Mark(this)"';
  else if(t==="p7"&&c.k==="COMPANY_CODE")ev=' onchange="p7Mark(this)"';
