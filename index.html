@@ -713,7 +713,7 @@ function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
   return `<select data-k="${c.k}"${ti}${ev}>${opts(c)}</select>`;
  }
  if(c.t==="lk"){
-  const extra=t==="p9"&&c.k==="COMPANY_CODE"?' oninput="lkInput(this);renum('p9')" onchange="lkShow(this);renum('p9')"':' oninput="lkInput(this)" onchange="lkShow(this)"';
+  const extra=t==="p9"&&c.k==="COMPANY_CODE"?' oninput="lkInput(this);renum(\'p9\')" onchange="lkShow(this);renum(\'p9\')"':' oninput="lkInput(this)" onchange="lkShow(this)"';
   return `<input class="${c.c}" data-k="${c.k}" list="dl_${c.l}" autocomplete="off"${ti} placeholder="${esc(c.tr)}"${extra}><span class="ds"></span>`;
  }
  if(c.t==="date")return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="GG.AA.YYYY" maxlength="10" onchange="this.value=normDate(this.value)">`;
@@ -722,7 +722,7 @@ function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
  else if(t==="p7"&&c.k==="COMPANY_CODE")ev=' onchange="p7Mark(this)"';
  else if(t==="p7"&&c.k==="CITY_CODE")ev=' onchange="onCityCodeChange(this)"';
  else if(t==="p7"&&c.k==="POSTAL_CODE")ev=' oninput="onPostalInput(this)" onchange="onPostalInput(this)"';
- else if(t==="p9"&&c.k==="ASN_NO")ev=' oninput="renum('p9')" onchange="renum('p9')"';
+ else if(t==="p9"&&c.k==="ASN_NO")ev=' oninput="renum(\'p9\')" onchange="renum(\'p9\')"';
  return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="${esc(c.ph||c.tr)}" ${(c.t==="num"||c.t==="dec")?'inputmode="decimal"':''}${ev}>`;}
 const tb=t=>$("tb_"+t);
 function addRow(t,vals){const tr=document.createElement("tr");
