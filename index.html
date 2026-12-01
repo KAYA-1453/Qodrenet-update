@@ -1167,9 +1167,11 @@ function applyPerms(){
 }
 function resetWorkspace(){
  TABS.forEach(t=>{
-  tb(t).innerHTML="";
-  addRow(t);
+  const body=tb(t);
+  if(body){body.innerHTML="";addRow(t);}
   ["ok_","wm_","msg_"].forEach(p=>{const el=$(p+t);if(el)el.textContent="";});
+  const pane=$("pane_"+t);
+  if(pane)pane.querySelectorAll('input[type="file"]').forEach(f=>f.value="");
  });
  ["dl_ARTICLE","dl_COMPANY"].forEach(id=>{const el=$(id);if(el)el.innerHTML="";});
  showTab("p5");
@@ -1184,6 +1186,7 @@ function startApp(auth){
  loadTrGeo();
  if(!STARTED){STARTED=true;loadDefault(false);}
  else{if(Object.keys(DATA).length)applyData(DATA,"");bigInfo();}
+ resetWorkspace();
 }
 async function doLogin(e){
  e.preventDefault();
