@@ -727,7 +727,7 @@ function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
   const extra=t==="p9"&&c.k==="COMPANY_CODE"?' oninput="lkInput(this);renum(\'p9\')" onchange="lkShow(this);renum(\'p9\')"':' oninput="lkInput(this)" onchange="lkShow(this)"';
   return `<input class="${c.c}" data-k="${c.k}" list="dl_${c.l}" autocomplete="off"${ti} placeholder="${esc(c.tr)}"${extra}><span class="ds"></span>`;
  }
- if(c.t==="date")return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="GG.AA.YYYY" maxlength="10" oninput="maskDate(this);checkP9Dates(this)" onchange="this.value=normDate(this.value);checkP9Dates(this)" onblur="this.value=normDate(this.value);checkP9Dates(this)">`;
+ if(c.t==="date")return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="GG.AA.YYYY" maxlength="10" oninput="maskDate(this);checkP9Dates(this,false)" onchange="this.value=normDate(this.value);checkP9Dates(this,true)" onblur="this.value=normDate(this.value);checkP9Dates(this,false)">`;
  let ev="";
  if(t==="p5"&&c.k==="ARTICLE_CODE")ev=' onchange="p5Mark(this)"';
  else if(t==="p7"&&c.k==="COMPANY_CODE")ev=' onchange="p7Mark(this)"';
@@ -828,31 +828,58 @@ function lkShow(inp){if(!inp)return;const sp=inp.nextElementSibling,v=inp.value.
  if(m.has(normArt(v))){sp.textContent=(m.get(normArt(v))||"✓")+" (sıfırsız kayıtlı)";sp.title=sp.textContent;return;}
  if(p5Codes().has(normArt(v))){sp.textContent="✓ Ürün Kartı sekmesinde";return;}
  if(ARTOK){sp.className="ds no";sp.textContent="ürün listesinde yok";}}
-function checkP9Dates(el){
+function updateP9LiveMsg(){
+ const m=$("msg_p9");if(!m)return;
+ const errs=[];
+ [...tb("p9").rows].forEach((tr,i)=>{
+  const n=i+1;
+  const skt=tr.querySelector('[data-k="SKT"]');
+  const lot5=tr.querySelector('[data-k="LOT5"]');
+  if(skt&&skt.classList.contains("err"))errs.push(`Satır ${n}: ${skt.dataset.errMsg||skt.title}`);
+  if(lot5&&lot5.classList.contains("err"))errs.push(`Satır ${n}: ${lot5.dataset.errMsg||lot5.title}`);
+ });
+ m.textContent=errs.join("\n");
+}
+
+function checkP9Dates(el,notify){
  const tr=el&&el.closest?el.closest("tr"):el;
  if(!tr)return;
  const today=todayStart();
  const sktInp=tr.querySelector('[data-k="SKT"]');
  const lot5Inp=tr.querySelector('[data-k="LOT5"]');
+ let alertMsg="";
  if(sktInp){
-  sktInp.classList.remove("err");
+  sktInp.classList.remove("err");delete sktInp.dataset.errMsg;
   sktInp.title=tip(T.p9.cols.find(c=>c.k==="SKT"),"p9");
   const s=sktInp.value.trim();
   if(s.length===10){
    const d=parseDate(s);
-   if(!d){sktInp.classList.add("err");sktInp.title="Geçersiz tarih (GG.AA.YYYY)";}
-   else if(d<today){sktInp.classList.add("err");sktInp.title=`SKT (${s}) bugünden küçük olamaz`;}
+   if(!d){sktInp.classList.add("err");sktInp.dataset.errMsg=sktInp.title=`SKT (${s}) geçersiz bir tarih (GG.AA.YYYY)`;}
+   else if(d<today){sktInp.classList.add("err");sktInp.dataset.errMsg=sktInp.title=`SKT (${s}) bugünden küçük olamaz!`;}
+   if(notify&&el===sktInp&&sktInp.dataset.errMsg)alertMsg=sktInp.dataset.errMsg;
+  }else if(notify&&el===sktInp&&s.length>0){
+   sktInp.classList.add("err");sktInp.dataset.errMsg=sktInp.title=`SKT (${s}) GG.AA.YYYY biçiminde eksiksiz girilmeli`;
+   alertMsg=sktInp.dataset.errMsg;
   }
  }
  if(lot5Inp){
-  lot5Inp.classList.remove("err");
+  lot5Inp.classList.remove("err");delete lot5Inp.dataset.errMsg;
   lot5Inp.title=tip(T.p9.cols.find(c=>c.k==="LOT5"),"p9");
   const s=lot5Inp.value.trim();
   if(s.length===10){
    const d=parseDate(s);
-   if(!d){lot5Inp.classList.add("err");lot5Inp.title="Geçersiz tarih (GG.AA.YYYY)";}
-   else if(d>today){lot5Inp.classList.add("err");lot5Inp.title=`Üretim Tarihi / LOT5 (${s}) bugünden büyük olamaz`;}
+   if(!d){lot5Inp.classList.add("err");lot5Inp.dataset.errMsg=lot5Inp.title=`Üretim Tarihi / LOT5 (${s}) geçersiz bir tarih (GG.AA.YYYY)`;}
+   else if(d>today){lot5Inp.classList.add("err");lot5Inp.dataset.errMsg=lot5Inp.title=`Üretim Tarihi / LOT5 (${s}) bugünden büyük olamaz!`;}
+   if(notify&&el===lot5Inp&&lot5Inp.dataset.errMsg)alertMsg=lot5Inp.dataset.errMsg;
+  }else if(notify&&el===lot5Inp&&s.length>0){
+   lot5Inp.classList.add("err");lot5Inp.dataset.errMsg=lot5Inp.title=`Üretim Tarihi / LOT5 (${s}) GG.AA.YYYY biçiminde eksiksiz girilmeli`;
+   alertMsg=lot5Inp.dataset.errMsg;
   }
+ }
+ updateP9LiveMsg();
+ if(alertMsg){
+  alert(alertMsg);
+  setTimeout(()=>el.focus(),0);
  }
 }
 function markRow(t,tr){
