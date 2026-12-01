@@ -167,7 +167,7 @@ select{max-width:210px}
   <button class="p" onclick="download('p9','xlsx')">Excel indir</button>
   <span id="cnt_p9"></span>
  </div>
- <div class="leg">Her satır bir sipariş kalemidir. Mor başlıklı alanlar (sipariş no, tedarikçi) sipariş başlığına yazılır: aynı sipariş noda bütün satırlarda aynı olmalı. Ürün sistemde ya da Ürün Kartı sekmesinde olmalı. SKT GG.AA.YYYY biçiminde girilir. Sipariş no + kalem no tekrar edemez.</div>
+ <div class="leg">Her satır bir sipariş kalemidir. Mor başlıklı alanlar (sipariş no, tedarikçi) sipariş başlığına yazılır: aynı sipariş noda bütün satırlarda aynı olmalı. Tedarikçi kodu firma listesinden, ürün kodu ürün listesinden kontrol edilerek adı/tanımı yanında gösterilir. Depo Kodu (TOSTOCK) ve Stok Tipi (STOCKTYPE) seçili projenin lookup listesinden filtrelenir. SKT GG.AA.YYYY biçiminde girilir.</div>
  <div class="wrap"><table><thead><tr id="hd_p9"></tr></thead><tbody id="tb_p9"></tbody></table></div>
  <div class="ok" id="ok_p9"></div>
  <div class="wm" id="wm_p9"></div>
@@ -175,6 +175,7 @@ select{max-width:210px}
 </div>
 
 <datalist id="dl_ARTICLE"></datalist>
+<datalist id="dl_COMPANY"></datalist>
 
 <script>
 /* =====================================================================
@@ -281,16 +282,16 @@ const T={
   apply:["ASN_NO","COMPANY_CODE","TOSTOCK","STOCKTYPE"],
   xl:null,cols:[
   {k:"ASN_NO",tr:"Sipariş No (ASN)",t:"text",c:"t",req:1,max:20,hdr:1,note:"En az 3 karakter; 3. karakterden itibaren 10 karakteri satınalma sipariş no olur"},
-  {k:"COMPANY_CODE",tr:"Tedarikçi Kodu",t:"text",c:"t",req:1,max:20,hdr:1},
-  {k:"TOSTOCK",tr:"Stok Hesabı",t:"text",c:"s",req:1,max:4,ph:"Örn. 0001"},
-  {k:"ARTICLE_CODE",tr:"Ürün Kodu",t:"lk",l:"ARTICLE",c:"t",req:1,max:40,note:"Sistemdeki haliyle girilmeli; baştaki sıfırlar silinmez"},
+  {k:"COMPANY_CODE",tr:"Tedarikçi Kodu",t:"lk",l:"COMPANY",c:"t",req:1,max:20,hdr:1,note:"Firma listesinden kontrol edilir ve firma adı gösterilir"},
+  {k:"TOSTOCK",tr:"Depo Kodu",t:"sel",req:1,max:4,note:"Lookup listesinden seçilir"},
+  {k:"ARTICLE_CODE",tr:"Ürün Kodu",t:"lk",l:"ARTICLE",c:"t",req:1,max:40,note:"Ürün listesinden kontrol edilir; sistemdeki haliyle girilmeli"},
   {k:"POS_NO",tr:"Kalem No",t:"text",c:"s",req:1,max:6},
   {k:"LOT1",tr:"Lot 1",t:"text",c:"s",max:30},
   {k:"LOT2",tr:"Lot 2",t:"text",c:"s",max:30},
   {k:"LOT3",tr:"Lot 3",t:"text",c:"s",max:30},
   {k:"SKT",tr:"Son Kullanma Tarihi",t:"date",c:"dt"},
   {k:"QTY",tr:"Miktar",t:"dec",c:"n",req:1,max:13},
-  {k:"STOCKTYPE",tr:"Stok Tipi",t:"text",c:"s",max:10},
+  {k:"STOCKTYPE",tr:"Stok Tipi",t:"sel",max:10,note:"Lookup listesinden seçilir"},
   {k:"LOT5",tr:"Lot 5",t:"text",c:"s",max:30}]}
 };
 T.p7.xl=Object.fromEntries(T.p7.cols.map(c=>[c.k,c.k]));
@@ -449,7 +450,7 @@ function bigInfo(){
  ARTOK=BIG.A.ok;CMPOK=BIG.C.ok;
  refreshLk();}
 
-const decode=buf=>{let t=new TextDecoder("utf-8").decode(buf);if(t.includes("�"))t=new TextDecoder("windows-1254").decode(buf);return t;};
+const decode=buf=>{let t=new TextDecoder("utf-8").decode(buf);if(t.includes("\uFFFD"))t=new TextDecoder("windows-1254").decode(buf);return t;};
 
 async function fetchFirst(names){
  for(const f of names){
@@ -762,21 +763,33 @@ function p7Mark(inp){if(!inp)return;const v=inp.value.trim();inp.classList.remov
  if(!v||!CMPOK)return;
  const m=cmpMap();
  if(m.has(v)){inp.classList.add("wrn");inp.title="Bu firma kodu sistemde zaten var: "+(m.get(v)||"")+" – sistemin bu satırla ne yapacağı (güncelleme / hata) entegrasyondan teyit edilecek";}}
-function lkInput(inp){const q=inp.value.trim().toUpperCase(),dl=$("dl_ARTICLE");
+function lkInput(inp){const isCmp=inp.dataset.k==="COMPANY_CODE";
+ const q=inp.value.trim().toUpperCase(),dl=$(isCmp?"dl_COMPANY":"dl_ARTICLE");
  if(q.length<2){dl.innerHTML="";lkShow(inp);return;}
- const out=[];for(const [k,v] of artMap()){
+ const src=isCmp?cmpMap():artMap();
+ const out=[];for(const [k,v] of src){
   if(k.toUpperCase().includes(q)||String(v).toUpperCase().includes(q)){out.push(`<option value="${esc(k)}">${esc(v)}</option>`);if(out.length>=50)break;}}
  dl.innerHTML=out.join("");lkShow(inp);}
 function p5Codes(){return new Set([...tb("p5").rows].map(tr=>normArt(getVals(tr).ARTICLE_CODE)).filter(x=>x));}
-function lkShow(inp){if(!inp)return;const sp=inp.nextElementSibling,v=inp.value.trim();sp.className="ds";sp.textContent="";
+function p7Codes(){return new Set([...tb("p7").rows].map(tr=>getVals(tr).COMPANY_CODE.trim()).filter(x=>x));}
+function lkShow(inp){if(!inp)return;const sp=inp.nextElementSibling,v=inp.value.trim();sp.className="ds";sp.textContent="";sp.title="";
  if(!v)return;
+ if(inp.dataset.k==="COMPANY_CODE"){
+  const m=cmpMap();
+  if(m.has(v)){sp.textContent=m.get(v)||"✓ (firma adı yok)";sp.title=sp.textContent;return;}
+  if(p7Codes().has(v)){sp.textContent="✓ Firma Kartı sekmesinde";return;}
+  if(CMPOK){sp.className="ds no";sp.textContent="firma listesinde yok";}
+  return;
+ }
  const m=artMap();
  if(m.has(v)){sp.textContent=m.get(v)||"✓ (açıklama yok)";sp.title=sp.textContent;return;}
+ if(m.has(normArt(v))){sp.textContent=(m.get(normArt(v))||"✓")+" (sıfırsız kayıtlı)";sp.title=sp.textContent;return;}
  if(p5Codes().has(normArt(v))){sp.textContent="✓ Ürün Kartı sekmesinde";return;}
- if(ARTOK){sp.className="ds no";sp.textContent="listede yok";}}
+ if(ARTOK){sp.className="ds no";sp.textContent="ürün listesinde yok";}}
 function markRow(t,tr){
  if(t==="p5")p5Mark(tr.querySelector('[data-k="ARTICLE_CODE"]'));
- else if(t==="p8"||t==="p9")lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));
+ else if(t==="p8")lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));
+ else if(t==="p9"){lkShow(tr.querySelector('[data-k="COMPANY_CODE"]'));lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));}
  else p7Mark(tr.querySelector('[data-k="COMPANY_CODE"]'));}
 function refreshLk(){TABS.forEach(t=>[...tb(t).rows].forEach(tr=>markRow(t,tr)));}
 
@@ -890,15 +903,16 @@ function validate(t){
    if(code&&CMPOK&&cm.has(code))warns.push(`Satır ${n}: ${code} firma kodu sistemde zaten var – sistemin bu satırla ne yapacağı entegrasyondan teyit edilecek`);
    if(String(v.CITY_CODE).trim())warns.push(`Satır ${n}: İl kodu dosyaya yazılır ama sistemde hiçbir alana aktarılmaz`);
   }else if(t==="p9"){
-   const code=v.ARTICLE_CODE.trim(),asn=v.ASN_NO.trim(),cmp=v.COMPANY_CODE.trim();
+   const code=v.ARTICLE_CODE.trim(),asn=v.ASN_NO.trim(),cmp=v.COMPANY_CODE.trim(),p7=p7Codes();
    if(asn&&asn.length<3)bad("ASN_NO","ASN_NO en az 3 karakter olmalı (satınalma sipariş no 3. karakterden başlar)");
+   if(cmp&&CMPOK&&!cm.has(cmp)&&!p7.has(cmp))bad("COMPANY_CODE",`${cmp} firma listesinde ve Firma Kartı sekmesinde yok`);
    if(asn&&cmp){
     if(!asnCmp.has(asn))asnCmp.set(asn,[cmp,n]);
     else if(asnCmp.get(asn)[0]!==cmp)bad("COMPANY_CODE",`${asn} siparişinde farklı tedarikçi var (satır ${asnCmp.get(asn)[1]}: ${asnCmp.get(asn)[0]}) – bir siparişte tek tedarikçi olmalı`);
    }
    if(code&&ARTOK&&!m.has(code)){
     if(m.has(normArt(code)))warns.push(`Satır ${n}: ${code} sistemde sıfırsız (${normArt(code)}) kayıtlı – giriş siparişi kodu olduğu gibi yazar, sistemdeki haliyle girin`);
-    else if(!p5.has(normArt(code)))bad("ARTICLE_CODE",`${code} sistemde ve Ürün Kartı sekmesinde yok`);
+    else if(!p5.has(normArt(code)))bad("ARTICLE_CODE",`${code} ürün listesinde ve Ürün Kartı sekmesinde yok`);
    }
   }else{
    const code=v.ARTICLE_CODE.trim();
@@ -912,7 +926,7 @@ function validate(t){
  if(!rows.length)errs.push("İndirilecek dolu satır yok.");
  if(!curOrg())errs.push("Proje (ORG_CODE) seçilmedi – listeler yüklü değilse önce lookup dosyasını yükleyin.");
  if((t==="p8"||t==="p9")&&!ARTOK)warns.push("Ürün listesi yüklü değil: ürün kodları sistemle karşılaştırılmadı.");
- if(t==="p7"&&!CMPOK)warns.push("Firma listesi yüklü değil: firma kodları sistemle karşılaştırılmadı.");
+ if((t==="p7"||t==="p9")&&!CMPOK)warns.push("Firma listesi yüklü değil: firma kodları sistemle karşılaştırılmadı.");
  if(t==="p9"&&rows.length)warns.push(IS_C
   ?"Bu yüklemede sistemde zaten olan sipariş no kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin."
   :"Sistemde zaten olan sipariş no ile gelen satırlar yüklemede reddedilir: sipariş no yeni olmalı.");
