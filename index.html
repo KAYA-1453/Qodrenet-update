@@ -1129,8 +1129,8 @@ function download(t,fmt){const m=$("msg_"+t),ok=$("ok_"+t),wm=$("wm_"+t);m.textC
  const head=["IORG_CODE",...T[t].cols.map(c=>c.k)];
  const data=rows.map(v=>[curOrg(),...T[t].cols.map(c=>String(v[c.k]??"").trim())]);
  const dt=new Date();
- const stamp=""+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+pad(dt.getHours())+pad(dt.getMinutes());
- const base=`${curOrg()}-${DTR[t]}-${stamp}`;
+ const stamp=""+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+pad(dt.getHours())+pad(dt.getMinutes())+pad(dt.getSeconds());
+ const base=`${curOrg()}_${DTR[t]}_${stamp}`;
  if(fmt==="txt"){
   const lines=(HEADER_ROW?[head]:[]).concat(data).map(r=>r.join("|"));
   saveBlob(new Blob([lines.join("\r\n")+"\r\n"],{type:"text/plain;charset=utf-8"}),base+".txt");
