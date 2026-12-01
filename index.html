@@ -212,7 +212,7 @@ const VCF=[["1",""],["4",""],["5",""],["6",""],["9",""]];
 /* ===================================================================== */
 
 const IS_C=MOD==="ALLC";
-const DTR={p5:MOD+"105",p8:MOD+"108",p7:MOD+"007",p9:MOD+"009",p6:MOD+"006"};   // dosya adında kullanılır
+const DTR={p5:"URUNKARTI",p8:"URUNOLCUKARTI",p7:"FIRMAKARTI",p9:"GIRISSIPARISI",p6:"CIKISEMRI"};   // dosya adında kullanılır
 const NM={p5:"Ürün Kartı",p8:"Ürün Ölçü Kartı",p7:"Firma Kartı",p9:"Giriş Siparişi",p6:"Çıkış Emri"};
 /* Otomatik okunacak lookup dosyaları (HTML ile aynı klasörde). Her grupta ilk bulunan okunur. */
 const SRC=IS_C
@@ -1128,8 +1128,9 @@ function download(t,fmt){const m=$("msg_"+t),ok=$("ok_"+t),wm=$("wm_"+t);m.textC
  if(errs.length){m.textContent="Dosya indirilmedi, düzeltilmesi gerekenler:\n"+errs.join("\n");return;}
  const head=["IORG_CODE",...T[t].cols.map(c=>c.k)];
  const data=rows.map(v=>[curOrg(),...T[t].cols.map(c=>String(v[c.k]??"").trim())]);
- const stamp=new Date().toISOString().slice(0,19).replace(/[-:T]/g,"");
- const base=`${DTR[t]}_${curOrg()}_${stamp}`;
+ const dt=new Date();
+ const stamp=""+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+pad(dt.getHours())+pad(dt.getMinutes());
+ const base=`${curOrg()}-${DTR[t]}-${stamp}`;
  if(fmt==="txt"){
   const lines=(HEADER_ROW?[head]:[]).concat(data).map(r=>r.join("|"));
   saveBlob(new Blob([lines.join("\r\n")+"\r\n"],{type:"text/plain;charset=utf-8"}),base+".txt");
