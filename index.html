@@ -327,9 +327,11 @@ function normDate(v){const s=String(v??"").trim();if(!s)return "";
  m=s.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{4})/);if(m)return pad(m[1])+"."+pad(m[2])+"."+m[3];
  m=s.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{2})$/);if(m)return pad(m[1])+"."+pad(m[2])+".20"+m[3];
  return s;}
-function isDate(s){const m=String(s).match(/^(\d{2})\.(\d{2})\.(\d{4})$/);if(!m)return false;
- const d=new Date(Date.UTC(+m[3],+m[2]-1,+m[1]));
- return d.getUTCFullYear()===+m[3]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[1];}
+function parseDate(s){const m=String(s).match(/^(\d{2})\.(\d{2})\.(\d{4})$/);if(!m)return null;
+ const d=new Date(+m[3],+m[2]-1,+m[1]);
+ return d.getFullYear()===+m[3]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[1]?d:null;}
+const isDate=s=>!!parseDate(s);
+const todayStart=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());};
 
 $("modeTag").textContent=IS_C?"Müşteri sürümü":"Operasyon sürümü";
 document.title="WMS Sağlık – Quadronet Dosya Update"+(IS_C?" – "+ORG:"");
@@ -958,6 +960,11 @@ function validate(t){
     if(m.has(normArt(code)))warns.push(`Satır ${n}: ${code} sistemde sıfırsız (${normArt(code)}) kayıtlı – giriş siparişi kodu olduğu gibi yazar, sistemdeki haliyle girin`);
     else if(!p5.has(normArt(code)))bad("ARTICLE_CODE",`${code} ürün listesinde ve Ürün Kartı sekmesinde yok`);
    }
+   const today=todayStart();
+   const sktD=parseDate(String(v.SKT??"").trim());
+   if(sktD&&sktD<today)bad("SKT",`SKT (${v.SKT}) bugünden küçük olamaz`);
+   const lot5D=parseDate(String(v.LOT5??"").trim());
+   if(lot5D&&lot5D>today)bad("LOT5",`Üretim Tarihi / LOT5 (${v.LOT5}) bugünden büyük olamaz`);
   }else{
    const code=v.ARTICLE_CODE.trim();
    if(code&&/^0/.test(code))warns.push(`Satır ${n}: ${code} sıfırla başlıyor – Ürün Kartı baştaki sıfırları siler, Ürün Ölçü Kartı silmez; kodun sistemdeki haliyle aynı olduğundan emin olun`);
