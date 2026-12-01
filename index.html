@@ -159,15 +159,14 @@ select{max-width:210px}
 <div class="pane" id="pane_p9">
  <div class="bar">
   <label class="file x" title="Başlıklı Excel/CSV; başlıklar alan adlarıyla aynı olmalı (ASN_NO, COMPANY_CODE, TOSTOCK, ARTICLE_CODE, POS_NO, LOT1, LOT2, LOT3, SKT, QTY, STOCKTYPE, LOT5). Her satır bir kalem olarak eklenir.">Excel'den kalem yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('p9',this)"></label>
-  <button onclick="applyFirst('p9')" title="Sipariş no, tedarikçi, stok hesabı ve stok tipi; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
-  <button onclick="posNo()" title="Her sipariş noda kalem numarasını 1'den başlayarak verir">Kalem no ver</button>
+  <button onclick="applyFirst('p9')" title="Sipariş no, tedarikçi, depo kodu ve stok tipi; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
   <button onclick="addRow('p9')">+ Satır ekle</button>
   <button onclick="copyLast('p9')">Son satırı kopyala</button>
   <button class="p" onclick="download('p9','txt')">Dosya indir (.txt)</button>
   <button class="p" onclick="download('p9','xlsx')">Excel indir</button>
   <span id="cnt_p9"></span>
  </div>
- <div class="leg">Her satır bir sipariş kalemidir. Mor başlıklı alanlar (sipariş no, tedarikçi) sipariş başlığına yazılır: aynı sipariş noda bütün satırlarda aynı olmalı. Tedarikçi kodu firma listesinden, ürün kodu ürün listesinden kontrol edilerek adı/tanımı yanında gösterilir. Depo Kodu (TOSTOCK) seçili projenin stok lokasyon listesinden (STOCK_LOCATION), Stok Tipi (STOCKTYPE) stok tipi listesinden (STOCK_TYPE) seçilir; Excel'den listede olmayan bir değer gelirse "(listede yok)" diye gösterilir ve dosya indirilmez. SKT GG.AA.YYYY biçiminde girilir.</div>
+ <div class="leg">Her satır bir sipariş kalemidir. Mor başlıklı alanlar (sipariş no, tedarikçi) sipariş başlığına yazılır: aynı sipariş noda bütün satırlarda aynı olmalı. Kalem No (POS_NO) aynı Sipariş No + Tedarikçi Kodu grubunda 000001'den başlayarak otomatik numaralanır. Tedarikçi kodu firma listesinden, ürün kodu ürün listesinden kontrol edilerek adı/tanımı yanında gösterilir. Depo Kodu (TOSTOCK) seçili projenin stok lokasyon listesinden (STOCK_LOCATION), Stok Tipi (STOCKTYPE) stok tipi listesinden (STOCK_TYPE) seçilir. SKT ve Üretim Tarihi (LOT5) GG.AA.YYYY biçiminde girilir.</div>
  <div class="wrap"><table><thead><tr id="hd_p9"></tr></thead><tbody id="tb_p9"></tbody></table></div>
  <div class="ok" id="ok_p9"></div>
  <div class="wm" id="wm_p9"></div>
@@ -294,7 +293,7 @@ const T={
   {k:"SKT",tr:"Son Kullanma Tarihi",t:"date",c:"dt"},
   {k:"QTY",tr:"Miktar",t:"dec",c:"n",req:1,max:13},
   {k:"STOCKTYPE",tr:"Stok Tipi",t:"sel",l:"STOCK_TYPE",max:10,note:"Seçili projenin stok tipi listesinden (STOCK_TYPE) seçilir"},
-  {k:"LOT5",tr:"Lot 5",t:"text",c:"s",max:30}]}
+  {k:"LOT5",tr:"Üretim Tarihi",t:"date",c:"dt",note:"Üretim tarihine tekabül eder (GG.AA.YYYY)"}]}
 };
 T.p7.xl=Object.fromEntries(T.p7.cols.map(c=>[c.k,c.k]));
 T.p9.xl=Object.fromEntries(T.p9.cols.map(c=>[c.k,c.k]));
@@ -454,7 +453,7 @@ function bigInfo(){
  ARTOK=BIG.A.ok;CMPOK=BIG.C.ok;
  refreshLk();}
 
-const decode=buf=>{let t=new TextDecoder("utf-8").decode(buf);if(t.includes("�"))t=new TextDecoder("windows-1254").decode(buf);return t;};
+const decode=buf=>{let t=new TextDecoder("utf-8").decode(buf);if(t.includes("\uFFFD"))t=new TextDecoder("windows-1254").decode(buf);return t;};
 
 async function fetchFirst(names){
  for(const f of names){
@@ -713,17 +712,22 @@ function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
   const ev=t==="p7"&&c.k==="CITY"?' onchange="onCityChange(this)"':'';
   return `<select data-k="${c.k}"${ti}${ev}>${opts(c)}</select>`;
  }
- if(c.t==="lk")return `<input class="${c.c}" data-k="${c.k}" list="dl_${c.l}" autocomplete="off"${ti} placeholder="${esc(c.tr)}" oninput="lkInput(this)" onchange="lkShow(this)"><span class="ds"></span>`;
+ if(c.t==="lk"){
+  const extra=t==="p9"&&c.k==="COMPANY_CODE"?' oninput="lkInput(this);renum('p9')" onchange="lkShow(this);renum('p9')"':' oninput="lkInput(this)" onchange="lkShow(this)"';
+  return `<input class="${c.c}" data-k="${c.k}" list="dl_${c.l}" autocomplete="off"${ti} placeholder="${esc(c.tr)}"${extra}><span class="ds"></span>`;
+ }
  if(c.t==="date")return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="GG.AA.YYYY" maxlength="10" onchange="this.value=normDate(this.value)">`;
  let ev="";
  if(t==="p5"&&c.k==="ARTICLE_CODE")ev=' onchange="p5Mark(this)"';
  else if(t==="p7"&&c.k==="COMPANY_CODE")ev=' onchange="p7Mark(this)"';
  else if(t==="p7"&&c.k==="CITY_CODE")ev=' onchange="onCityCodeChange(this)"';
  else if(t==="p7"&&c.k==="POSTAL_CODE")ev=' oninput="onPostalInput(this)" onchange="onPostalInput(this)"';
+ else if(t==="p9"&&c.k==="ASN_NO")ev=' oninput="renum('p9')" onchange="renum('p9')"';
  return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="${esc(c.ph||c.tr)}" ${(c.t==="num"||c.t==="dec")?'inputmode="decimal"':''}${ev}>`;}
 const tb=t=>$("tb_"+t);
 function addRow(t,vals){const tr=document.createElement("tr");
  tr.innerHTML="<td></td>"+T[t].cols.map(c=>"<td>"+cell(c,t)+"</td>").join("")+`<td><button onclick="this.closest('tr').remove();renum('${t}')">Sil</button></td>`;
+ if(t==="p9")tr.addEventListener("input",()=>renum("p9"));
  tb(t).appendChild(tr);if(vals)setVals(tr,vals);renum(t);markRow(t,tr);return tr;}
 function getVals(tr){const o={};tr.querySelectorAll("[data-k]").forEach(e=>o[e.dataset.k]=e.value);return o;}
 function setVals(tr,o){
@@ -762,7 +766,25 @@ const isEmpty=tr=>!Object.values(getVals(tr)).some(x=>String(x).trim()!=="");
 function copyLast(t){const r=[...tb(t).rows].reverse().find(x=>!isEmpty(x));if(!r){addRow(t);return;}
  const v=getVals(r);T[t].clear.forEach(k=>v[k]="");
  const n=addRow(t,v);(n.querySelector(t==="p8"?'[data-k="UOM"]':t==="p9"?'[data-k="ARTICLE_CODE"]':"input")).focus();}
-function renum(t){[...tb(t).rows].forEach((r,i)=>r.cells[0].textContent=i+1);$("cnt_"+t).textContent=tb(t).rows.length+" satır";}
+function renum(t){
+ const rows=[...tb(t).rows];
+ rows.forEach((r,i)=>r.cells[0].textContent=i+1);
+ $("cnt_"+t).textContent=rows.length+" satır";
+ if(t==="p9"){
+  const grp=new Map();
+  rows.forEach(r=>{
+   const posInp=r.querySelector('[data-k="POS_NO"]');
+   if(!posInp)return;
+   if(isEmpty(r)){posInp.value="";return;}
+   const asn=(r.querySelector('[data-k="ASN_NO"]')?.value||"").trim();
+   const cmp=(r.querySelector('[data-k="COMPANY_CODE"]')?.value||"").trim();
+   const key=asn+"||"+cmp;
+   const next=(grp.get(key)||0)+1;
+   grp.set(key,next);
+   posInp.value=pad(next,6);
+  });
+ }
+}
 
 function p5Mark(inp){if(!inp)return;const v=inp.value.trim();inp.classList.remove("wrn");inp.title=tip(T.p5.cols[0],"p5");
  if(!v||!ARTOK)return;
@@ -821,14 +843,7 @@ function importFrom5(){
  renum("p8");$("msg_p8").textContent=n?"":"Ürün Kartı sekmesinde aktarılacak yeni ürün yok.";
  $("ok_p8").textContent=n?n+" ürün aktarıldı (baştaki sıfırlar ürün kartındaki gibi silindi).":"";}
 
-/* Giriş Siparişi: her sipariş noda kalem numarasını 1'den başlatır */
-function posNo(){const m=$("msg_p9"),ok=$("ok_p9");m.textContent="";ok.textContent="";
- const rows=[...tb("p9").rows].filter(tr=>!isEmpty(tr));
- if(!rows.length){m.textContent="Kalem no verilecek dolu satır yok.";return;}
- if(rows.some(tr=>getVals(tr).POS_NO.trim())&&!confirm("Dolu kalem numaraları da yeniden verilecek. Devam edilsin mi?"))return;
- const c=new Map();
- rows.forEach(tr=>{const a=getVals(tr).ASN_NO.trim();const n=(c.get(a)||0)+1;c.set(a,n);setVals(tr,{POS_NO:String(n)});});
- ok.textContent=`${rows.length} satıra kalem no verildi (her siparişte 1'den başlayarak).`;}
+
 
 function cellStr(v){if(v===null||v===undefined)return "";
  if(typeof v==="number")return Number.isInteger(v)?BigInt(Math.round(v)).toString():String(v);
@@ -884,6 +899,7 @@ function applyFirst(t){const m=$("msg_"+t),ok=$("ok_"+t);m.textContent="";ok.tex
   if(!cols.length){m.textContent="İlk satırda kopyalanacak ortak alan yok ("+T[t].apply.join(", ")+").";return;}
   if(!confirm(`${cols.map(c=>c.k).join(", ")} alanları ${rows.length-1} satırın BOŞ hücrelerine kopyalanacak. Devam edilsin mi?`))return;
   let n=0;rows.slice(1).forEach(tr=>{const cur=getVals(tr),v={};cols.forEach(c=>{if(String(cur[c.k]).trim()===""){v[c.k]=f[c.k];n++;}});setVals(tr,v);});
+  renum(t);
   ok.textContent=`${n} hücre dolduruldu (dolu hücrelere dokunulmadı).`;return;
  }
  const skip=new Set(["ARTICLE_CODE",...Object.values(T[t].xl)]);
