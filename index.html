@@ -71,31 +71,16 @@ select{max-width:210px}
 
 <h2>WMS Sağlık – Quadronet Dosya Yükleme<button class="rm logout" onclick="doLogout()">Çıkış Yap</button></h2>
 
-<div class="lk">
- <div class="row">
-  <span class="lbl">Projeler</span>
-  <span id="info">Yükleniyor...</span>
-  <button class="rm" id="xL" onclick="clearLists()" title="Proje, ürün grubu, ülke vb. listeleri ve tarayıcıdaki kopyasını kaldırır">Projeleri kaldır</button>
- </div>
- <div class="row">
-  <span class="lbl">Ürün listesi</span>
-  <span id="info2">Yükleniyor...</span>
-  <button class="rm" id="xA" onclick="clearBig('A')" title="Sistemdeki ürün listesini ve tarayıcıdaki kopyasını kaldırır">Ürün listesini kaldır</button>
- </div>
- <div class="row">
-  <span class="lbl">Firma listesi</span>
-  <span id="info3">Yükleniyor...</span>
-  <button class="rm" id="xC" onclick="clearBig('C')" title="Sistemdeki firma listesini ve tarayıcıdaki kopyasını kaldırır">Firma listesini kaldır</button>
- </div>
- <div class="row" id="lkActions">
-  <label class="file" id="btnUploadLk" title="Lookup dosyaları; birden fazla seçilebilir">Lookup dosyasını yükle<input type="file" id="lf" accept=".csv,.txt" multiple></label>
-  <button id="btnAutoLk" onclick="loadDefault(true)" title="HTML ile aynı yerdeki lookup dosyalarını yeniden okur">Otomatik yükle</button>
- </div>
+<div class="lk" style="display:none">
+ <span id="info"></span><span id="info2"></span><span id="info3"></span>
+ <button id="xL"></button><button id="xA"></button><button id="xC"></button>
+ <div id="lkActions"><input type="file" id="lf" accept=".csv,.txt" multiple></div>
 </div>
 
 <div class="bar">
  <label id="orgBox">Proje: <select id="org"></select></label>
  <span id="orgFix" style="font-weight:600"></span>
+ <span id="projStatus" style="color:#555;font-size:12px">Yükleniyor...</span>
 </div>
 <div class="tabs">
  <button id="tab_p5" class="on" onclick="showTab('p5')">Ürün Kartı</button>
@@ -476,6 +461,19 @@ function allowedOrgs(D){
  return all.filter(o=>set.has(o));
 }
 
+let LK_BUSY=false;
+function updateProjStatus(){
+ const el=$("projStatus");if(!el)return;
+ if(LK_BUSY){el.innerHTML="Yükleniyor...";return;}
+ const hasOrg=IS_C?!!DATA[ORG]:orgSel.options.length>0;
+ if(hasOrg&&ARTOK&&CMPOK){
+  el.innerHTML='<span class="chk" title="Tüm listeler yüklendi">✓</span>';
+ }else if(hasOrg){
+  el.innerHTML='<span class="chk" title="Projeler yüklendi">✓</span>';
+ }else{
+  el.textContent="Yükleniyor...";
+ }
+}
 function applyData(D,stamp,state){
  DATA=D;const n=Object.keys(D).length;
  if(IS_C){
@@ -491,6 +489,7 @@ function applyData(D,stamp,state){
   else info.innerHTML=`<span class="chk" title="Yüklü">✓</span>Yüklü (${list.length} proje)`;
  }
  $("xL").disabled=!n;
+ updateProjStatus();
  refreshOrg();}
 
 function bigInfo(){
@@ -501,6 +500,7 @@ function bigInfo(){
    :esc(b.stamp==="kaldirildi"?`${b.name} kaldırıldı (${b.use} yapılmaz).`:(rawN>0?`Yetkili proje için ${b.unit} kaydı yok.`:`Yüklü değil (${b.use} yapılmaz).`));
   $(b.btn).disabled=!rawN;});
  ARTOK=BIG.A.ok;CMPOK=BIG.C.ok;
+ updateProjStatus();
  refreshLk();}
 
 const decode=buf=>{let t=new TextDecoder("utf-8").decode(buf);if(t.includes("\uFFFD"))t=new TextDecoder("windows-1254").decode(buf);return t;};
@@ -515,6 +515,7 @@ async function fetchFirst(names){
 /* Sayfa açılınca: HTML ile aynı yerdeki dosyaları okur; okuyamazsa tarayıcıdaki son kopyayı kullanır.
    force=true: 'Otomatik yükle' butonu – kaldırılmış listeleri de yeniden yükler. */
 async function loadDefault(force){
+ LK_BUSY=true;updateProjStatus();
  if(force){localStorage.removeItem(NOL);localStorage.removeItem(BIG.A.no);localStorage.removeItem(BIG.C.no);}
  const noL=!!localStorage.getItem(NOL),noB={A:!!localStorage.getItem(BIG.A.no),C:!!localStorage.getItem(BIG.C.no)};
  info.textContent="Yükleniyor...";$("info2").textContent="Yükleniyor...";$("info3").textContent="Yükleniyor...";
@@ -549,6 +550,7 @@ async function loadDefault(force){
     if(s){setBig(id,objToMap(s.a));b.stamp=s.stamp+" – tarayıcıda saklı";}else{setBig(id,{});b.stamp="";}}
    catch(e){setBig(id,{});b.stamp="";}}
  }
+ LK_BUSY=false;
  bigInfo();
  if(force&&!cnt.small&&!cnt.A&&!cnt.C)alert("Lookup verileri otomatik okunamadı.\n"
   +"HTML bilgisayardan çift tıklanarak açıldıysa tarayıcı otomatik okumaya izin vermez; 'Lookup dosyasını yükle' ile seçin (bir kez seçmek yeter, tarayıcı saklar).");
@@ -1185,7 +1187,7 @@ function startApp(auth){
  $("loginGate").style.display="none";
  loadTrGeo();
  if(!STARTED){STARTED=true;loadDefault(false);}
- else{if(Object.keys(DATA).length)applyData(DATA,"");bigInfo();}
+ else{if(Object.keys(DATA).length)applyData(DATA,"");bigInfo();updateProjStatus();}
  resetWorkspace();
 }
 async function doLogin(e){
@@ -1225,7 +1227,7 @@ function doLogout(){
  CUR_USER="";ALLOWED_ORGS=null;CAN_MANAGE_LK=false;
  applyPerms();
  resetWorkspace();
- orgSel.innerHTML="";refreshOrg();bigInfo();
+ orgSel.innerHTML="";refreshOrg();bigInfo();updateProjStatus();
  $("lu").value="";$("lp").value="";$("lerr").textContent="";
  $("loginGate").style.display="flex";
  $("lu").focus();
