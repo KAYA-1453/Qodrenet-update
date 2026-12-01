@@ -27,11 +27,12 @@ button.rm{border-color:#b55;color:#a22}
 table{border-collapse:collapse;white-space:nowrap}
 th{position:sticky;top:0;background:#e9edf3;padding:6px;border:1px solid #ccc;font-weight:600;z-index:1;cursor:help;vertical-align:top}
 th.xl{background:#dfeedd}
+th.hd{background:#e6e1f5}
 th .tr{display:block;font-weight:400;color:#555;font-size:11px;margin-top:2px}
 th .df{display:block;font-weight:400;color:#888;font-size:10px}
 td{border:1px solid #ddd;padding:2px}
 input,select{font-size:12px;padding:3px;border:1px solid #bbb;border-radius:3px}
-input.t{width:120px} input.d{width:280px} input.n{width:70px} input.s{width:80px}
+input.t{width:120px} input.d{width:280px} input.n{width:70px} input.s{width:80px} input.dt{width:90px}
 select{max-width:210px}
 .ds{display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;font-size:11px;color:#555;margin-left:4px}
 .ds.no{color:#c00}
@@ -100,6 +101,7 @@ select{max-width:210px}
  <button id="tab_p5" class="on" onclick="showTab('p5')">Ürün Kartı</button>
  <button id="tab_p8" onclick="showTab('p8')">Ürün Ölçü Kartı</button>
  <button id="tab_p7" onclick="showTab('p7')">Firma Kartı</button>
+ <button id="tab_p9" onclick="showTab('p9')">Giriş Siparişi</button>
 </div>
 
 <div class="pane on" id="pane_p5">
@@ -154,6 +156,24 @@ select{max-width:210px}
  <div class="msg" id="msg_p7"></div>
 </div>
 
+<div class="pane" id="pane_p9">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV; başlıklar alan adlarıyla aynı olmalı (ASN_NO, COMPANY_CODE, TOSTOCK, ARTICLE_CODE, POS_NO, LOT1, LOT2, LOT3, SKT, QTY, STOCKTYPE, LOT5). Her satır bir kalem olarak eklenir.">Excel'den kalem yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('p9',this)"></label>
+  <button onclick="applyFirst('p9')" title="Sipariş no, tedarikçi, stok hesabı ve stok tipi; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="posNo()" title="Her sipariş noda kalem numarasını 1'den başlayarak verir">Kalem no ver</button>
+  <button onclick="addRow('p9')">+ Satır ekle</button>
+  <button onclick="copyLast('p9')">Son satırı kopyala</button>
+  <button class="p" onclick="download('p9','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('p9','xlsx')">Excel indir</button>
+  <span id="cnt_p9"></span>
+ </div>
+ <div class="leg">Her satır bir sipariş kalemidir. Mor başlıklı alanlar (sipariş no, tedarikçi) sipariş başlığına yazılır: aynı sipariş noda bütün satırlarda aynı olmalı. Ürün sistemde ya da Ürün Kartı sekmesinde olmalı. SKT GG.AA.YYYY biçiminde girilir. Sipariş no + kalem no tekrar edemez.</div>
+ <div class="wrap"><table><thead><tr id="hd_p9"></tr></thead><tbody id="tb_p9"></tbody></table></div>
+ <div class="ok" id="ok_p9"></div>
+ <div class="wm" id="wm_p9"></div>
+ <div class="msg" id="msg_p9"></div>
+</div>
+
 <datalist id="dl_ARTICLE"></datalist>
 
 <script>
@@ -170,12 +190,12 @@ const USER_FILE="users.csv";
 /* Türkiye İl-İlçe listesi dosyası (HTML ile aynı klasörde olmalı) */
 const TR_FILE="tr_il_ilce.csv";
 /* Firma tipi (VC_FLAG) seçenekleri – açıklamalar operasyondan teyit edilince doldurulacak */
-const VCF=[["4",""]];
+const VCF=[["1",""],["4",""],["5",""],["6",""],["9",""]];
 /* ===================================================================== */
 
 const IS_C=MOD==="ALLC";
-const DTR={p5:MOD+"105",p8:MOD+"108",p7:MOD+"007"};   // dosya adında kullanılır
-const NM={p5:"Ürün Kartı",p8:"Ürün Ölçü Kartı",p7:"Firma Kartı"};
+const DTR={p5:MOD+"105",p8:MOD+"108",p7:MOD+"007",p9:MOD+"009"};   // dosya adında kullanılır
+const NM={p5:"Ürün Kartı",p8:"Ürün Ölçü Kartı",p7:"Firma Kartı",p9:"Giriş Siparişi"};
 /* Otomatik okunacak lookup dosyaları (HTML ile aynı klasörde). Her grupta ilk bulunan okunur. */
 const SRC=IS_C
  ?{L:["YS19_Lookup_"+ORG+".csv","Lookup_"+ORG+".csv"],A:[],C:[]}
@@ -253,10 +273,29 @@ const T={
   {k:"E_INVOICE",tr:"E-Fatura",t:"sel",fix:EFT,max:1},
   {k:"COMPANY_TYPE",tr:"Şirket Tipi",t:"sel",max:20},
   {k:"COUNTRY_CODE",tr:"Ülke",t:"sel",l:"COUNTRY",max:3,df:"TR"},
-  {k:"DISTRICT",tr:"İlçe",t:"sel",l:"TR_DIST",max:40}]}
+  {k:"DISTRICT",tr:"İlçe",t:"sel",l:"TR_DIST",max:40}]},
+ /* Giriş Siparişi – sıra WMS_INT.VDTR020_ALLP009 ile aynı (1. alan IORG_CODE indirirken eklenir).
+    multi: aynı sipariş no altında birden çok kalem; hdr: sipariş başlığına yazılan alan */
+ p9:{uniq:["ASN_NO","POS_NO"],key:"ARTICLE_CODE",multi:1,
+  clear:["ARTICLE_CODE","POS_NO","LOT1","LOT2","LOT3","SKT","QTY","LOT5"],
+  apply:["ASN_NO","COMPANY_CODE","TOSTOCK","STOCKTYPE"],
+  xl:null,cols:[
+  {k:"ASN_NO",tr:"Sipariş No (ASN)",t:"text",c:"t",req:1,max:20,hdr:1,note:"En az 3 karakter; 3. karakterden itibaren 10 karakteri satınalma sipariş no olur"},
+  {k:"COMPANY_CODE",tr:"Tedarikçi Kodu",t:"text",c:"t",req:1,max:20,hdr:1},
+  {k:"TOSTOCK",tr:"Stok Hesabı",t:"text",c:"s",req:1,max:4,ph:"Örn. 0001"},
+  {k:"ARTICLE_CODE",tr:"Ürün Kodu",t:"lk",l:"ARTICLE",c:"t",req:1,max:40,note:"Sistemdeki haliyle girilmeli; baştaki sıfırlar silinmez"},
+  {k:"POS_NO",tr:"Kalem No",t:"text",c:"s",req:1,max:6},
+  {k:"LOT1",tr:"Lot 1",t:"text",c:"s",max:30},
+  {k:"LOT2",tr:"Lot 2",t:"text",c:"s",max:30},
+  {k:"LOT3",tr:"Lot 3",t:"text",c:"s",max:30},
+  {k:"SKT",tr:"Son Kullanma Tarihi",t:"date",c:"dt"},
+  {k:"QTY",tr:"Miktar",t:"dec",c:"n",req:1,max:13},
+  {k:"STOCKTYPE",tr:"Stok Tipi",t:"text",c:"s",max:10},
+  {k:"LOT5",tr:"Lot 5",t:"text",c:"s",max:30}]}
 };
 T.p7.xl=Object.fromEntries(T.p7.cols.map(c=>[c.k,c.k]));
-const TABS=["p5","p8","p7"];
+T.p9.xl=Object.fromEntries(T.p9.cols.map(c=>[c.k,c.k]));
+const TABS=["p5","p8","p7","p9"];
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const $=id=>document.getElementById(id);
 const orgSel=$("org"),info=$("info");
@@ -267,6 +306,17 @@ const artMap=()=>{const o=curOrg();return (o&&isOrgAllowed(o)&&ART[o])||new Map(
 const cmpMap=()=>{const o=curOrg();return (o&&isOrgAllowed(o)&&CMP[o])||new Map();};
 const normArt=s=>String(s||"").trim().replace(/^0+/,"");
 const now=()=>new Date().toLocaleString("tr-TR");
+const pad=(n,l)=>String(n).padStart(l||2,"0");
+/* Tarihi GG.AA.YYYY biçimine çevirir: Excel seri no, YYYY-AA-GG, GG/AA/YYYY, GG-AA-YYYY, G.A.YYYY */
+function normDate(v){const s=String(v??"").trim();if(!s)return "";
+ if(/^\d{5}$/.test(s)){const n=Number(s);if(n>20000&&n<80000){const d=new Date(Date.UTC(1899,11,30)+n*86400000);
+  return pad(d.getUTCDate())+"."+pad(d.getUTCMonth()+1)+"."+d.getUTCFullYear();}}
+ let m=s.match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);if(m)return pad(m[3])+"."+pad(m[2])+"."+m[1];
+ m=s.match(/^(\d{1,2})[-./](\d{1,2})[-./](\d{4})/);if(m)return pad(m[1])+"."+pad(m[2])+"."+m[3];
+ return s;}
+function isDate(s){const m=String(s).match(/^(\d{2})\.(\d{2})\.(\d{4})$/);if(!m)return false;
+ const d=new Date(Date.UTC(+m[3],+m[2]-1,+m[1]));
+ return d.getUTCFullYear()===+m[3]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[1];}
 
 $("modeTag").textContent=IS_C?"Müşteri sürümü":"Operasyon sürümü";
 document.title="WMS Sağlık – Quadronet Dosya Update"+(IS_C?" – "+ORG:"");
@@ -293,6 +343,7 @@ function showTab(t){TABS.forEach(x=>{$("tab_"+x).classList.toggle("on",x===t);$(
 
 function tip(c,t){const a=[c.tr];
  if(c.note)a.push(c.note);
+ if(c.hdr)a.push("Sipariş başlığı alanı: aynı sipariş noda bütün satırlarda aynı olmalı");
  a.push(c.req?"Zorunlu":"Boş bırakılabilir");
  if(c.df)a.push("Boşsa sistem "+c.df+" yazar");
  if(isXL(t,c.k))a.push("Excel'den yüklenir");
@@ -301,10 +352,11 @@ function tip(c,t){const a=[c.tr];
  if(c.max)a.push("En çok "+c.max+" karakter");
  if(c.t==="num")a.push("Yalnız tam sayı");
  if(c.t==="dec")a.push("Sayı, ondalık ayıraç nokta");
+ if(c.t==="date")a.push("Tarih, GG.AA.YYYY");
  return a.join(" • ");}
 
 function header(t){$("hd_"+t).innerHTML="<th>#</th>"+T[t].cols.map(c=>
- `<th class="${isXL(t,c.k)?"xl":""}" title="${esc(tip(c,t))}">${c.k}${c.req?' <span style="color:#c00">*</span>':""}<span class="tr">${esc(c.tr)}</span>${c.df?'<span class="df">boşsa: '+esc(c.df)+'</span>':""}</th>`).join("")+"<th></th>";}
+ `<th class="${c.hdr?"hd":isXL(t,c.k)?"xl":""}" title="${esc(tip(c,t))}">${c.k}${c.req?' <span style="color:#c00">*</span>':""}<span class="tr">${esc(c.tr)}</span>${c.df?'<span class="df">boşsa: '+esc(c.df)+'</span>':""}</th>`).join("")+"<th></th>";}
 
 function parseCSV(t){
  t=t.replace(/^﻿/,"");
@@ -397,7 +449,7 @@ function bigInfo(){
  ARTOK=BIG.A.ok;CMPOK=BIG.C.ok;
  refreshLk();}
 
-const decode=buf=>{let t=new TextDecoder("utf-8").decode(buf);if(t.includes("\uFFFD"))t=new TextDecoder("windows-1254").decode(buf);return t;};
+const decode=buf=>{let t=new TextDecoder("utf-8").decode(buf);if(t.includes("�"))t=new TextDecoder("windows-1254").decode(buf);return t;};
 
 async function fetchFirst(names){
  for(const f of names){
@@ -657,12 +709,13 @@ function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
   return `<select data-k="${c.k}"${ti}${ev}>${opts(c)}</select>`;
  }
  if(c.t==="lk")return `<input class="${c.c}" data-k="${c.k}" list="dl_${c.l}" autocomplete="off"${ti} placeholder="${esc(c.tr)}" oninput="lkInput(this)" onchange="lkShow(this)"><span class="ds"></span>`;
+ if(c.t==="date")return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="GG.AA.YYYY" maxlength="10" onchange="this.value=normDate(this.value)">`;
  let ev="";
  if(t==="p5"&&c.k==="ARTICLE_CODE")ev=' onchange="p5Mark(this)"';
  else if(t==="p7"&&c.k==="COMPANY_CODE")ev=' onchange="p7Mark(this)"';
  else if(t==="p7"&&c.k==="CITY_CODE")ev=' onchange="onCityCodeChange(this)"';
  else if(t==="p7"&&c.k==="POSTAL_CODE")ev=' oninput="onPostalInput(this)" onchange="onPostalInput(this)"';
- return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="${esc(c.tr)}" ${(c.t==="num"||c.t==="dec")?'inputmode="decimal"':''}${ev}>`;}
+ return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="${esc(c.ph||c.tr)}" ${(c.t==="num"||c.t==="dec")?'inputmode="decimal"':''}${ev}>`;}
 const tb=t=>$("tb_"+t);
 function addRow(t,vals){const tr=document.createElement("tr");
  tr.innerHTML="<td></td>"+T[t].cols.map(c=>"<td>"+cell(c,t)+"</td>").join("")+`<td><button onclick="this.closest('tr').remove();renum('${t}')">Sil</button></td>`;
@@ -698,7 +751,7 @@ function setVals(tr,o){
 const isEmpty=tr=>!Object.values(getVals(tr)).some(x=>String(x).trim()!=="");
 function copyLast(t){const r=[...tb(t).rows].reverse().find(x=>!isEmpty(x));if(!r){addRow(t);return;}
  const v=getVals(r);T[t].clear.forEach(k=>v[k]="");
- const n=addRow(t,v);(n.querySelector(t==="p8"?'[data-k="UOM"]':"input")).focus();}
+ const n=addRow(t,v);(n.querySelector(t==="p8"?'[data-k="UOM"]':t==="p9"?'[data-k="ARTICLE_CODE"]':"input")).focus();}
 function renum(t){[...tb(t).rows].forEach((r,i)=>r.cells[0].textContent=i+1);$("cnt_"+t).textContent=tb(t).rows.length+" satır";}
 
 function p5Mark(inp){if(!inp)return;const v=inp.value.trim();inp.classList.remove("wrn");inp.title=tip(T.p5.cols[0],"p5");
@@ -723,7 +776,7 @@ function lkShow(inp){if(!inp)return;const sp=inp.nextElementSibling,v=inp.value.
  if(ARTOK){sp.className="ds no";sp.textContent="listede yok";}}
 function markRow(t,tr){
  if(t==="p5")p5Mark(tr.querySelector('[data-k="ARTICLE_CODE"]'));
- else if(t==="p8")lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));
+ else if(t==="p8"||t==="p9")lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));
  else p7Mark(tr.querySelector('[data-k="COMPANY_CODE"]'));}
 function refreshLk(){TABS.forEach(t=>[...tb(t).rows].forEach(tr=>markRow(t,tr)));}
 
@@ -746,6 +799,15 @@ function importFrom5(){
  renum("p8");$("msg_p8").textContent=n?"":"Ürün Kartı sekmesinde aktarılacak yeni ürün yok.";
  $("ok_p8").textContent=n?n+" ürün aktarıldı (baştaki sıfırlar ürün kartındaki gibi silindi).":"";}
 
+/* Giriş Siparişi: her sipariş noda kalem numarasını 1'den başlatır */
+function posNo(){const m=$("msg_p9"),ok=$("ok_p9");m.textContent="";ok.textContent="";
+ const rows=[...tb("p9").rows].filter(tr=>!isEmpty(tr));
+ if(!rows.length){m.textContent="Kalem no verilecek dolu satır yok.";return;}
+ if(rows.some(tr=>getVals(tr).POS_NO.trim())&&!confirm("Dolu kalem numaraları da yeniden verilecek. Devam edilsin mi?"))return;
+ const c=new Map();
+ rows.forEach(tr=>{const a=getVals(tr).ASN_NO.trim();const n=(c.get(a)||0)+1;c.set(a,n);setVals(tr,{POS_NO:String(n)});});
+ ok.textContent=`${rows.length} satıra kalem no verildi (her siparişte 1'den başlayarak).`;}
+
 function cellStr(v){if(v===null||v===undefined)return "";
  if(typeof v==="number")return Number.isInteger(v)?BigInt(Math.round(v)).toString():String(v);
  return String(v).trim();}
@@ -758,7 +820,7 @@ function readSheet(file){return new Promise((res,rej)=>{
 
 async function importExcel(t,inp){const file=inp.files[0];inp.value="";if(!file)return;
  const m=$("msg_"+t),ok=$("ok_"+t);m.textContent="";ok.textContent="";
- const K=T[t].uniq[0],unit=t==="p7"?"firma":"ürün";
+ const K=T[t].key||T[t].uniq[0],unit=t==="p7"?"firma":t==="p9"?"kalem":"ürün";
  let rows;try{rows=await readSheet(file);}catch(e){m.textContent=String(e);return;}
  rows=rows.filter(r=>r.some(x=>String(x).trim()!==""));
  if(rows.length<2){m.textContent="Dosyada başlık satırından sonra veri yok.";return;}
@@ -766,6 +828,18 @@ async function importExcel(t,inp){const file=inp.files[0];inp.value="";if(!file)
  Object.keys(map).forEach(src=>{const i=h.indexOf(src);if(i<0)miss.push(src);else idx[map[src]]=i;});
  if(idx[K]===undefined){m.textContent=`Dosyada ${K} kolonu yok.`;return;}
  [...tb(t).rows].forEach(tr=>{if(isEmpty(tr))tr.remove();});
+ const dcols=T[t].cols.filter(c=>c.t==="date").map(c=>c.k);
+ if(T[t].multi){
+  /* Giriş Siparişi: her dolu satır yeni kalem olarak eklenir */
+  let add=0;
+  rows.slice(1).forEach(r=>{const v={};Object.keys(idx).forEach(k=>v[k]=String(r[idx[k]]??"").trim());
+   if(!v[K])return;
+   dcols.forEach(k=>{if(v[k]!==undefined)v[k]=normDate(v[k]);});
+   addRow(t,v);add++;});
+  renum(t);
+  ok.textContent=`${add} ${unit} eklendi.`+(miss.length?`\nDosyada bulunamayan kolonlar: ${miss.join(", ")}`:"");
+  return;
+ }
  const byKey=new Map();
  [...tb(t).rows].forEach(tr=>{const c=getVals(tr)[K].trim();if(c&&!byKey.has(c))byKey.set(c,tr);});
  const seen=new Set(),dups=[];let add=0,upd=0;
@@ -783,7 +857,7 @@ function applyFirst(t){const m=$("msg_"+t),ok=$("ok_"+t);m.textContent="";ok.tex
  if(rows.length<2){m.textContent="Uygulamak için en az iki dolu satır olmalı.";return;}
  const f=getVals(rows[0]);
  if(T[t].apply){
-  /* Firma Kartı: yalnız ortak alanlar, yalnız boş hücrelere */
+  /* Firma Kartı ve Giriş Siparişi: yalnız ortak alanlar, yalnız boş hücrelere */
   const cols=T[t].cols.filter(c=>T[t].apply.includes(c.k)&&f[c.k]!=="");
   if(!cols.length){m.textContent="İlk satırda kopyalanacak ortak alan yok ("+T[t].apply.join(", ")+").";return;}
   if(!confirm(`${cols.map(c=>c.k).join(", ")} alanları ${rows.length-1} satırın BOŞ hücrelerine kopyalanacak. Devam edilsin mi?`))return;
@@ -799,6 +873,7 @@ function applyFirst(t){const m=$("msg_"+t),ok=$("ok_"+t);m.textContent="";ok.tex
 
 function validate(t){
  const errs=[],warns=[],rows=[];const keys=new Map();const m=artMap(),p5=p5Codes(),cm=cmpMap();
+ const asnCmp=new Map();
  [...tb(t).rows].forEach((tr,i)=>{tr.querySelectorAll(".err").forEach(e=>e.classList.remove("err"));
   if(isEmpty(tr))return;
   const v=getVals(tr),n=i+1,bad=(k,msg)=>{errs.push(`Satır ${n}: ${msg}`);const e=tr.querySelector(`[data-k="${k}"]`);if(e)e.classList.add("err");};
@@ -808,11 +883,23 @@ function validate(t){
    if(x.includes("|")||x.includes('"'))bad(c.k,`${c.k} içinde | ya da " karakteri olamaz`);
    if(c.max&&x.length>c.max)bad(c.k,`${c.k} en çok ${c.max} karakter (şu an ${x.length}) – sistem keser ya da kaydı ekleyemez`);
    if(c.t==="num"&&!/^\d+$/.test(x))bad(c.k,`${c.k} tam sayı olmalı`);
-   if(c.t==="dec"&&!/^\d+(\.\d+)?$/.test(x))bad(c.k,`${c.k} sayı olmalı, ondalık ayıraç nokta`);});
+   if(c.t==="dec"&&!/^\d+(\.\d+)?$/.test(x))bad(c.k,`${c.k} sayı olmalı, ondalık ayıraç nokta`);
+   if(c.t==="date"&&!isDate(x))bad(c.k,`${c.k} GG.AA.YYYY biçiminde geçerli bir tarih olmalı`);});
   if(t==="p7"){
    const code=v.COMPANY_CODE.trim();
    if(code&&CMPOK&&cm.has(code))warns.push(`Satır ${n}: ${code} firma kodu sistemde zaten var – sistemin bu satırla ne yapacağı entegrasyondan teyit edilecek`);
    if(String(v.CITY_CODE).trim())warns.push(`Satır ${n}: İl kodu dosyaya yazılır ama sistemde hiçbir alana aktarılmaz`);
+  }else if(t==="p9"){
+   const code=v.ARTICLE_CODE.trim(),asn=v.ASN_NO.trim(),cmp=v.COMPANY_CODE.trim();
+   if(asn&&asn.length<3)bad("ASN_NO","ASN_NO en az 3 karakter olmalı (satınalma sipariş no 3. karakterden başlar)");
+   if(asn&&cmp){
+    if(!asnCmp.has(asn))asnCmp.set(asn,[cmp,n]);
+    else if(asnCmp.get(asn)[0]!==cmp)bad("COMPANY_CODE",`${asn} siparişinde farklı tedarikçi var (satır ${asnCmp.get(asn)[1]}: ${asnCmp.get(asn)[0]}) – bir siparişte tek tedarikçi olmalı`);
+   }
+   if(code&&ARTOK&&!m.has(code)){
+    if(m.has(normArt(code)))warns.push(`Satır ${n}: ${code} sistemde sıfırsız (${normArt(code)}) kayıtlı – giriş siparişi kodu olduğu gibi yazar, sistemdeki haliyle girin`);
+    else if(!p5.has(normArt(code)))bad("ARTICLE_CODE",`${code} sistemde ve Ürün Kartı sekmesinde yok`);
+   }
   }else{
    const code=v.ARTICLE_CODE.trim();
    if(code&&/^0/.test(code))warns.push(`Satır ${n}: ${code} sıfırla başlıyor – Ürün Kartı baştaki sıfırları siler, Ürün Ölçü Kartı silmez; kodun sistemdeki haliyle aynı olduğundan emin olun`);
@@ -820,12 +907,15 @@ function validate(t){
    if(t==="p8"&&code&&ARTOK&&!m.has(code)&&!p5.has(normArt(code)))bad("ARTICLE_CODE",`${code} sistemde ve Ürün Kartı sekmesinde yok`);
   }
   const key=T[t].uniq.map(k=>String(v[k]).trim()).join(" + ");
-  if(keys.has(key))bad(T[t].uniq[0],`${key} tekrar ediyor (satır ${keys.get(key)})`);else keys.set(key,n);
+  if(keys.has(key))bad(T[t].uniq[T[t].uniq.length-1],`${key} tekrar ediyor (satır ${keys.get(key)})`);else keys.set(key,n);
   rows.push(v);});
  if(!rows.length)errs.push("İndirilecek dolu satır yok.");
  if(!curOrg())errs.push("Proje (ORG_CODE) seçilmedi – listeler yüklü değilse önce lookup dosyasını yükleyin.");
- if(t==="p8"&&!ARTOK)warns.push("Ürün listesi yüklü değil: ürün kodları sistemle karşılaştırılmadı.");
+ if((t==="p8"||t==="p9")&&!ARTOK)warns.push("Ürün listesi yüklü değil: ürün kodları sistemle karşılaştırılmadı.");
  if(t==="p7"&&!CMPOK)warns.push("Firma listesi yüklü değil: firma kodları sistemle karşılaştırılmadı.");
+ if(t==="p9"&&rows.length)warns.push(IS_C
+  ?"Bu yüklemede sistemde zaten olan sipariş no kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin."
+  :"Sistemde zaten olan sipariş no ile gelen satırlar yüklemede reddedilir: sipariş no yeni olmalı.");
  return {errs,warns,rows};}
 
 function download(t,fmt){const m=$("msg_"+t),ok=$("ok_"+t),wm=$("wm_"+t);m.textContent="";ok.textContent="";wm.textContent="";
