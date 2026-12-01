@@ -1165,11 +1165,21 @@ function applyPerms(){
  $("xC").style.display=disp;
  $("lkActions").style.display=CAN_MANAGE_LK?"flex":"none";
 }
+function resetWorkspace(){
+ TABS.forEach(t=>{
+  tb(t).innerHTML="";
+  addRow(t);
+  ["ok_","wm_","msg_"].forEach(p=>{const el=$(p+t);if(el)el.textContent="";});
+ });
+ ["dl_ARTICLE","dl_COMPANY"].forEach(id=>{const el=$(id);if(el)el.innerHTML="";});
+ showTab("p5");
+}
 function startApp(auth){
  CUR_USER=auth.u;
  ALLOWED_ORGS=parseOrgs(auth.orgs);
  CAN_MANAGE_LK=!!auth.admin;
  applyPerms();
+ resetWorkspace();
  $("loginGate").style.display="none";
  loadTrGeo();
  if(!STARTED){STARTED=true;loadDefault(false);}
@@ -1211,7 +1221,9 @@ function doLogout(){
  sessionStorage.removeItem(AUTH_KEY);
  CUR_USER="";ALLOWED_ORGS=null;CAN_MANAGE_LK=false;
  applyPerms();
+ resetWorkspace();
  orgSel.innerHTML="";refreshOrg();bigInfo();
+ $("lu").value="";$("lp").value="";$("lerr").textContent="";
  $("loginGate").style.display="flex";
  $("lu").focus();
 }
