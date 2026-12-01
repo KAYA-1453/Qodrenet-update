@@ -167,7 +167,7 @@ select{max-width:210px}
   <button class="p" onclick="download('p9','xlsx')">Excel indir</button>
   <span id="cnt_p9"></span>
  </div>
- <div class="leg">Her satır bir sipariş kalemidir. Mor başlıklı alanlar (sipariş no, tedarikçi) sipariş başlığına yazılır: aynı sipariş noda bütün satırlarda aynı olmalı. Tedarikçi kodu firma listesinden, ürün kodu ürün listesinden kontrol edilerek adı/tanımı yanında gösterilir. Depo Kodu (TOSTOCK) ve Stok Tipi (STOCKTYPE) seçili projenin lookup listesinden filtrelenir. SKT GG.AA.YYYY biçiminde girilir.</div>
+ <div class="leg">Her satır bir sipariş kalemidir. Mor başlıklı alanlar (sipariş no, tedarikçi) sipariş başlığına yazılır: aynı sipariş noda bütün satırlarda aynı olmalı. Tedarikçi kodu firma listesinden, ürün kodu ürün listesinden kontrol edilerek adı/tanımı yanında gösterilir. Depo Kodu (TOSTOCK) seçili projenin stok lokasyon listesinden (STOCK_LOCATION), Stok Tipi (STOCKTYPE) stok tipi listesinden (STOCK_TYPE) seçilir; Excel'den listede olmayan bir değer gelirse "(listede yok)" diye gösterilir ve dosya indirilmez. SKT GG.AA.YYYY biçiminde girilir.</div>
  <div class="wrap"><table><thead><tr id="hd_p9"></tr></thead><tbody id="tb_p9"></tbody></table></div>
  <div class="ok" id="ok_p9"></div>
  <div class="wm" id="wm_p9"></div>
@@ -276,14 +276,16 @@ const T={
   {k:"COUNTRY_CODE",tr:"Ülke",t:"sel",l:"COUNTRY",max:3,df:"TR"},
   {k:"DISTRICT",tr:"İlçe",t:"sel",l:"TR_DIST",max:40}]},
  /* Giriş Siparişi – sıra WMS_INT.VDTR020_ALLP009 ile aynı (1. alan IORG_CODE indirirken eklenir).
-    multi: aynı sipariş no altında birden çok kalem; hdr: sipariş başlığına yazılan alan */
+    multi: aynı sipariş no altında birden çok kalem; hdr: sipariş başlığına yazılan alan
+    TOSTOCK  -> lookup listesi STOCK_LOCATION (RAINBOW.LOOKUP_STOCK_LOCATION)
+    STOCKTYPE-> lookup listesi STOCK_TYPE     (RAINBOW.LOOKUP_STOCK_TYPES) */
  p9:{uniq:["ASN_NO","POS_NO"],key:"ARTICLE_CODE",multi:1,
   clear:["ARTICLE_CODE","POS_NO","LOT1","LOT2","LOT3","SKT","QTY","LOT5"],
   apply:["ASN_NO","COMPANY_CODE","TOSTOCK","STOCKTYPE"],
   xl:null,cols:[
   {k:"ASN_NO",tr:"Sipariş No (ASN)",t:"text",c:"t",req:1,max:20,hdr:1,note:"En az 3 karakter; 3. karakterden itibaren 10 karakteri satınalma sipariş no olur"},
   {k:"COMPANY_CODE",tr:"Tedarikçi Kodu",t:"lk",l:"COMPANY",c:"t",req:1,max:20,hdr:1,note:"Firma listesinden kontrol edilir ve firma adı gösterilir"},
-  {k:"TOSTOCK",tr:"Depo Kodu",t:"sel",req:1,max:4,note:"Lookup listesinden seçilir"},
+  {k:"TOSTOCK",tr:"Depo Kodu",t:"sel",l:"STOCK_LOCATION",req:1,max:4,note:"Seçili projenin stok lokasyon listesinden (STOCK_LOCATION) seçilir"},
   {k:"ARTICLE_CODE",tr:"Ürün Kodu",t:"lk",l:"ARTICLE",c:"t",req:1,max:40,note:"Ürün listesinden kontrol edilir; sistemdeki haliyle girilmeli"},
   {k:"POS_NO",tr:"Kalem No",t:"text",c:"s",req:1,max:6},
   {k:"LOT1",tr:"Lot 1",t:"text",c:"s",max:30},
@@ -291,7 +293,7 @@ const T={
   {k:"LOT3",tr:"Lot 3",t:"text",c:"s",max:30},
   {k:"SKT",tr:"Son Kullanma Tarihi",t:"date",c:"dt"},
   {k:"QTY",tr:"Miktar",t:"dec",c:"n",req:1,max:13},
-  {k:"STOCKTYPE",tr:"Stok Tipi",t:"sel",max:10,note:"Lookup listesinden seçilir"},
+  {k:"STOCKTYPE",tr:"Stok Tipi",t:"sel",l:"STOCK_TYPE",max:10,note:"Seçili projenin stok tipi listesinden (STOCK_TYPE) seçilir"},
   {k:"LOT5",tr:"Lot 5",t:"text",c:"s",max:30}]}
 };
 T.p7.xl=Object.fromEntries(T.p7.cols.map(c=>[c.k,c.k]));
@@ -308,6 +310,8 @@ const cmpMap=()=>{const o=curOrg();return (o&&isOrgAllowed(o)&&CMP[o])||new Map(
 const normArt=s=>String(s||"").trim().replace(/^0+/,"");
 const now=()=>new Date().toLocaleString("tr-TR");
 const pad=(n,l)=>String(n).padStart(l||2,"0");
+/* Seçim kolonunun seçili projedeki liste değerleri (sabit liste ya da lookup) */
+const listOf=c=>c.fix||((DATA[curOrg()]||{})[c.l||c.k])||[];
 /* Tarihi GG.AA.YYYY biçimine çevirir: Excel seri no, YYYY-AA-GG, GG/AA/YYYY, GG-AA-YYYY, G.A.YYYY */
 function normDate(v){const s=String(v??"").trim();if(!s)return "";
  if(/^\d{5}$/.test(s)){const n=Number(s);if(n>20000&&n<80000){const d=new Date(Date.UTC(1899,11,30)+n*86400000);
@@ -450,7 +454,7 @@ function bigInfo(){
  ARTOK=BIG.A.ok;CMPOK=BIG.C.ok;
  refreshLk();}
 
-const decode=buf=>{let t=new TextDecoder("utf-8").decode(buf);if(t.includes("\uFFFD"))t=new TextDecoder("windows-1254").decode(buf);return t;};
+const decode=buf=>{let t=new TextDecoder("utf-8").decode(buf);if(t.includes("�"))t=new TextDecoder("windows-1254").decode(buf);return t;};
 
 async function fetchFirst(names){
  for(const f of names){
@@ -702,8 +706,8 @@ function opts(c){
   return '<option value="">(boş)</option>'+TR_CITIES.map(([city,code])=>`<option value="${esc(city)}">${esc(city)} (${esc(code)})</option>`).join("");
  }
  if(c.l==="TR_DIST")return '<option value="">(önce il seçin)</option>';
- const o=DATA[curOrg()];const L=c.fix||(o&&o[c.l||c.k])||[];
- return '<option value="">(boş)</option>'+L.map(([k,v])=>`<option value="${esc(k)}">${esc(String(k).trim()===""?"(boşluk)":k)}${v?" - "+esc(v):""}</option>`).join("");}
+ const L=listOf(c);
+ return '<option value="">(boş)</option>'+L.map(([k,v])=>`<option value="${esc(k)}">${esc(String(k).trim()===""?"(boşluk)":k)}${v&&v!==k?" - "+esc(v):""}</option>`).join("");}
 function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
  if(c.t==="sel"){
   const ev=t==="p7"&&c.k==="CITY"?' onchange="onCityChange(this)"':'';
@@ -746,7 +750,12 @@ function setVals(tr,o){
  tr.querySelectorAll("[data-k]").forEach(e=>{
   const k=e.dataset.k;
   if(["CITY","CITY_CODE","DISTRICT"].includes(k))return;
-  if(o[k]!==undefined)e.value=o[k];
+  if(o[k]===undefined)return;
+  const val=String(o[k]);
+  /* Listede olmayan değer (ör. Excel'den gelen ya da proje değişince listeden düşen) boşalmasın: "(listede yok)" diye eklenir, indirmede hata verir */
+  if(e.tagName==="SELECT"&&val.trim()!==""&&![...e.options].some(x=>x.value===val)){
+   const op=new Option(val+" (listede yok)",val);op.dataset.x="1";e.add(op);}
+  e.value=val;
  });
 }
 const isEmpty=tr=>!Object.values(getVals(tr)).some(x=>String(x).trim()!=="");
@@ -887,17 +896,27 @@ function applyFirst(t){const m=$("msg_"+t),ok=$("ok_"+t);m.textContent="";ok.tex
 function validate(t){
  const errs=[],warns=[],rows=[];const keys=new Map();const m=artMap(),p5=p5Codes(),cm=cmpMap();
  const asnCmp=new Map();
+ const emptyLists=new Set();
  [...tb(t).rows].forEach((tr,i)=>{tr.querySelectorAll(".err").forEach(e=>e.classList.remove("err"));
   if(isEmpty(tr))return;
   const v=getVals(tr),n=i+1,bad=(k,msg)=>{errs.push(`Satır ${n}: ${msg}`);const e=tr.querySelector(`[data-k="${k}"]`);if(e)e.classList.add("err");};
   T[t].cols.forEach(c=>{const x=String(v[c.k]??"").trim();
+   if(c.t==="sel"&&c.l!=="TR_CITY"&&c.l!=="TR_DIST"&&!listOf(c).length)emptyLists.add(c.k);
    if(c.req&&!x){bad(c.k,`${c.k} zorunlu`);return;}
    if(!x)return;
    if(x.includes("|")||x.includes('"'))bad(c.k,`${c.k} içinde | ya da " karakteri olamaz`);
    if(c.max&&x.length>c.max)bad(c.k,`${c.k} en çok ${c.max} karakter (şu an ${x.length}) – sistem keser ya da kaydı ekleyemez`);
    if(c.t==="num"&&!/^\d+$/.test(x))bad(c.k,`${c.k} tam sayı olmalı`);
    if(c.t==="dec"&&!/^\d+(\.\d+)?$/.test(x))bad(c.k,`${c.k} sayı olmalı, ondalık ayıraç nokta`);
-   if(c.t==="date"&&!isDate(x))bad(c.k,`${c.k} GG.AA.YYYY biçiminde geçerli bir tarih olmalı`);});
+   if(c.t==="date"&&!isDate(x))bad(c.k,`${c.k} GG.AA.YYYY biçiminde geçerli bir tarih olmalı`);
+   /* Seçim alanında listede olmayan değer: liste doluysa hata, proje için liste hiç yoksa uyarı */
+   if(c.t==="sel"&&c.l!=="TR_CITY"&&c.l!=="TR_DIST"){
+    const e=tr.querySelector(`[data-k="${c.k}"]`),op=e&&e.selectedOptions[0];
+    if(op&&op.dataset.x){
+     if(listOf(c).length)bad(c.k,`${c.k} = ${x} seçili projenin listesinde yok`);
+     else warns.push(`Satır ${n}: ${c.k} = ${x} – seçili proje için bu liste tanımlı değil, değer kontrol edilmedi`);
+    }
+   }});
   if(t==="p7"){
    const code=v.COMPANY_CODE.trim();
    if(code&&CMPOK&&cm.has(code))warns.push(`Satır ${n}: ${code} firma kodu sistemde zaten var – sistemin bu satırla ne yapacağı entegrasyondan teyit edilecek`);
@@ -925,6 +944,10 @@ function validate(t){
   rows.push(v);});
  if(!rows.length)errs.push("İndirilecek dolu satır yok.");
  if(!curOrg())errs.push("Proje (ORG_CODE) seçilmedi – listeler yüklü değilse önce lookup dosyasını yükleyin.");
+ if(t==="p9"&&curOrg()){
+  if(emptyLists.has("TOSTOCK"))warns.push(`${curOrg()} projesi için lookup dosyasında depo kodu listesi (STOCK_LOCATION) yok.`);
+  if(emptyLists.has("STOCKTYPE"))warns.push(`${curOrg()} projesi için lookup dosyasında stok tipi listesi (STOCK_TYPE) yok.`);
+ }
  if((t==="p8"||t==="p9")&&!ARTOK)warns.push("Ürün listesi yüklü değil: ürün kodları sistemle karşılaştırılmadı.");
  if((t==="p7"||t==="p9")&&!CMPOK)warns.push("Firma listesi yüklü değil: firma kodları sistemle karşılaştırılmadı.");
  if(t==="p9"&&rows.length)warns.push(IS_C
