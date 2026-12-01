@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WMS Sağlık – Quadronet Dosya Update</title>
+<title>WMS Sağlık – Quadronet Dosya Yükleme</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 body{font-family:Segoe UI,Arial,sans-serif;font-size:13px;margin:16px;background:#f5f6f8}
@@ -69,7 +69,7 @@ select{max-width:210px}
  </form>
 </div>
 
-<h2>WMS Sağlık – Quadronet Dosya Update<span class="mode" id="modeTag"></span><button class="rm logout" onclick="doLogout()">Çıkış Yap</button></h2>
+<h2>WMS Sağlık – Quadronet Dosya Yükleme<button class="rm logout" onclick="doLogout()">Çıkış Yap</button></h2>
 
 <div class="lk">
  <div class="row">
@@ -94,7 +94,7 @@ select{max-width:210px}
 </div>
 
 <div class="bar">
- <label id="orgBox">ORG_CODE (Proje): <select id="org"></select></label>
+ <label id="orgBox">Proje: <select id="org"></select></label>
  <span id="orgFix" style="font-weight:600"></span>
 </div>
 <div class="tabs">
@@ -373,8 +373,7 @@ function parseDate(s){const m=String(s).match(/^(\d{2})\.(\d{2})\.(\d{4})$/);if(
 const isDate=s=>!!parseDate(s);
 const todayStart=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());};
 
-$("modeTag").textContent=IS_C?"Müşteri sürümü":"Operasyon sürümü";
-document.title="WMS Sağlık – Quadronet Dosya Update"+(IS_C?" – "+ORG:"");
+document.title="WMS Sağlık – Quadronet Dosya Yükleme"+(IS_C?" – "+ORG:"");
 if(IS_C){$("orgBox").style.display="none";}
 
 /* ---------- Tarayıcı saklama (büyük listeler için IndexedDB) ---------- */
@@ -504,7 +503,7 @@ function bigInfo(){
  ARTOK=BIG.A.ok;CMPOK=BIG.C.ok;
  refreshLk();}
 
-const decode=buf=>{let t=new TextDecoder("utf-8").decode(buf);if(t.includes("�"))t=new TextDecoder("windows-1254").decode(buf);return t;};
+const decode=buf=>{let t=new TextDecoder("utf-8").decode(buf);if(t.includes("\uFFFD"))t=new TextDecoder("windows-1254").decode(buf);return t;};
 
 async function fetchFirst(names){
  for(const f of names){
@@ -993,7 +992,7 @@ async function importExcel(t,inp){const file=inp.files[0];inp.value="";if(!file)
  [...tb(t).rows].forEach(tr=>{if(isEmpty(tr))tr.remove();});
  const dcols=T[t].cols.filter(c=>c.t==="date").map(c=>c.k);
  if(T[t].multi){
-  /* Giriş Siparişi / Çıkış Emri: her dolu satır yeni kalem olarak eklenir */
+  /* Giriş Siparişi: her dolu satır yeni kalem olarak eklenir */
   let add=0;
   rows.slice(1).forEach(r=>{const v={};Object.keys(idx).forEach(k=>v[k]=String(r[idx[k]]??"").trim());
    if(!v[K])return;
@@ -1020,7 +1019,7 @@ function applyFirst(t){const m=$("msg_"+t),ok=$("ok_"+t);m.textContent="";ok.tex
  if(rows.length<2){m.textContent="Uygulamak için en az iki dolu satır olmalı.";return;}
  const f=getVals(rows[0]);
  if(T[t].apply){
-  /* Firma Kartı, Giriş Siparişi ve Çıkış Emri: yalnız ortak alanlar, yalnız boş hücrelere */
+  /* Firma Kartı ve Giriş Siparişi: yalnız ortak alanlar, yalnız boş hücrelere */
   const cols=T[t].cols.filter(c=>T[t].apply.includes(c.k)&&f[c.k]!=="");
   if(!cols.length){m.textContent="İlk satırda kopyalanacak ortak alan yok ("+T[t].apply.join(", ")+").";return;}
   if(!confirm(`${cols.map(c=>c.k).join(", ")} alanları ${rows.length-1} satırın BOŞ hücrelerine kopyalanacak. Devam edilsin mi?`))return;
