@@ -727,7 +727,7 @@ function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
   const extra=t==="p9"&&c.k==="COMPANY_CODE"?' oninput="lkInput(this);renum(\'p9\')" onchange="lkShow(this);renum(\'p9\')"':' oninput="lkInput(this)" onchange="lkShow(this)"';
   return `<input class="${c.c}" data-k="${c.k}" list="dl_${c.l}" autocomplete="off"${ti} placeholder="${esc(c.tr)}"${extra}><span class="ds"></span>`;
  }
- if(c.t==="date")return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="GG.AA.YYYY" maxlength="10" oninput="maskDate(this)" onchange="this.value=normDate(this.value)" onblur="this.value=normDate(this.value)">`;
+ if(c.t==="date")return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="GG.AA.YYYY" maxlength="10" oninput="maskDate(this);checkP9Dates(this)" onchange="this.value=normDate(this.value);checkP9Dates(this)" onblur="this.value=normDate(this.value);checkP9Dates(this)">`;
  let ev="";
  if(t==="p5"&&c.k==="ARTICLE_CODE")ev=' onchange="p5Mark(this)"';
  else if(t==="p7"&&c.k==="COMPANY_CODE")ev=' onchange="p7Mark(this)"';
@@ -828,10 +828,37 @@ function lkShow(inp){if(!inp)return;const sp=inp.nextElementSibling,v=inp.value.
  if(m.has(normArt(v))){sp.textContent=(m.get(normArt(v))||"✓")+" (sıfırsız kayıtlı)";sp.title=sp.textContent;return;}
  if(p5Codes().has(normArt(v))){sp.textContent="✓ Ürün Kartı sekmesinde";return;}
  if(ARTOK){sp.className="ds no";sp.textContent="ürün listesinde yok";}}
+function checkP9Dates(el){
+ const tr=el&&el.closest?el.closest("tr"):el;
+ if(!tr)return;
+ const today=todayStart();
+ const sktInp=tr.querySelector('[data-k="SKT"]');
+ const lot5Inp=tr.querySelector('[data-k="LOT5"]');
+ if(sktInp){
+  sktInp.classList.remove("err");
+  sktInp.title=tip(T.p9.cols.find(c=>c.k==="SKT"),"p9");
+  const s=sktInp.value.trim();
+  if(s.length===10){
+   const d=parseDate(s);
+   if(!d){sktInp.classList.add("err");sktInp.title="Geçersiz tarih (GG.AA.YYYY)";}
+   else if(d<today){sktInp.classList.add("err");sktInp.title=`SKT (${s}) bugünden küçük olamaz`;}
+  }
+ }
+ if(lot5Inp){
+  lot5Inp.classList.remove("err");
+  lot5Inp.title=tip(T.p9.cols.find(c=>c.k==="LOT5"),"p9");
+  const s=lot5Inp.value.trim();
+  if(s.length===10){
+   const d=parseDate(s);
+   if(!d){lot5Inp.classList.add("err");lot5Inp.title="Geçersiz tarih (GG.AA.YYYY)";}
+   else if(d>today){lot5Inp.classList.add("err");lot5Inp.title=`Üretim Tarihi / LOT5 (${s}) bugünden büyük olamaz`;}
+  }
+ }
+}
 function markRow(t,tr){
  if(t==="p5")p5Mark(tr.querySelector('[data-k="ARTICLE_CODE"]'));
  else if(t==="p8")lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));
- else if(t==="p9"){lkShow(tr.querySelector('[data-k="COMPANY_CODE"]'));lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));}
+ else if(t==="p9"){lkShow(tr.querySelector('[data-k="COMPANY_CODE"]'));lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));checkP9Dates(tr);}
  else p7Mark(tr.querySelector('[data-k="COMPANY_CODE"]'));}
 function refreshLk(){TABS.forEach(t=>[...tb(t).rows].forEach(tr=>markRow(t,tr)));}
 
@@ -910,7 +937,7 @@ function applyFirst(t){const m=$("msg_"+t),ok=$("ok_"+t);m.textContent="";ok.tex
   if(!cols.length){m.textContent="İlk satırda kopyalanacak ortak alan yok ("+T[t].apply.join(", ")+").";return;}
   if(!confirm(`${cols.map(c=>c.k).join(", ")} alanları ${rows.length-1} satırın BOŞ hücrelerine kopyalanacak. Devam edilsin mi?`))return;
   let n=0;rows.slice(1).forEach(tr=>{const cur=getVals(tr),v={};cols.forEach(c=>{if(String(cur[c.k]).trim()===""){v[c.k]=f[c.k];n++;}});setVals(tr,v);});
-  renum(t);
+  renum(t);if(t==="p9")rows.forEach(tr=>checkP9Dates(tr));
   ok.textContent=`${n} hücre dolduruldu (dolu hücrelere dokunulmadı).`;return;
  }
  const skip=new Set(["ARTICLE_CODE",...Object.values(T[t].xl)]);
