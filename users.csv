@@ -1,7 +1,7 @@
-KULLANICI_ADI,SIFRE,ORG_CODES,DOSYA_YETKISI
-admin,1234,*,1
-operasyon,wms2026,*,0
-allp,allp2026,*,0
-kaya,1453,*,1
-berkan,bn1245,ALCO,0
-davut,dv1245,ALEX,0
+KULLANICI_ADI,SIFRE,ORG_CODES,DOSYA_YETKISI,AD_SOYAD
+admin,1234,*,1,Sistem Yöneticisi
+operasyon,wms2026,*,0,WMS Operasyon
+allp,allp2026,*,0,ALLP Operasyon
+kaya,1453,*,1,Faruk Kaya
+berkan,bn1245,ALCO,0,Berkan Karaca
+davut,dv1245,ALEX,0,Davut Bayraktar
