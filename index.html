@@ -53,7 +53,7 @@ select{max-width:210px}
 .lbox input{width:100%;box-sizing:border-box;padding:7px;font-size:13px}
 .lbox button{width:100%;margin-top:14px;padding:8px;font-weight:600}
 .lerr{color:#c00;font-size:12px;margin-top:8px;min-height:16px}
-.logout{float:right;font-size:12px;font-weight:400}
+.hdr-right{float:right;display:flex;align-items:center;gap:10px}.user-tag{font-size:13px;font-weight:600;color:#1f5fa8;background:#e8eff8;border:1px solid #b8cde6;padding:4px 10px;border-radius:14px}.logout{font-size:12px;font-weight:400}
 </style>
 </head>
 <body>
@@ -69,7 +69,7 @@ select{max-width:210px}
  </form>
 </div>
 
-<h2>WMS Sağlık – Quadronet Dosya Yükleme<button class="rm logout" onclick="doLogout()">Çıkış Yap</button></h2>
+<h2>WMS Sağlık – Quadronet Dosya Yükleme<span class="hdr-right"><span class="user-tag" id="userTag" style="display:none"></span><button class="rm logout" onclick="doLogout()">Çıkış Yap</button></span></h2>
 
 <div class="lk" style="display:none">
  <span id="info"></span><span id="info2"></span><span id="info3"></span>
@@ -1148,7 +1148,7 @@ function saveBlob(b,name){const a=document.createElement("a");a.href=URL.createO
 TABS.forEach(t=>{header(t);addRow(t);});
 if(IS_C&&!ORG){alert("Müşteri sürümünde ORG ayarı boş. HTML'in başındaki ayar bloğuna proje kodunu yazın.");}
 const AUTH_KEY="ys19_auth_data";
-let STARTED=false, CUR_USER="", ALLOWED_ORGS=null, CAN_MANAGE_LK=false;
+let STARTED=false, CUR_USER="", CUR_NAME="", ALLOWED_ORGS=null, CAN_MANAGE_LK=false;
 function parseOrgs(raw){
  const s=String(raw??"").trim().toUpperCase();
  if(!s||s==="*"||s==="ALL"||s==="HEPSI")return null;
@@ -1178,10 +1178,23 @@ function resetWorkspace(){
  ["dl_ARTICLE","dl_COMPANY"].forEach(id=>{const el=$(id);if(el)el.innerHTML="";});
  showTab("p5");
 }
+function updateUserTag(){
+ const el=$("userTag");if(!el)return;
+ if(CUR_USER){
+  const label=CUR_NAME&&CUR_NAME!==CUR_USER?`${CUR_NAME} (${CUR_USER})`:(CUR_NAME||CUR_USER);
+  el.textContent="👤 "+label;
+  el.style.display="inline-block";
+ }else{
+  el.textContent="";
+  el.style.display="none";
+ }
+}
 function startApp(auth){
  CUR_USER=auth.u;
+ CUR_NAME=(auth.name||"").trim();
  ALLOWED_ORGS=parseOrgs(auth.orgs);
  CAN_MANAGE_LK=!!auth.admin;
+ updateUserTag();
  applyPerms();
  resetWorkspace();
  $("loginGate").style.display="none";
@@ -1202,14 +1215,14 @@ async function doLogin(e){
   const rows=parseCSV(decode(await res.arrayBuffer())).filter(r=>r.some(x=>String(x).trim()!==""));
   const map=new Map();
   rows.forEach((r,i)=>{
-   const k=(r[0]||"").trim(),v=(r[1]||"").trim(),orgs=(r[2]||"").trim(),perm=(r[3]||"").trim();
+   const k=(r[0]||"").trim(),v=(r[1]||"").trim(),orgs=(r[2]||"").trim(),perm=(r[3]||"").trim(),name=(r[4]||"").trim();
    if(!k)return;
    if(i===0&&["KULLANICI_ADI","USER","USERNAME","KOD"].includes(k.toUpperCase()))return;
-   map.set(k,{p:v,orgs,admin:parseManagePerm(perm)});
+   map.set(k,{p:v,orgs,admin:parseManagePerm(perm),name});
   });
   if(map.has(u)&&map.get(u).p===p){
    const infoU=map.get(u);
-   const auth={u,orgs:infoU.orgs,admin:infoU.admin};
+   const auth={u,orgs:infoU.orgs,admin:infoU.admin,name:infoU.name};
    sessionStorage.setItem(AUTH_KEY,JSON.stringify(auth));
    $("lp").value="";
    startApp(auth);
@@ -1224,7 +1237,8 @@ async function doLogin(e){
 }
 function doLogout(){
  sessionStorage.removeItem(AUTH_KEY);
- CUR_USER="";ALLOWED_ORGS=null;CAN_MANAGE_LK=false;
+ CUR_USER="";CUR_NAME="";ALLOWED_ORGS=null;CAN_MANAGE_LK=false;
+ updateUserTag();
  applyPerms();
  resetWorkspace();
  orgSel.innerHTML="";refreshOrg();bigInfo();updateProjStatus();
