@@ -53,23 +53,64 @@ select{max-width:210px}
 .lbox input{width:100%;box-sizing:border-box;padding:7px;font-size:13px}
 .lbox button{width:100%;margin-top:14px;padding:8px;font-weight:600}
 .lerr{color:#c00;font-size:12px;margin-top:8px;min-height:16px}
-.hdr-right{float:right;display:flex;align-items:center;gap:10px}.user-tag{font-size:13px;font-weight:600;color:#1f5fa8;background:#e8eff8;border:1px solid #b8cde6;padding:4px 10px;border-radius:14px}.logout{font-size:12px;font-weight:400}
+.hdr-right{float:right;display:flex;align-items:center;gap:8px}.user-tag{font-size:13px;font-weight:600;color:#1f5fa8;background:#e8eff8;border:1px solid #b8cde6;padding:4px 10px;border-radius:14px}.logout{font-size:12px;font-weight:400}
+.llink{display:block;text-align:center;margin-top:10px;font-size:12px;color:#1f5fa8;cursor:pointer;text-decoration:underline;background:none;border:none;width:100%;padding:2px}
+.lsub{font-size:11px;color:#555;margin:0 0 10px;line-height:1.4}
+.lok{color:#2a6a2a;font-size:12px;margin-top:8px;line-height:1.4}
+.lbox .sec{background:#eef3fa;color:#1f5fa8;border-color:#9bb6d8;margin-top:8px}
+#pwdModal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10000}
 </style>
 </head>
 <body>
 <div id="loginGate">
- <form class="lbox" onsubmit="doLogin(event)">
+ <form class="lbox" id="loginForm" onsubmit="doLogin(event)">
   <h3>WMS Sağlık – Giriş</h3>
   <label for="lu">Kullanıcı Adı</label>
   <input id="lu" type="text" autocomplete="username" required autofocus>
   <label for="lp">Şifre</label>
   <input id="lp" type="password" autocomplete="current-password" required>
   <button type="submit" class="p">Giriş Yap</button>
+  <button type="button" class="llink" onclick="toggleResetView(true)">Şifremi Unuttum / Yenile</button>
   <div class="lerr" id="lerr"></div>
+ </form>
+
+ <form class="lbox" id="resetForm" style="display:none;width:330px" onsubmit="doResetPwd(event)">
+  <h3>Şifre Yenileme</h3>
+  <p class="lsub">Kimlik doğrulama için kullanıcı adınızı ve sistemde kayıtlı <b>Ad Soyad</b> bilginizi girin.</p>
+  <label for="ru">Kullanıcı Adı</label>
+  <input id="ru" type="text" autocomplete="username" required>
+  <label for="rn">Ad Soyad</label>
+  <input id="rn" type="text" placeholder="Örn. Berkan" required>
+  <label for="rp1">Yeni Şifre</label>
+  <input id="rp1" type="password" autocomplete="new-password" minlength="4" required>
+  <label for="rp2">Yeni Şifre (Tekrar)</label>
+  <input id="rp2" type="password" autocomplete="new-password" minlength="4" required>
+  <button type="submit" class="p">Şifreyi Yenile</button>
+  <button type="button" id="btnDlUsers" class="sec" style="display:none" onclick="downloadUpdatedUsers()">Güncel users.csv İndir</button>
+  <button type="button" class="llink" onclick="toggleResetView(false)">← Giriş Ekranına Dön</button>
+  <div class="lok" id="rok"></div>
+  <div class="lerr" id="rerr"></div>
  </form>
 </div>
 
-<h2>WMS Sağlık – Quadronet Dosya Yükleme<span class="hdr-right"><span class="user-tag" id="userTag" style="display:none"></span><button class="rm logout" onclick="doLogout()">Çıkış Yap</button></span></h2>
+<div id="pwdModal" onclick="if(event.target===this)closePwdModal()">
+ <form class="lbox" style="width:330px" onsubmit="doChangePwd(event)">
+  <h3>Şifre Değiştir</h3>
+  <label for="cp0">Mevcut Şifre</label>
+  <input id="cp0" type="password" autocomplete="current-password" required>
+  <label for="cp1">Yeni Şifre</label>
+  <input id="cp1" type="password" autocomplete="new-password" minlength="4" required>
+  <label for="cp2">Yeni Şifre (Tekrar)</label>
+  <input id="cp2" type="password" autocomplete="new-password" minlength="4" required>
+  <button type="submit" class="p">Şifreyi Güncelle</button>
+  <button type="button" id="btnDlUsers2" class="sec" style="display:none" onclick="downloadUpdatedUsers()">Güncel users.csv İndir</button>
+  <button type="button" class="llink" onclick="closePwdModal()">Kapat</button>
+  <div class="lok" id="cpok"></div>
+  <div class="lerr" id="cperr"></div>
+ </form>
+</div>
+
+<h2>WMS Sağlık – Quadronet Dosya Yükleme<span class="hdr-right"><span class="user-tag" id="userTag" style="display:none"></span><button class="logout" onclick="openPwdModal()">Şifre Değiştir</button><button class="rm logout" onclick="doLogout()">Çıkış Yap</button></span></h2>
 
 <div class="lk" style="display:none">
  <span id="info"></span><span id="info2"></span><span id="info3"></span>
@@ -1203,6 +1244,113 @@ function startApp(auth){
  else{if(Object.keys(DATA).length)applyData(DATA,"");bigInfo();updateProjStatus();}
  resetWorkspace();
 }
+const PWD_KEY="ys19_pwd_overrides";
+let LAST_USERS_CACHE=[];
+function getPwdOverrides(){
+ try{return JSON.parse(localStorage.getItem(PWD_KEY)||"{}")||{};}catch(e){return {};}
+}
+function setPwdOverride(u,newPwd){
+ const ov=getPwdOverrides();
+ ov[u]=newPwd;
+ try{localStorage.setItem(PWD_KEY,JSON.stringify(ov));}catch(e){}
+}
+async function fetchUsersList(){
+ const res=await fetch(USER_FILE+"?t="+Date.now(),{cache:"no-store"});
+ if(!res.ok)throw "Kullanıcı dosyası ("+USER_FILE+") bulunamadı.";
+ const rows=parseCSV(decode(await res.arrayBuffer())).filter(r=>r.some(x=>String(x).trim()!==""));
+ const ov=getPwdOverrides();
+ const list=[];
+ const map=new Map();
+ rows.forEach((r,i)=>{
+  const k=(r[0]||"").trim(),rawP=(r[1]||"").trim(),orgs=(r[2]||"").trim(),perm=(r[3]||"").trim(),name=(r[4]||"").trim();
+  if(!k)return;
+  if(i===0&&["KULLANICI_ADI","USER","USERNAME","KOD"].includes(k.toUpperCase()))return;
+  const effectiveP=ov[k]!==undefined?ov[k]:rawP;
+  const rec={u:k,p:effectiveP,rawP,orgs,perm,admin:parseManagePerm(perm),name};
+  list.push(rec);
+  map.set(k,rec);
+ });
+ LAST_USERS_CACHE=list;
+ return {list,map};
+}
+function downloadUpdatedUsers(){
+ if(!LAST_USERS_CACHE.length)return;
+ const lines=["KULLANICI_ADI,SIFRE,ORG_CODES,DOSYA_YETKISI,AD_SOYAD"];
+ LAST_USERS_CACHE.forEach(r=>{
+  lines.push([r.u,r.p,r.orgs,r.perm||"0",r.name].join(","));
+ });
+ saveBlob(new Blob(["\uFEFF"+lines.join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}),USER_FILE);
+}
+function toggleResetView(showReset){
+ $("loginForm").style.display=showReset?"none":"block";
+ $("resetForm").style.display=showReset?"block":"none";
+ $("lerr").textContent="";$("rerr").textContent="";$("rok").textContent="";
+ $("btnDlUsers").style.display="none";
+ if(showReset){
+  $("ru").value=$("lu").value.trim();
+  $("rn").value="";$("rp1").value="";$("rp2").value="";
+  ($("ru").value?$("rn"):$("ru")).focus();
+ }else{
+  $("lu").focus();
+ }
+}
+async function doResetPwd(e){
+ e.preventDefault();
+ const u=$("ru").value.trim(),nm=$("rn").value.trim(),p1=$("rp1").value,p2=$("rp2").value;
+ const btn=e.target.querySelector('button[type="submit"]');
+ $("rerr").textContent="";$("rok").textContent="";$("btnDlUsers").style.display="none";
+ if(p1!==p2){$("rerr").textContent="Yeni şifreler birbiriyle eşleşmiyor.";return;}
+ btn.disabled=true;btn.textContent="Kontrol ediliyor...";
+ try{
+  const {map}=await fetchUsersList();
+  if(!map.has(u)){$("rerr").textContent="Bu kullanıcı adı sistemde kayıtlı değil.";return;}
+  const rec=map.get(u);
+  if(rec.name&&trNorm(rec.name)!==trNorm(nm)){
+   $("rerr").textContent="Girilen Ad Soyad bilgisi kullanıcı kaydıyla eşleşmiyor.";
+   return;
+  }
+  setPwdOverride(u,p1);
+  await fetchUsersList();
+  $("lu").value=u;$("lp").value="";
+  $("rok").textContent="Şifreniz başarıyla yenilendi. Giriş ekranından yeni şifrenizle giriş yapabilirsiniz.";
+  if(rec.admin)$("btnDlUsers").style.display="block";
+ }catch(err){
+  $("rerr").textContent=typeof err==="string"?err:"Kullanıcı listesi okunamadı.";
+ }finally{
+  btn.disabled=false;btn.textContent="Şifreyi Yenile";
+ }
+}
+function openPwdModal(){
+ $("cp0").value="";$("cp1").value="";$("cp2").value="";
+ $("cperr").textContent="";$("cpok").textContent="";
+ $("btnDlUsers2").style.display="none";
+ $("pwdModal").style.display="flex";
+ $("cp0").focus();
+}
+function closePwdModal(){
+ $("pwdModal").style.display="none";
+}
+async function doChangePwd(e){
+ e.preventDefault();
+ const p0=$("cp0").value,p1=$("cp1").value,p2=$("cp2").value;
+ const btn=e.target.querySelector('button[type="submit"]');
+ $("cperr").textContent="";$("cpok").textContent="";$("btnDlUsers2").style.display="none";
+ if(p1!==p2){$("cperr").textContent="Yeni şifreler birbiriyle eşleşmiyor.";return;}
+ btn.disabled=true;btn.textContent="Güncelleniyor...";
+ try{
+  const {map}=await fetchUsersList();
+  const rec=map.get(CUR_USER);
+  if(!rec||rec.p!==p0){$("cperr").textContent="Mevcut şifreniz hatalı.";return;}
+  setPwdOverride(CUR_USER,p1);
+  await fetchUsersList();
+  $("cpok").textContent="Şifreniz başarıyla güncellendi.";
+  if(CAN_MANAGE_LK)$("btnDlUsers2").style.display="block";
+ }catch(err){
+  $("cperr").textContent=typeof err==="string"?err:"Şifre güncellenemedi.";
+ }finally{
+  btn.disabled=false;btn.textContent="Şifreyi Güncelle";
+ }
+}
 async function doLogin(e){
  e.preventDefault();
  const u=$("lu").value.trim(),p=$("lp").value;
@@ -1210,16 +1358,7 @@ async function doLogin(e){
  $("lerr").textContent="";
  btn.disabled=true;btn.textContent="Kontrol ediliyor...";
  try{
-  const res=await fetch(USER_FILE+"?t="+Date.now(),{cache:"no-store"});
-  if(!res.ok)throw "Kullanıcı dosyası ("+USER_FILE+") bulunamadı.";
-  const rows=parseCSV(decode(await res.arrayBuffer())).filter(r=>r.some(x=>String(x).trim()!==""));
-  const map=new Map();
-  rows.forEach((r,i)=>{
-   const k=(r[0]||"").trim(),v=(r[1]||"").trim(),orgs=(r[2]||"").trim(),perm=(r[3]||"").trim(),name=(r[4]||"").trim();
-   if(!k)return;
-   if(i===0&&["KULLANICI_ADI","USER","USERNAME","KOD"].includes(k.toUpperCase()))return;
-   map.set(k,{p:v,orgs,admin:parseManagePerm(perm),name});
-  });
+  const {map}=await fetchUsersList();
   if(map.has(u)&&map.get(u).p===p){
    const infoU=map.get(u);
    const auth={u,orgs:infoU.orgs,admin:infoU.admin,name:infoU.name};
