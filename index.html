@@ -21,6 +21,8 @@ button.rm{border-color:#b55;color:#a22}
 .tabs{display:flex;gap:4px;margin:6px 0 0;flex-wrap:wrap}
 .tabs button{border-radius:6px 6px 0 0;border-bottom:none;background:#dde3ea;font-weight:600}
 .tabs button.on{background:#fff}
+.tabs button.adm{background:#e3e8f5;color:#1f5fa8}
+.tabs button.adm.on{background:#fff}
 .pane{display:none;background:#fff;border:1px solid #ccc;padding:10px}
 .pane.on{display:block}
 .wrap{overflow:auto;max-height:65vh;border:1px solid #ccc}
@@ -60,7 +62,18 @@ select{max-width:210px}
 .lok{color:#2a6a2a;font-size:12px;margin-top:8px;line-height:1.4}
 .lbox .sec{background:#eef3fa;color:#1f5fa8;border-color:#9bb6d8;margin-top:8px}
 .lbox input[readonly]{background:#f1f3f6;color:#555}
-#profModal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10000}
+#profModal,#orgPickModal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10000}
+.adm-add{background:#f7f9fc;border:1px solid #d2dce8;border-radius:6px;padding:10px;margin-bottom:12px}
+.adm-add h4{margin:0 0 8px;color:#1f5fa8;font-size:13px}
+.adm-grid{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.adm-grid label{display:flex;flex-direction:column;font-size:11px;font-weight:600;color:#444;gap:3px}
+.adm-grid input,.adm-grid select{padding:5px 7px;font-size:12px}
+.adm-tbl th{cursor:default;text-align:left;padding:6px 8px}
+.adm-tbl td{padding:4px 6px}
+.adm-tbl input{padding:4px 6px}
+.org-list{max-height:240px;overflow:auto;border:1px solid #ddd;border-radius:4px;padding:8px;margin:8px 0;background:#fafbfd}
+.org-item{display:flex;align-items:center;gap:8px;padding:4px 2px;font-size:12px;cursor:pointer}
+.org-item input{width:auto;margin:0}
 </style>
 </head>
 <body>
@@ -133,6 +146,19 @@ select{max-width:210px}
  </form>
 </div>
 
+<div id="orgPickModal" onclick="if(event.target===this)closeOrgPicker()">
+ <div class="lbox" style="width:360px">
+  <h3>Yetkili Projeleri Seç</h3>
+  <p class="lsub" id="orgPickUserLbl"></p>
+  <label class="org-item" style="font-weight:600;border-bottom:1px solid #e5e5e5;padding-bottom:6px">
+   <input type="checkbox" id="orgPickAll" onchange="toggleAllOrgsPick(this.checked)"> Tüm Projeler (*)
+  </label>
+  <div class="org-list" id="orgPickList"></div>
+  <button type="button" class="p" onclick="applyOrgPicker()">Seçimi Uygula</button>
+  <button type="button" class="llink" style="width:100%" onclick="closeOrgPicker()">İptal</button>
+ </div>
+</div>
+
 <h2>WMS Sağlık – Quadronet Dosya Yükleme<span class="hdr-right"><span class="user-tag" id="userTag" style="display:none"></span><button class="logout" onclick="openProfModal()">Profilim</button><button class="rm logout" onclick="doLogout()">Çıkış Yap</button></span></h2>
 
 <div class="lk" style="display:none">
@@ -152,6 +178,7 @@ select{max-width:210px}
  <button id="tab_p7" onclick="showTab('p7')">Firma Kartı</button>
  <button id="tab_p9" onclick="showTab('p9')">Giriş Siparişi</button>
  <button id="tab_p6" onclick="showTab('p6')">Çıkış Emri</button>
+ <button id="tab_adm" class="adm" style="display:none" onclick="showTab('adm')">Kullanıcı Yönetimi</button>
 </div>
 
 <div class="pane on" id="pane_p5">
@@ -238,6 +265,46 @@ select{max-width:210px}
  <div class="ok" id="ok_p6"></div>
  <div class="wm" id="wm_p6"></div>
  <div class="msg" id="msg_p6"></div>
+</div>
+
+<div class="pane" id="pane_adm">
+ <div class="adm-add">
+  <h4>+ Yeni Kullanıcı Ekle</h4>
+  <form class="adm-grid" onsubmit="adminAddUser(event)">
+   <label>Kullanıcı Adı *<input id="au_u" type="text" style="width:120px" placeholder="ahmet.yilmaz" required></label>
+   <label>Ad Soyad *<input id="au_n" type="text" style="width:160px" placeholder="Ahmet Yılmaz" required></label>
+   <label>E-Posta *<input id="au_e" type="email" style="width:190px" placeholder="ahmet@sirket.com" required></label>
+   <label>Yetkili Projeler<span style="display:flex;gap:4px"><input id="au_o" type="text" style="width:120px" value="*" placeholder="* veya ALCO,ALEX"><button type="button" onclick="openOrgPicker('au_o','Yeni Kullanıcı')">Seç</button></span></label>
+   <label>Yetki Seviyesi<select id="au_a"><option value="0">Standart Kullanıcı (0)</option><option value="1">Yönetici (1)</option></select></label>
+   <label>Şifre (boşsa otomatik)<input id="au_p" type="text" style="width:110px" placeholder="Otomatik"></label>
+   <label style="flex-direction:row;align-items:center;gap:5px;padding-bottom:5px"><input id="au_m" type="checkbox" checked> Giriş maili gönder</label>
+   <button type="submit" class="p">Kullanıcı Ekle</button>
+  </form>
+ </div>
+ <div class="bar">
+  <button onclick="loadAdminUsers()">Listeyi Yenile</button>
+  <input id="admSearch" type="text" style="width:220px" placeholder="Kullanıcı, ad veya proje ara..." oninput="renderAdminUsers()">
+  <span id="admCnt" style="color:#555;font-size:12px"></span>
+ </div>
+ <div class="wrap">
+  <table class="adm-tbl">
+   <thead>
+    <tr>
+     <th>#</th>
+     <th>Kullanıcı Adı</th>
+     <th>Ad Soyad</th>
+     <th>E-Posta</th>
+     <th>Yetkili Projeler (ORG_CODES)</th>
+     <th>Yetki Seviyesi</th>
+     <th>Yeni Şifre (isteğe bağlı)</th>
+     <th>İşlemler</th>
+    </tr>
+   </thead>
+   <tbody id="tb_adm"></tbody>
+  </table>
+ </div>
+ <div class="ok" id="ok_adm"></div>
+ <div class="msg" id="msg_adm"></div>
 </div>
 
 <datalist id="dl_ARTICLE"></datalist>
@@ -444,7 +511,14 @@ const mapToObj=A=>Object.fromEntries(Object.entries(A).map(([o,m])=>[o,[...m]]))
 const objToMap=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,new Map(v)]));
 function setBig(id,X){const o=BIG[id].obj;Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,X);}
 
-function showTab(t){TABS.forEach(x=>{$("tab_"+x).classList.toggle("on",x===t);$("pane_"+x).classList.toggle("on",x===t);});}
+function showTab(t){
+ [...TABS,"adm"].forEach(x=>{
+  const b=$("tab_"+x),p=$("pane_"+x);
+  if(b)b.classList.toggle("on",x===t);
+  if(p)p.classList.toggle("on",x===t);
+ });
+ if(t==="adm"&&CAN_MANAGE_LK)loadAdminUsers();
+}
 
 function tip(c,t){const a=[c.tr];
  if(c.note)a.push(c.note);
@@ -1232,6 +1306,8 @@ function applyPerms(){
  $("xA").style.display=disp;
  $("xC").style.display=disp;
  $("lkActions").style.display=CAN_MANAGE_LK?"flex":"none";
+ const tabAdm=$("tab_adm");
+ if(tabAdm)tabAdm.style.display=CAN_MANAGE_LK?"":"none";
 }
 function resetWorkspace(){
  TABS.forEach(t=>{
@@ -1406,6 +1482,150 @@ async function doUpdateProfile(e){
  }finally{
   btn.disabled=false;btn.textContent="Profili Güncelle";
  }
+}
+
+let ADMIN_USERS=[];
+let ORG_PICK_TARGET_ID="", ORG_PICK_INITIAL="";
+async function loadAdminUsers(){
+ if(!CAN_MANAGE_LK)return;
+ $("msg_adm").textContent="";
+ $("admCnt").textContent="Yükleniyor...";
+ try{
+  const {list}=await fetchUsersList();
+  ADMIN_USERS=list;
+  renderAdminUsers();
+ }catch(err){
+  $("admCnt").textContent="";
+  $("msg_adm").textContent=typeof err==="string"?err:"Kullanıcı listesi alınamadı.";
+ }
+}
+function renderAdminUsers(){
+ const q=($("admSearch").value||"").trim().toLowerCase();
+ const filtered=ADMIN_USERS.filter(r=>
+  !q||
+  r.u.toLowerCase().includes(q)||
+  r.name.toLowerCase().includes(q)||
+  r.email.toLowerCase().includes(q)||
+  (r.orgs||"*").toLowerCase().includes(q)
+ );
+ $("admCnt").textContent=filtered.length+" / "+ADMIN_USERS.length+" kullanıcı";
+ $("tb_adm").innerHTML=filtered.map((r,idx)=>{
+  const safeId="adm_o_"+idx;
+  const isSelf=r.u===CUR_USER;
+  return `<tr data-u="${esc(r.u)}">
+   <td>${idx+1}</td>
+   <td style="font-weight:600;padding:0 8px">${esc(r.u)}</td>
+   <td><input type="text" data-f="name" style="width:150px" value="${esc(r.name)}"></td>
+   <td><input type="email" data-f="email" style="width:185px" value="${esc(r.email)}"></td>
+   <td>
+    <input type="text" id="${safeId}" data-f="orgs" style="width:110px" value="${esc(r.orgs||"*")}">
+    <button type="button" style="padding:3px 7px;font-size:11px" onclick="openOrgPicker('${safeId}','${esc(r.u)}')">Projeler</button>
+   </td>
+   <td>
+    <select data-f="admin">
+     <option value="0"${!r.admin?" selected":""}>Standart (0)</option>
+     <option value="1"${r.admin?" selected":""}>Yönetici (1)</option>
+    </select>
+   </td>
+   <td><input type="text" data-f="pwd" style="width:105px" placeholder="Değişmeyecek"></td>
+   <td>
+    <button type="button" class="p" style="padding:4px 9px;font-size:11px" onclick="adminSaveRow(this)">Kaydet</button>
+    ${isSelf?'<span style="font-size:11px;color:#777;margin-left:4px">(Aktif)</span>':`<button type="button" class="rm" style="padding:4px 8px;font-size:11px;margin-left:4px" onclick="adminDeleteRow('${esc(r.u)}')">Sil</button>`}
+   </td>
+  </tr>`;
+ }).join("");
+}
+async function adminAddUser(e){
+ e.preventDefault();
+ $("msg_adm").textContent="";$("ok_adm").textContent="";
+ const username=$("au_u").value.trim();
+ const name=$("au_n").value.trim();
+ const email=$("au_e").value.trim();
+ const orgs=$("au_o").value.trim()||"*";
+ const admin=$("au_a").value;
+ const password=$("au_p").value.trim();
+ const sendMail=$("au_m").checked;
+ const btn=e.target.querySelector('button[type="submit"]');
+ if(username.includes(" ")||username.includes(",")){$("msg_adm").textContent="Kullanıcı adında boşluk veya virgül olamaz.";return;}
+ btn.disabled=true;btn.textContent="Ekleniyor...";
+ try{
+  const data=await callAuthApi({action:"register",username,name,email,orgs,admin,password,sendMail});
+  $("au_u").value="";$("au_n").value="";$("au_e").value="";$("au_o").value="*";$("au_p").value="";
+  $("ok_adm").textContent=data.message||"Kullanıcı eklendi.";
+  await loadAdminUsers();
+ }catch(err){
+  $("msg_adm").textContent=typeof err==="string"?err:"Kullanıcı eklenemedi.";
+ }finally{
+  btn.disabled=false;btn.textContent="Kullanıcı Ekle";
+ }
+}
+async function adminSaveRow(btn){
+ const tr=btn.closest("tr");
+ const username=tr.dataset.u;
+ const name=tr.querySelector('[data-f="name"]').value.trim();
+ const email=tr.querySelector('[data-f="email"]').value.trim();
+ const orgs=tr.querySelector('[data-f="orgs"]').value.trim()||"*";
+ const admin=tr.querySelector('[data-f="admin"]').value;
+ const newPassword=tr.querySelector('[data-f="pwd"]').value.trim();
+ $("msg_adm").textContent="";$("ok_adm").textContent="";
+ btn.disabled=true;btn.textContent="Kaydediliyor...";
+ try{
+  const data=await callAuthApi({action:"adminUpdateUser",username,name,email,orgs,admin,newPassword});
+  tr.querySelector('[data-f="pwd"]').value="";
+  $("ok_adm").textContent=data.message||"Kullanıcı güncellendi.";
+  if(username===CUR_USER){
+   CUR_NAME=name;CUR_EMAIL=email;CUR_ORGS_RAW=orgs;ALLOWED_ORGS=parseOrgs(orgs);
+   updateUserTag();applyData(DATA,"");
+  }
+  await loadAdminUsers();
+ }catch(err){
+  $("msg_adm").textContent=typeof err==="string"?err:"Güncelleme başarısız.";
+ }finally{
+  btn.disabled=false;btn.textContent="Kaydet";
+ }
+}
+async function adminDeleteRow(username){
+ if(!confirm(`"${username}" kullanıcısını kalıcı olarak silmek istediğinize emin misiniz?`))return;
+ $("msg_adm").textContent="";$("ok_adm").textContent="";
+ try{
+  const data=await callAuthApi({action:"adminDeleteUser",username});
+  $("ok_adm").textContent=data.message||"Kullanıcı silindi.";
+  await loadAdminUsers();
+ }catch(err){
+  $("msg_adm").textContent=typeof err==="string"?err:"Kullanıcı silinemedi.";
+ }
+}
+function openOrgPicker(inputId,userLabel){
+ const inp=$(inputId);if(!inp)return;
+ ORG_PICK_TARGET_ID=inputId;
+ ORG_PICK_INITIAL=inp.value.trim();
+ $("orgPickUserLbl").textContent="Kullanıcı: "+userLabel;
+ const allCodes=Object.keys(DATA).sort();
+ const isAll=!ORG_PICK_INITIAL||ORG_PICK_INITIAL==="*";
+ const selectedSet=new Set(isAll?[]:ORG_PICK_INITIAL.split(/[,|]+/).map(x=>x.trim().toUpperCase()).filter(Boolean));
+ $("orgPickAll").checked=isAll;
+ $("orgPickList").innerHTML=allCodes.length
+  ?allCodes.map(c=>`<label class="org-item"><input type="checkbox" class="org-chk" value="${esc(c)}" ${!isAll&&selectedSet.has(c)?"checked":""} ${isAll?"disabled":""}> <b>${esc(c)}</b> – ${esc((DATA[c]&&DATA[c].name)||"")}</label>`).join("")
+  :'<div style="color:#666;font-size:12px">Proje listesi henüz yüklenmedi; proje kodlarını elle virgülle ayırarak yazabilirsiniz (ör. ALCO,ALEX).</div>';
+ $("orgPickModal").style.display="flex";
+}
+function toggleAllOrgsPick(checked){
+ document.querySelectorAll(".org-chk").forEach(cb=>{cb.disabled=checked;if(checked)cb.checked=false;});
+}
+function applyOrgPicker(){
+ const inp=$(ORG_PICK_TARGET_ID);
+ if(inp){
+  if($("orgPickAll").checked){
+   inp.value="*";
+  }else{
+   const picked=[...document.querySelectorAll(".org-chk:checked")].map(cb=>cb.value);
+   inp.value=picked.length?picked.join(","):"*";
+  }
+ }
+ closeOrgPicker();
+}
+function closeOrgPicker(){
+ $("orgPickModal").style.display="none";
 }
 async function doLogin(e){
  e.preventDefault();
