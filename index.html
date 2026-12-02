@@ -1258,20 +1258,31 @@ function setPwdOverride(u,newPwd){
 }
 async function fetchUsersList(){
  let rows=[];
+ let usedApi=false;
  const api=(AUTH_API_URL||"").trim();
  if(api){
-  const sep=api.includes("?")?"&":"?";
-  const res=await fetch(api+sep+"action=list&t="+Date.now(),{cache:"no-store"});
-  if(!res.ok)throw "Google kullanıcı servisine bağlanılamadı.";
-  const data=await res.json();
-  if(!data||!data.ok||!Array.isArray(data.rows))throw (data&&data.error)||"Google E-Tablo verisi okunamadı.";
-  rows=data.rows;
+  try{
+   const sep=api.includes("?")?"&":"?";
+   const res=await fetch(api+sep+"action=list&t="+Date.now(),{redirect:"follow"});
+   if(!res.ok)throw new Error("HTTP "+res.status);
+   const txt=await res.text();
+   let data=null;
+   try{data=JSON.parse(txt);}catch(pe){throw new Error("Apps Script JSON yerine HTML döndürdü (erişim izni 'Herkes' olmalı).");}
+   if(!data||!data.ok||!Array.isArray(data.rows))throw new Error((data&&data.error)||"Google E-Tablo verisi okunamadı.");
+   rows=data.rows;
+   usedApi=true;
+  }catch(apiErr){
+   console.warn("Google API okunamadı, yerel users.csv deneniyor:",apiErr);
+   const res=await fetch(USER_FILE+"?t="+Date.now(),{cache:"no-store"});
+   if(!res.ok)throw "Kullanıcı listesi okunamadı ("+(apiErr.message||apiErr)+").";
+   rows=parseCSV(decode(await res.arrayBuffer())).filter(r=>r.some(x=>String(x).trim()!==""));
+  }
  }else{
   const res=await fetch(USER_FILE+"?t="+Date.now(),{cache:"no-store"});
   if(!res.ok)throw "Kullanıcı dosyası ("+USER_FILE+") bulunamadı.";
   rows=parseCSV(decode(await res.arrayBuffer())).filter(r=>r.some(x=>String(x).trim()!==""));
  }
- const ov=api?{}:getPwdOverrides();
+ const ov=usedApi?{}:getPwdOverrides();
  const list=[];
  const map=new Map();
  rows.forEach((r,i)=>{
@@ -1284,18 +1295,20 @@ async function fetchUsersList(){
   map.set(k,rec);
  });
  LAST_USERS_CACHE=list;
- return {list,map};
+ return {list,map,usedApi};
 }
 async function saveNewPasswordRemote(u,newPwd){
  const api=(AUTH_API_URL||"").trim();
  if(!api){setPwdOverride(u,newPwd);return false;}
  const res=await fetch(api,{
   method:"POST",
-  headers:{"Content-Type":"text/plain;charset=utf-8"},
+  redirect:"follow",
   body:JSON.stringify({action:"updatePassword",username:u,newPassword:newPwd})
  });
  if(!res.ok)throw "Şifre sunucuya kaydedilemedi.";
- const data=await res.json();
+ const txt=await res.text();
+ let data=null;
+ try{data=JSON.parse(txt);}catch(pe){throw "Apps Script yanıtı okunamadı (erişim izni 'Herkes' olarak yeniden dağıtılmalı).";}
  if(!data||!data.ok)throw (data&&data.error)||"Şifre güncellenemedi.";
  return true;
 }
