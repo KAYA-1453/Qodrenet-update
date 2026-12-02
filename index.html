@@ -44,6 +44,8 @@ select{max-width:210px}
 .wm{color:#8a6100;margin-top:8px;white-space:pre-line}
 .msg{color:#c00;margin-top:8px;white-space:pre-line}
 .leg{font-size:11px;color:#555;margin-bottom:6px}
+.sum-bar{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:#333}
+.sum-badge{background:#eef3fa;border:1px solid #c5d6ec;color:#1f5fa8;padding:2px 8px;border-radius:10px;font-weight:600}
 .mode{font-size:11px;padding:2px 8px;border:1px solid #999;border-radius:10px;color:#333;margin-left:8px;vertical-align:middle;font-weight:400}
 #info,#info2,#info3{color:#555}
 .chk{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#2a8a2a;color:#fff;font-size:12px;font-weight:700;margin-right:6px;vertical-align:middle}
@@ -967,7 +969,26 @@ function copyLast(t){const r=[...tb(t).rows].reverse().find(x=>!isEmpty(x));if(!
 function renum(t){
  const rows=[...tb(t).rows];
  rows.forEach((r,i)=>r.cells[0].textContent=i+1);
- $("cnt_"+t).textContent=rows.length+" satır";
+ const cntEl=$("cnt_"+t);
+ if(t==="p9"||t==="p6"){
+  const ordKey=t==="p9"?"ASN_NO":"WORK_ORDER_NO";
+  const qtyKey=t==="p9"?"QTY":"QUANTITY";
+  const ords=new Set();
+  let totalQty=0, filledRows=0;
+  rows.forEach(r=>{
+   if(isEmpty(r))return;
+   filledRows++;
+   const ov=(r.querySelector(`[data-k="${ordKey}"]`)?.value||"").trim();
+   if(ov)ords.add(ov);
+   const qRaw=(r.querySelector(`[data-k="${qtyKey}"]`)?.value||"").trim().replace(",",".");
+   const qNum=parseFloat(qRaw);
+   if(!isNaN(qNum)&&isFinite(qNum))totalQty+=qNum;
+  });
+  const qtyStr=totalQty.toLocaleString("tr-TR",{maximumFractionDigits:4});
+  cntEl.innerHTML=`<span class="sum-bar"><span class="sum-badge">${rows.length} satır</span><span class="sum-badge">${ords.size} farklı sipariş</span><span class="sum-badge">Toplam Miktar: ${qtyStr}</span></span>`;
+ }else{
+  cntEl.textContent=rows.length+" satır";
+ }
  const g=POSGRP[t];
  if(g){
   const grp=new Map();
