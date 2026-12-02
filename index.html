@@ -229,7 +229,9 @@ select{max-width:210px}
 const MOD="ALLP";
 const ORG="";
 const HEADER_ROW=true;   // indirilen .txt dosyasının ilk satırına kolon başlıkları yazılsın mı
-/* Kullanıcı listesi dosyası (HTML ile aynı klasörde olmalı) */
+/* Google Apps Script Web Uygulaması URL'si (boş bırakılırsa yerel users.csv kullanılır) */
+const AUTH_API_URL="https://script.google.com/macros/s/AKfycbzMSdOVD1si_7sRmkZbkC-3zxF-2hK6Gv6v7Zqs-5CejrqWTomEcNgPJg6NKXMeQgggcQ/exec";
+/* Kullanıcı listesi dosyası (Yedek / yerel kullanım için) */
 const USER_FILE="users.csv";
 /* Türkiye İl-İlçe listesi dosyası (HTML ile aynı klasörde olmalı) */
 const TR_FILE="tr_il_ilce.csv";
@@ -1255,14 +1257,25 @@ function setPwdOverride(u,newPwd){
  try{localStorage.setItem(PWD_KEY,JSON.stringify(ov));}catch(e){}
 }
 async function fetchUsersList(){
- const res=await fetch(USER_FILE+"?t="+Date.now(),{cache:"no-store"});
- if(!res.ok)throw "Kullanıcı dosyası ("+USER_FILE+") bulunamadı.";
- const rows=parseCSV(decode(await res.arrayBuffer())).filter(r=>r.some(x=>String(x).trim()!==""));
- const ov=getPwdOverrides();
+ let rows=[];
+ const api=(AUTH_API_URL||"").trim();
+ if(api){
+  const sep=api.includes("?")?"&":"?";
+  const res=await fetch(api+sep+"action=list&t="+Date.now(),{cache:"no-store"});
+  if(!res.ok)throw "Google kullanıcı servisine bağlanılamadı.";
+  const data=await res.json();
+  if(!data||!data.ok||!Array.isArray(data.rows))throw (data&&data.error)||"Google E-Tablo verisi okunamadı.";
+  rows=data.rows;
+ }else{
+  const res=await fetch(USER_FILE+"?t="+Date.now(),{cache:"no-store"});
+  if(!res.ok)throw "Kullanıcı dosyası ("+USER_FILE+") bulunamadı.";
+  rows=parseCSV(decode(await res.arrayBuffer())).filter(r=>r.some(x=>String(x).trim()!==""));
+ }
+ const ov=api?{}:getPwdOverrides();
  const list=[];
  const map=new Map();
  rows.forEach((r,i)=>{
-  const k=(r[0]||"").trim(),rawP=(r[1]||"").trim(),orgs=(r[2]||"").trim(),perm=(r[3]||"").trim(),name=(r[4]||"").trim();
+  const k=String(r[0]??"").trim(),rawP=String(r[1]??"").trim(),orgs=String(r[2]??"").trim(),perm=String(r[3]??"").trim(),name=String(r[4]??"").trim();
   if(!k)return;
   if(i===0&&["KULLANICI_ADI","USER","USERNAME","KOD"].includes(k.toUpperCase()))return;
   const effectiveP=ov[k]!==undefined?ov[k]:rawP;
@@ -1272,6 +1285,19 @@ async function fetchUsersList(){
  });
  LAST_USERS_CACHE=list;
  return {list,map};
+}
+async function saveNewPasswordRemote(u,newPwd){
+ const api=(AUTH_API_URL||"").trim();
+ if(!api){setPwdOverride(u,newPwd);return false;}
+ const res=await fetch(api,{
+  method:"POST",
+  headers:{"Content-Type":"text/plain;charset=utf-8"},
+  body:JSON.stringify({action:"updatePassword",username:u,newPassword:newPwd})
+ });
+ if(!res.ok)throw "Şifre sunucuya kaydedilemedi.";
+ const data=await res.json();
+ if(!data||!data.ok)throw (data&&data.error)||"Şifre güncellenemedi.";
+ return true;
 }
 function downloadUpdatedUsers(){
  if(!LAST_USERS_CACHE.length)return;
@@ -1309,13 +1335,15 @@ async function doResetPwd(e){
    $("rerr").textContent="Girilen Ad Soyad bilgisi kullanıcı kaydıyla eşleşmiyor.";
    return;
   }
-  setPwdOverride(u,p1);
+  const isRemote=await saveNewPasswordRemote(u,p1);
   await fetchUsersList();
   $("lu").value=u;$("lp").value="";
-  $("rok").textContent="Şifreniz başarıyla yenilendi. Giriş ekranından yeni şifrenizle giriş yapabilirsiniz.";
-  if(rec.admin)$("btnDlUsers").style.display="block";
+  $("rok").textContent=isRemote
+   ?"Şifreniz kalıcı olarak güncellendi. Tüm cihazlardan yeni şifrenizle giriş yapabilirsiniz."
+   :"Şifreniz yenilendi. Giriş ekranından yeni şifrenizle giriş yapabilirsiniz.";
+  if(!isRemote&&rec.admin)$("btnDlUsers").style.display="block";
  }catch(err){
-  $("rerr").textContent=typeof err==="string"?err:"Kullanıcı listesi okunamadı.";
+  $("rerr").textContent=typeof err==="string"?err:"Şifre yenilenemedi.";
  }finally{
   btn.disabled=false;btn.textContent="Şifreyi Yenile";
  }
@@ -1341,10 +1369,12 @@ async function doChangePwd(e){
   const {map}=await fetchUsersList();
   const rec=map.get(CUR_USER);
   if(!rec||rec.p!==p0){$("cperr").textContent="Mevcut şifreniz hatalı.";return;}
-  setPwdOverride(CUR_USER,p1);
+  const isRemote=await saveNewPasswordRemote(CUR_USER,p1);
   await fetchUsersList();
-  $("cpok").textContent="Şifreniz başarıyla güncellendi.";
-  if(CAN_MANAGE_LK)$("btnDlUsers2").style.display="block";
+  $("cpok").textContent=isRemote
+   ?"Şifreniz kalıcı olarak güncellendi."
+   :"Şifreniz başarıyla güncellendi.";
+  if(!isRemote&&CAN_MANAGE_LK)$("btnDlUsers2").style.display="block";
  }catch(err){
   $("cperr").textContent=typeof err==="string"?err:"Şifre güncellenemedi.";
  }finally{
