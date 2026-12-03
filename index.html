@@ -769,21 +769,64 @@ function bigInfo(){
 
 const decode=buf=>{let t=new TextDecoder("utf-8").decode(buf);if(t.includes("\uFFFD"))t=new TextDecoder("windows-1254").decode(buf);return t;};
 
-async function fetchFirst(names){
+let DRIVE_META=null;
+async function getDriveMeta(forceRefresh){
+ if(DRIVE_META&&!forceRefresh)return DRIVE_META;
+ const api=(AUTH_API_URL||"").trim();
+ if(!api)return null;
+ try{
+  const sep=api.includes("?")?"&":"?";
+  const res=await fetch(api+sep+"action=lookupMeta&t="+Date.now(),{redirect:"follow"});
+  if(!res.ok)return null;
+  const data=await res.json();
+  if(data&&data.ok&&data.files){DRIVE_META=data.files;return DRIVE_META;}
+ }catch(e){console.warn("Drive lookupMeta alınamadı:",e);}
+ return null;
+}
+
+async function fetchDriveCsv(name,meta){
+ const api=(AUTH_API_URL||"").trim();
+ if(!api)return null;
+ if(meta&&!meta[name])return null;
+ try{
+  const sep=api.includes("?")?"&":"?";
+  const orgParam=(Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length)?ALLOWED_ORGS.join(","):"*";
+  const url=api+sep+"action=lookupFile&name="+encodeURIComponent(name)+"&orgs="+encodeURIComponent(orgParam)+"&t="+Date.now();
+  const res=await fetch(url,{redirect:"follow"});
+  if(!res.ok)return null;
+  const data=await res.json();
+  if(data&&data.ok&&typeof data.text==="string"){
+   return {name,text:data.text,updated:data.updated||0,source:"Drive"};
+  }
+ }catch(e){console.warn("Drive dosyası okunamadı ("+name+"):",e);}
+ return null;
+}
+
+async function fetchFirst(names,meta){
+ if(meta){
+  for(const f of names){
+   if(meta[f]){
+    const df=await fetchDriveCsv(f,meta);
+    if(df)return df;
+   }
+  }
+ }
  for(const f of names){
   try{const res=await fetch(f+"?t="+Date.now(),{cache:"no-store"});
-   if(res.ok)return {name:f,text:decode(await res.arrayBuffer())};}catch(e){}
+   if(res.ok)return {name:f,text:decode(await res.arrayBuffer()),updated:0,source:"Yerel"};}catch(e){}
  }
  return null;}
 
-/* Sayfa açılınca: HTML ile aynı yerdeki dosyaları okur; okuyamazsa tarayıcıdaki son kopyayı kullanır.
-   force=true: 'Otomatik yükle' butonu – kaldırılmış listeleri de yeniden yükler. */
+/* Sayfa açılınca: Önce Google Drive klasöründeki güncel CSV dosyalarını kontrol eder, değiştiyse indirir;
+   değişmediyse tarayıcıdaki hızlı önbellekten açar; Drive erişilemezse yerel dosyaları yedek olarak kullanır. */
 async function loadDefault(force){
  LK_BUSY=true;updateProjStatus();
- if(force){localStorage.removeItem(NOL);localStorage.removeItem(BIG.A.no);localStorage.removeItem(BIG.C.no);}
+ if(force){localStorage.removeItem(NOL);localStorage.removeItem(BIG.A.no);localStorage.removeItem(BIG.C.no);DRIVE_META=null;}
  const noL=!!localStorage.getItem(NOL),noB={A:!!localStorage.getItem(BIG.A.no),C:!!localStorage.getItem(BIG.C.no)};
  info.textContent="Yükleniyor...";$("info2").textContent="Yükleniyor...";$("info3").textContent="Yükleniyor...";
+ const meta=await getDriveMeta(!!force);
  const D={},X={A:{},C:{}},cnt={small:0,A:0,C:0},nm={L:"",A:"",C:""};
+ const orgScopeKey=Array.isArray(ALLOWED_ORGS)?ALLOWED_ORGS.slice().sort().join(","):"ALL";
  const ing=(f,DD)=>{const r=ingest(parseCSV(f.text),DD,X.A,X.C);
   if(Array.isArray(ALLOWED_ORGS)&&!CAN_MANAGE_LK){
    const allowSet=new Set(ALLOWED_ORGS);
@@ -793,37 +836,69 @@ async function loadDefault(force){
   }
   cnt.small+=r.small;cnt.A+=r.art;cnt.C+=r.cmp;
   if(r.small)nm.L=f.name;if(r.art)nm.A=(nm.A?nm.A+", ":"")+f.name;if(r.cmp)nm.C=(nm.C?nm.C+", ":"")+f.name;};
- if(!(noL&&noB.A&&noB.C)){
-  const fl=await fetchFirst(SRC.L);if(fl){try{ing(fl,D);}catch(e){}}
-  for(const id of ["A","C"]){
-   if(noB[id]||!SRC[id].length)continue;
-   for(const name of SRC[id]){
-    try{const res=await fetch(name+"?t="+Date.now(),{cache:"no-store"});
-     if(res.ok){$(BIG[id].el).textContent="Yükleniyor...";
-      ing({name,text:decode(await res.arrayBuffer())},{});}}catch(e){console.error(name,e);}
+
+ /* 1) Küçük listeler (Lookup_Listeleri.csv) */
+ let cachedL=null;try{cachedL=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){}
+ const driveLName=meta?SRC.L.find(n=>meta[n]):null;
+ const driveLStamp=driveLName?`${driveLName}:${meta[driveLName].updated}:${orgScopeKey}`:"";
+ const needFetchL=!noL&&(force||!cachedL||!cachedL.D||!Object.keys(cachedL.D).length||(driveLStamp&&cachedL.driveSig!==driveLStamp));
+
+ if(!noL&&needFetchL){
+  const fl=await fetchFirst(SRC.L,meta);
+  if(fl){try{ing(fl,D);}catch(e){}}
+ }
+ if(noL){applyData({},"","kaldirildi");}
+ else if(cnt.small){
+  finish(D);
+  const stamp=nm.L+" – "+(meta?"Drive, ":"otomatik, ")+now();
+  try{localStorage.setItem(KEY,JSON.stringify({D,stamp,driveSig:driveLStamp}));}catch(e){}
+  applyData(D,stamp);
+ }else if(cachedL&&cachedL.D){
+  applyData(cachedL.D,cachedL.stamp+" – önbellek");
+ }else{
+  applyData({},"","yok");
+ }
+
+ /* 2) Büyük listeler: A = Ürün (AMI), C = Firma (VCMI) */
+ for(const id of ["A","C"]){
+  const b=BIG[id];
+  if(noB[id]){setBig(id,{});b.stamp="kaldirildi";continue;}
+  let cachedB=null;try{cachedB=await IDB.get(b.key);}catch(e){}
+  const driveFiles=meta?SRC[id].filter(n=>meta[n]):[];
+  const driveSig=driveFiles.length?driveFiles.map(n=>`${n}:${meta[n].updated}`).join("|")+":"+orgScopeKey:"";
+  const hasCachedData=cachedB&&cachedB.a&&Object.keys(cachedB.a).length>0;
+  const needFetchB=force||!hasCachedData||(driveSig&&cachedB.driveSig!==driveSig);
+
+  if(needFetchB){
+   if(driveFiles.length){
+    for(const name of driveFiles){
+     $(b.el).textContent="Drive'dan indiriliyor ("+name+")...";
+     const df=await fetchDriveCsv(name,meta);
+     if(df){try{ing(df,{});}catch(e){console.error(name,e);}}
+    }
+   }else{
+    for(const name of SRC[id]){
+     try{const res=await fetch(name+"?t="+Date.now(),{cache:"no-store"});
+      if(res.ok){$(b.el).textContent="Yükleniyor...";
+       ing({name,text:decode(await res.arrayBuffer())},{});}}catch(e){console.error(name,e);}
+    }
    }
   }
- }
- /* listeler */
- if(noL){applyData({},"","kaldirildi");}
- else if(cnt.small){finish(D);const stamp=nm.L+" – otomatik, "+now();
-  try{localStorage.setItem(KEY,JSON.stringify({D,stamp}));}catch(e){}
-  applyData(D,stamp);}
- else{let s=null;try{s=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){}
-  if(s)applyData(s.D,s.stamp+" – tarayıcıda saklı");else applyData({},"","yok");}
- /* ürün ve firma listeleri */
- for(const id of ["A","C"]){const b=BIG[id];
-  if(noB[id]){setBig(id,{});b.stamp="kaldirildi";}
-  else if(cnt[id]){setBig(id,X[id]);b.stamp=nm[id]+" – otomatik, "+now();
-   try{await IDB.set(b.key,{a:mapToObj(X[id]),stamp:b.stamp});}catch(e){}}
-  else{try{const s=await IDB.get(b.key);
-    if(s){setBig(id,objToMap(s.a));b.stamp=s.stamp+" – tarayıcıda saklı";}else{setBig(id,{});b.stamp="";}}
-   catch(e){setBig(id,{});b.stamp="";}}
+
+  if(cnt[id]){
+   setBig(id,X[id]);
+   b.stamp=nm[id]+" – "+(driveFiles.length?"Drive, ":"otomatik, ")+now();
+   try{await IDB.set(b.key,{a:mapToObj(X[id]),stamp:b.stamp,driveSig});}catch(e){}
+  }else if(hasCachedData){
+   setBig(id,objToMap(cachedB.a));
+   b.stamp=cachedB.stamp+" – önbellek";
+  }else{
+   setBig(id,{});b.stamp="";
+  }
  }
  LK_BUSY=false;
  bigInfo();
- if(force&&!cnt.small&&!cnt.A&&!cnt.C)alert("Lookup verileri otomatik okunamadı.\n"
-  +"HTML bilgisayardan çift tıklanarak açıldıysa tarayıcı otomatik okumaya izin vermez; 'Lookup dosyasını yükle' ile seçin (bir kez seçmek yeter, tarayıcı saklar).");
+ if(force&&!cnt.small&&!cnt.A&&!cnt.C&&!Object.keys(DATA).length)alert("Lookup verileri okunamadı.\nDrive klasör bağlantısını veya internet erişiminizi kontrol edin.");
 }
 
 /* Elle yükleme: liste satırları listeleri, ürün satırları ürün listesini, firma satırları firma listesini değiştirir */
@@ -915,6 +990,13 @@ function buildTrGeo(rows){
 async function loadTrGeo(){
  if(TR_CITIES.length)return;
  try{
+  const meta=await getDriveMeta(false);
+  const df=await fetchDriveCsv(TR_FILE,meta);
+  if(df&&df.text){
+   buildTrGeo(parseCSV(df.text));
+   refreshOrg();
+   return;
+  }
   const res=await fetch(TR_FILE+"?t="+Date.now(),{cache:"no-store"});
   if(!res.ok)return;
   buildTrGeo(parseCSV(decode(await res.arrayBuffer())));
@@ -1452,7 +1534,67 @@ function download(t,fmt){const m=$("msg_"+t),ok=$("ok_"+t),wm=$("wm_"+t);m.textC
   XLSX.writeFile(wb,base+".xlsx");
  }
  ok.textContent=`${rows.length} satır indirildi (${NM[t]}, proje ${curOrg()}).`;
- scheduleDraftSave();}
+ scheduleDraftSave();
+ if(t==="p5"||t==="p7"){
+  syncNewLookupToDrive(t,rows);
+ }}
+
+async function syncNewLookupToDrive(t,rows){
+ const org=curOrg();
+ if(!org)return;
+ const isArt=t==="p5";
+ const kind=isArt?"ARTICLE":"COMPANY";
+ const mapObj=isArt?ART:CMP;
+ const curMap=mapObj[org]||(mapObj[org]=new Map());
+ const items=[];
+ rows.forEach(v=>{
+  if(isArt){
+   const code=normArt(v.ARTICLE_CODE);
+   const desc=String(v.ARTICLE_DESCRIPTION??"").trim();
+   if(!code)return;
+   if(curMap.has(code)||curMap.has(String(v.ARTICLE_CODE??"").trim()))return;
+   curMap.set(code,desc);
+   items.push({org,code,desc});
+  }else{
+   const code=String(v.COMPANY_CODE??"").trim();
+   const desc=String(v.DISPLAY_NAME||v.COMPANY_NAME_1||"").trim();
+   if(!code)return;
+   if(curMap.has(code))return;
+   curMap.set(code,desc);
+   items.push({org,code,desc});
+  }
+ });
+ if(!items.length)return;
+
+ // Tarayıcıdaki aktif listeyi ve IndexedDB önbelleğini hemen güncelle
+ const b=BIG[isArt?"A":"C"];
+ bigInfo();
+ try{
+  const prevCache=await IDB.get(b.key);
+  await IDB.set(b.key,{
+   a:mapToObj(b.obj),
+   stamp:(prevCache&&prevCache.stamp)||("Drive – "+now()),
+   driveSig:(prevCache&&prevCache.driveSig)||""
+  });
+ }catch(e){}
+
+ // Arka planda Google Drive'daki AMI_lookup / VCMI_lookup dosyasının sonuna ekle
+ const okEl=$("ok_"+t);
+ if(okEl)okEl.textContent+=`\n⏳ ${items.length} yeni ${isArt?"ürün":"firma"} Google Drive lookup dosyasına ekleniyor...`;
+ try{
+  const res=await callAuthApi({action:"appendLookup",kind,items});
+  DRIVE_META=null; // Bir sonraki yenilemede Drive sürümü taze okunsun
+  if(okEl){
+   if(res.added>0){
+    okEl.textContent=okEl.textContent.replace(/\n⏳.*$/,"")+`\n✅ ${res.added} yeni ${isArt?"ürün":"firma"} Drive (${res.fileName}) dosyasına eklendi; artık Sipariş/Çıkış ekranlarında otomatik tanınacak.`;
+   }else{
+    okEl.textContent=okEl.textContent.replace(/\n⏳.*$/,"")+`\nℹ️ Kayıtlar Drive lookup dosyasında zaten mevcut.`;
+   }
+  }
+ }catch(err){
+  if(okEl)okEl.textContent=okEl.textContent.replace(/\n⏳.*$/,"")+`\n⚠️ Drive lookup dosyasına yazılamadı: ${typeof err==="string"?err:"Bağlantı hatası"}`;
+ }
+}
 function focusErr(t,rowIdx,key){
  showTab(t);
  if(rowIdx<0)return;
