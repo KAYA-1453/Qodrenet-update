@@ -68,7 +68,7 @@ select{max-width:210px}
 .lok{color:#2a6a2a;font-size:12px;margin-top:8px;line-height:1.4}
 .lbox .sec{background:#eef3fa;color:#1f5fa8;border-color:#9bb6d8;margin-top:8px}
 .lbox input[readonly]{background:#f1f3f6;color:#555}
-#profModal,#orgPickModal,#tabPickModal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10000}
+#profModal,#orgPickModal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10000}
 .adm-add{background:#f7f9fc;border:1px solid #d2dce8;border-radius:6px;padding:10px;margin-bottom:12px}
 .adm-add h4{margin:0 0 8px;color:#1f5fa8;font-size:13px}
 .adm-grid{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
@@ -117,15 +117,15 @@ select{max-width:210px}
 
  <form class="lbox" id="regForm" style="display:none;width:340px" onsubmit="doRegister(event)">
   <h3>Yeni Kullanıcı Kaydı</h3>
-  <p class="lsub">Bilgilerinizi girin. Geçici şifreniz <b>e-posta adresinize</b> gönderilir; yönetici proje ve sekme yetkinizi onayladıktan sonra işlem yapabilirsiniz.</p>
+  <p class="lsub">Bilgilerinizi girin. Sistem otomatik şifre oluşturup <b>e-posta adresinize</b> gönderecektir.</p>
   <label for="gn">Ad Soyad *</label>
   <input id="gn" type="text" placeholder="Örn. Ahmet Yılmaz" required>
   <label for="ge">E-Posta Adresi *</label>
   <input id="ge" type="email" placeholder="ad.soyad@sirket.com" required>
   <label for="gu">Kullanıcı Adı *</label>
   <input id="gu" type="text" placeholder="Örn. ahmet.yilmaz" autocomplete="username" required>
-  <label for="go">Firma / Proje Notu (İsteğe Bağlı)</label>
-  <input id="go" type="text" placeholder="Örn. ALCO / Firma Adı">
+  <label for="go">Proje Kodu (ORG_CODES)</label>
+  <input id="go" type="text" placeholder="Boş bırakılırsa tüm projeler (*)">
   <button type="submit" class="p">Kaydol ve Şifre Gönder</button>
   <button type="button" class="llink" style="width:100%" onclick="switchAuthView('login')">← Giriş Ekranına Dön</button>
   <div class="lok" id="gok"></div>
@@ -182,19 +182,6 @@ select{max-width:210px}
  </div>
 </div>
 
-<div id="tabPickModal" onclick="if(event.target===this)closeTabPicker()">
- <div class="lbox" style="width:360px">
-  <h3>Yetkili Ekranları (Sekmeleri) Seç</h3>
-  <p class="lsub" id="tabPickUserLbl"></p>
-  <label class="org-item" style="font-weight:600;border-bottom:1px solid #e5e5e5;padding-bottom:6px">
-   <input type="checkbox" id="tabPickAll" onchange="toggleAllTabsPick(this.checked)"> Tüm Ekranlar (*)
-  </label>
-  <div class="org-list" id="tabPickList"></div>
-  <button type="button" class="p" onclick="applyTabPicker()">Seçimi Uygula</button>
-  <button type="button" class="llink" style="width:100%" onclick="closeTabPicker()">İptal</button>
- </div>
-</div>
-
 <div id="helpModal" onclick="if(event.target===this)closeHelpModal()">
  <div class="lbox" style="width:360px">
   <h3>⌨️ Klavye Kısayolları</h3>
@@ -227,15 +214,10 @@ select{max-width:210px}
  <span class="proj-pill" id="projPill"></span>
  <label id="orgBox" style="font-weight:600">Proje: <select id="org"></select></label>
  <span id="orgFix" style="font-weight:600"></span>
- <span id="roleBadge" style="display:none;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:#eef3fa;color:#1f5fa8;border:1px solid #c5d6ec"></span>
  <span id="projStatus" style="color:#555;font-size:12px">Yükleniyor...</span>
  <span id="draftSavedHint" style="margin-left:auto;font-size:11px;color:#64748b"></span>
 </div>
-<div id="pendingBox" style="display:none;background:#fff8eb;border:1px solid #f59e0b;border-left:4px solid #d97706;border-radius:6px;padding:12px 14px;margin-bottom:10px;color:#78350f;font-size:13px;line-height:1.5">
- <b>⏳ Hesabınız Yönetici Onayı Bekliyor</b><br>
- Kaydınız oluşturuldu ancak henüz tarafınıza bir proje yetkisi tanımlanmadı. Operasyon yöneticisi proje ve ekran yetkinizi onayladıktan sonra sayfayı yenileyerek işlemlerinize başlayabilirsiniz.
-</div>
-<div class="tabs" id="mainTabs">
+<div class="tabs">
  <button id="tab_p5" class="on" onclick="showTab('p5')">📦 Ürün Kartı</button>
  <button id="tab_p8" onclick="showTab('p8')">📏 Ürün Ölçü Kartı</button>
  <button id="tab_p7" onclick="showTab('p7')">🏢 Firma Kartı</button>
@@ -334,14 +316,12 @@ select{max-width:210px}
  <div class="adm-add">
   <h4>+ Yeni Kullanıcı Ekle</h4>
   <form class="adm-grid" onsubmit="adminAddUser(event)">
-   <label>Kullanıcı Adı *<input id="au_u" type="text" style="width:110px" placeholder="ahmet.yilmaz" required></label>
-   <label>Ad Soyad *<input id="au_n" type="text" style="width:145px" placeholder="Ahmet Yılmaz" required></label>
-   <label>E-Posta *<input id="au_e" type="email" style="width:175px" placeholder="ahmet@sirket.com" required></label>
-   <label>Yetkili Projeler<span style="display:flex;gap:4px"><input id="au_o" type="text" style="width:95px" value="*" placeholder="* veya ALCO"><button type="button" onclick="openOrgPicker('au_o','Yeni Kullanıcı')">Seç</button></span></label>
-   <label>Kullanıcı Tipi<select id="au_t"><option value="0">Operasyon (0)</option><option value="1">Müşteri (1)</option></select></label>
-   <label>Yetkili Sekmeler<span style="display:flex;gap:4px"><input id="au_s" type="text" style="width:90px" value="*" placeholder="* veya p9,p6"><button type="button" onclick="openTabPicker('au_s','Yeni Kullanıcı')">Seç</button></span></label>
-   <label>Yetki Seviyesi<select id="au_a"><option value="0">Standart (0)</option><option value="1">Yönetici (1)</option></select></label>
-   <label>Şifre (boşsa otomatik)<input id="au_p" type="text" style="width:100px" placeholder="Otomatik"></label>
+   <label>Kullanıcı Adı *<input id="au_u" type="text" style="width:120px" placeholder="ahmet.yilmaz" required></label>
+   <label>Ad Soyad *<input id="au_n" type="text" style="width:160px" placeholder="Ahmet Yılmaz" required></label>
+   <label>E-Posta *<input id="au_e" type="email" style="width:190px" placeholder="ahmet@sirket.com" required></label>
+   <label>Yetkili Projeler<span style="display:flex;gap:4px"><input id="au_o" type="text" style="width:120px" value="*" placeholder="* veya ALCO,ALEX"><button type="button" onclick="openOrgPicker('au_o','Yeni Kullanıcı')">Seç</button></span></label>
+   <label>Yetki Seviyesi<select id="au_a"><option value="0">Standart Kullanıcı (0)</option><option value="1">Yönetici (1)</option></select></label>
+   <label>Şifre (boşsa otomatik)<input id="au_p" type="text" style="width:110px" placeholder="Otomatik"></label>
    <label style="flex-direction:row;align-items:center;gap:5px;padding-bottom:5px"><input id="au_m" type="checkbox" checked> Giriş maili gönder</label>
    <button type="submit" class="p">Kullanıcı Ekle</button>
   </form>
@@ -359,11 +339,9 @@ select{max-width:210px}
      <th>Kullanıcı Adı</th>
      <th>Ad Soyad</th>
      <th>E-Posta</th>
-     <th>Yetkili Projeler</th>
-     <th>Kullanıcı Tipi</th>
-     <th>Yetkili Sekmeler</th>
+     <th>Yetkili Projeler (ORG_CODES)</th>
      <th>Yetki Seviyesi</th>
-     <th>Yeni Şifre</th>
+     <th>Yeni Şifre (isteğe bağlı)</th>
      <th>İşlemler</th>
     </tr>
    </thead>
@@ -521,23 +499,14 @@ T.p7.xl=Object.fromEntries(T.p7.cols.map(c=>[c.k,c.k]));
 T.p9.xl=Object.fromEntries(T.p9.cols.map(c=>[c.k,c.k]));
 T.p6.xl=Object.fromEntries(T.p6.cols.map(c=>[c.k,c.k]));
 const TABS=["p5","p8","p7","p9","p6"];
-const TAB_LABELS={p5:"📦 Ürün Kartı",p8:"📏 Ürün Ölçü Kartı",p7:"🏢 Firma Kartı",p9:"📥 Giriş Siparişi",p6:"📤 Çıkış Emri"};
 /* Kalem no gruplama alanları: aynı gruptaki satırlar 000001'den numaralanır */
 const POSGRP={p9:["ASN_NO","COMPANY_CODE"],p6:["WORK_ORDER_NO"]};
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const $=id=>document.getElementById(id);
 const orgSel=$("org"),info=$("info");
 const isXL=(t,k)=>Object.values(T[t].xl).includes(k);
-const curOrg=()=>{
- if(IS_C)return ORG;
- if(Array.isArray(ALLOWED_ORGS)){
-  if(ALLOWED_ORGS.length===0)return "";
-  if(ALLOWED_ORGS.length===1)return ALLOWED_ORGS[0];
- }
- return orgSel.value;
-};
+const curOrg=()=>IS_C?ORG:orgSel.value;
 const isOrgAllowed=o=>!ALLOWED_ORGS||ALLOWED_ORGS.includes(o);
-const isTabAllowed=t=>!ALLOWED_TABS||ALLOWED_TABS.includes(t);
 const artMap=()=>{const o=curOrg();return (o&&isOrgAllowed(o)&&ART[o])||new Map();};
 const cmpMap=()=>{const o=curOrg();return (o&&isOrgAllowed(o)&&CMP[o])||new Map();};
 const normArt=s=>String(s||"").trim().replace(/^0+/,"");
@@ -589,10 +558,6 @@ function setBig(id,X){const o=BIG[id].obj;Object.keys(o).forEach(k=>delete o[k])
 
 let CUR_TAB="p5";
 function showTab(t){
- if(TABS.includes(t)&&!isTabAllowed(t)){
-  const first=TABS.find(x=>isTabAllowed(x));
-  if(first)t=first;
- }
  CUR_TAB=t;
  [...TABS,"adm"].forEach(x=>{
   const b=$("tab_"+x),p=$("pane_"+x);
@@ -687,11 +652,7 @@ let LK_BUSY=false;
 function updateProjStatus(){
  const el=$("projStatus");if(!el)return;
  if(LK_BUSY){el.innerHTML="Yükleniyor...";return;}
- const co=curOrg();
- const hasOrg=co?!!DATA[co]:orgSel.options.length>0;
- if(Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length===0&&!CAN_MANAGE_LK){
-  el.textContent="";return;
- }
+ const hasOrg=IS_C?!!DATA[ORG]:orgSel.options.length>0;
  if(hasOrg&&ARTOK&&CMPOK){
   el.innerHTML='<span class="chk" title="Tüm listeler yüklendi">✓</span>';
  }else if(hasOrg){
@@ -702,33 +663,10 @@ function updateProjStatus(){
 }
 function applyData(D,stamp,state){
  DATA=D;const n=Object.keys(D).length;
- const pendingEl=$("pendingBox"),roleEl=$("roleBadge"),tabsEl=$("mainTabs");
- const isPending=Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length===0&&!CAN_MANAGE_LK;
- if(pendingEl)pendingEl.style.display=isPending?"block":"none";
- if(tabsEl)tabsEl.style.display=isPending?"none":"flex";
- if(isPending){
-  TABS.forEach(t=>{const p=$("pane_"+t);if(p)p.classList.remove("on");});
- }
- if(roleEl){
-  if(isPending){roleEl.textContent="Onay Bekliyor";roleEl.style.display="inline-block";}
-  else if(isCustomerMode()){roleEl.textContent="Müşteri Portalı";roleEl.style.display="inline-block";}
-  else if(CAN_MANAGE_LK){roleEl.textContent="Operasyon Yöneticisi";roleEl.style.display="inline-block";}
-  else{roleEl.textContent="Operasyon";roleEl.style.display="inline-block";}
- }
  if(IS_C){
-  $("orgBox").style.display="none";
   $("orgFix").textContent="Proje: "+ORG+(D[ORG]&&D[ORG].name?" – "+D[ORG].name:"");
   info.innerHTML=!n?esc(emptyMsg(state)):(D[ORG]?`<span class="chk" title="Yüklü">✓</span>Yüklü`:esc(`${ORG} projesinin listeleri dosyada yok.`));
- }else if(isCustomerMode()&&Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length===1){
-  const single=ALLOWED_ORGS[0];
-  $("orgBox").style.display="none";
-  orgSel.innerHTML="";
-  if(D[single])orgSel.add(new Option(single+" - "+D[single].name,single));
-  $("orgFix").textContent="Proje: "+single+(D[single]&&D[single].name?" – "+D[single].name:"");
-  info.innerHTML=D[single]?`<span class="chk" title="Yüklü">✓</span>Yüklü`:esc(`${single} projesinin listeleri yüklü değil.`);
  }else{
-  $("orgBox").style.display=isPending?"none":"";
-  $("orgFix").textContent="";
   const list=allowedOrgs(D);
   const cur=orgSel.value;orgSel.innerHTML="";
   list.forEach(o=>orgSel.add(new Option(o+" - "+D[o].name,o)));
@@ -770,12 +708,6 @@ async function loadDefault(force){
  info.textContent="Yükleniyor...";$("info2").textContent="Yükleniyor...";$("info3").textContent="Yükleniyor...";
  const D={},X={A:{},C:{}},cnt={small:0,A:0,C:0},nm={L:"",A:"",C:""};
  const ing=(f,DD)=>{const r=ingest(parseCSV(f.text),DD,X.A,X.C);
-  if(Array.isArray(ALLOWED_ORGS)&&!CAN_MANAGE_LK){
-   const allowSet=new Set(ALLOWED_ORGS);
-   Object.keys(DD).forEach(k=>{if(k!=="__gen"&&!allowSet.has(k))delete DD[k];});
-   Object.keys(X.A).forEach(k=>{if(!allowSet.has(k))delete X.A[k];});
-   Object.keys(X.C).forEach(k=>{if(!allowSet.has(k))delete X.C[k];});
-  }
   cnt.small+=r.small;cnt.A+=r.art;cnt.C+=r.cmp;
   if(r.small)nm.L=f.name;if(r.art)nm.A=(nm.A?nm.A+", ":"")+f.name;if(r.cmp)nm.C=(nm.C?nm.C+", ":"")+f.name;};
  if(!(noL&&noB.A&&noB.C)){
@@ -1408,7 +1340,7 @@ function validate(t){
  }
  if((t==="p8"||t==="p9"||t==="p6")&&!ARTOK)warns.push("Ürün listesi yüklü değil: ürün kodları sistemle karşılaştırılmadı.");
  if((t==="p7"||t==="p9"||t==="p6")&&!CMPOK)warns.push("Firma listesi yüklü değil: firma kodları sistemle karşılaştırılmadı.");
- if(t==="p9"&&rows.length)warns.push(isCustomerMode()
+ if(t==="p9"&&rows.length)warns.push(IS_C
   ?"Bu yüklemede sistemde zaten olan sipariş no kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin."
   :"Sistemde zaten olan sipariş no ile gelen satırlar yüklemede reddedilir: sipariş no yeni olmalı.");
  if(t==="p6"&&rows.length)warns.push("Sistemde zaten olan çıkış emri no bu ekranda kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin.");
@@ -1457,29 +1389,12 @@ function saveBlob(b,name){const a=document.createElement("a");a.href=URL.createO
 TABS.forEach(t=>{header(t);addRow(t);});
 if(IS_C&&!ORG){alert("Müşteri sürümünde ORG ayarı boş. HTML'in başındaki ayar bloğuna proje kodunu yazın.");}
 const AUTH_KEY="ys19_auth_data";
-let STARTED=false, CUR_USER="", CUR_NAME="", CUR_EMAIL="", CUR_ORGS_RAW="", CUR_USER_TYPE="0", CUR_TABS_RAW="*", ALLOWED_ORGS=null, ALLOWED_TABS=null, CAN_MANAGE_LK=false;
-
+let STARTED=false, CUR_USER="", CUR_NAME="", CUR_EMAIL="", CUR_ORGS_RAW="", ALLOWED_ORGS=null, CAN_MANAGE_LK=false;
 function parseOrgs(raw){
  const s=String(raw??"").trim().toUpperCase();
  if(!s||s==="*"||s==="ALL"||s==="HEPSI")return null;
- if(s==="ONAY_BEKLIYOR"||s==="PENDING"||s==="NONE"||s==="YOK")return [];
  return s.split(/[,|]+/).map(x=>x.trim()).filter(Boolean);
 }
-function parseTabs(raw){
- const s=String(raw??"").trim().toLowerCase();
- if(!s||s==="*"||s==="all"||s==="hepsi")return null;
- const valid=s.split(/[,|]+/).map(x=>x.trim()).filter(x=>TABS.includes(x));
- return valid.length?valid:null;
-}
-function parseUserType(raw,orgsRaw){
- const s=String(raw??"").trim().toUpperCase();
- if(["1","MUSTERI","MÜŞTERİ","CUSTOMER","CLIENT","C"].includes(s))return "1";
- if(["0","OPERASYON","OPERATION","OP","P"].includes(s))return "0";
- const o=String(orgsRaw??"").trim().toUpperCase();
- if(o&&o!=="*"&&o!=="ALL"&&o!=="HEPSI"&&o!=="ONAY_BEKLIYOR")return "1";
- return "0";
-}
-const isCustomerMode=()=>IS_C||CUR_USER_TYPE==="1";
 function parseManagePerm(raw){
  const s=String(raw??"").trim().toUpperCase();
  if(["1","EVET","YES","TRUE","ADMIN","YETKILI","Y"].includes(s))return true;
@@ -1492,10 +1407,6 @@ function applyPerms(){
  $("xA").style.display=disp;
  $("xC").style.display=disp;
  $("lkActions").style.display=CAN_MANAGE_LK?"flex":"none";
- TABS.forEach(t=>{
-  const btn=$("tab_"+t);
-  if(btn)btn.style.display=isTabAllowed(t)?"":"none";
- });
  const tabAdm=$("tab_adm");
  if(tabAdm)tabAdm.style.display=CAN_MANAGE_LK?"":"none";
 }
@@ -1508,8 +1419,7 @@ function resetWorkspace(){
   if(pane)pane.querySelectorAll('input[type="file"]').forEach(f=>f.value="");
  });
  ["dl_ARTICLE","dl_COMPANY"].forEach(id=>{const el=$(id);if(el)el.innerHTML="";});
- const firstTab=TABS.find(x=>isTabAllowed(x))||"p5";
- showTab(firstTab);
+ showTab("p5");
 }
 function updateUserTag(){
  const el=$("userTag");if(!el)return;
@@ -1527,17 +1437,15 @@ function startApp(auth){
  CUR_NAME=(auth.name||"").trim();
  CUR_EMAIL=(auth.email||"").trim();
  CUR_ORGS_RAW=(auth.orgs||"*").trim();
- CUR_USER_TYPE=parseUserType(auth.userType,auth.orgs);
- CUR_TABS_RAW=(auth.tabs||"*").trim();
  ALLOWED_ORGS=parseOrgs(auth.orgs);
- ALLOWED_TABS=parseTabs(auth.tabs);
  CAN_MANAGE_LK=!!auth.admin;
  updateUserTag();
  applyPerms();
  resetWorkspace();
  $("loginGate").style.display="none";
  loadTrGeo();
- STARTED=true;loadDefault(false);
+ if(!STARTED){STARTED=true;loadDefault(false);}
+ else{if(Object.keys(DATA).length)applyData(DATA,"");bigInfo();updateProjStatus();}
  resetWorkspace();
  checkSavedDraft();
 }
@@ -1583,12 +1491,10 @@ async function fetchUsersList(){
  const list=[];
  const map=new Map();
  rows.forEach((r,i)=>{
-  const k=String(r[0]??"").trim(),rawP=String(r[1]??"").trim(),orgs=String(r[2]??"").trim(),perm=String(r[3]??"").trim(),name=String(r[4]??"").trim(),email=String(r[5]??"").trim(),rawType=String(r[6]??"").trim(),rawTabs=String(r[7]??"").trim();
+  const k=String(r[0]??"").trim(),rawP=String(r[1]??"").trim(),orgs=String(r[2]??"").trim(),perm=String(r[3]??"").trim(),name=String(r[4]??"").trim(),email=String(r[5]??"").trim();
   if(!k)return;
   if(i===0&&["KULLANICI_ADI","USER","USERNAME","KOD"].includes(k.toUpperCase()))return;
-  const userType=parseUserType(rawType,orgs);
-  const tabs=rawTabs||"*";
-  const rec={u:k,p:rawP,orgs,perm,admin:parseManagePerm(perm),name,email,userType,tabs};
+  const rec={u:k,p:rawP,orgs,perm,admin:parseManagePerm(perm),name,email};
   list.push(rec);
   map.set(k,rec);
  });
@@ -1611,15 +1517,15 @@ function switchAuthView(view){
 }
 async function doRegister(e){
  e.preventDefault();
- const name=$("gn").value.trim(),email=$("ge").value.trim(),username=$("gu").value.trim(),note=$("go").value.trim();
+ const name=$("gn").value.trim(),email=$("ge").value.trim(),username=$("gu").value.trim(),orgs=$("go").value.trim()||"*";
  const btn=e.target.querySelector('button[type="submit"]');
  $("gerr").textContent="";$("gok").textContent="";
  if(username.includes(" ")||username.includes(",")){$("gerr").textContent="Kullanıcı adında boşluk veya virgül olamaz.";return;}
  btn.disabled=true;btn.textContent="Kaydediliyor...";
  try{
-  const data=await callAuthApi({action:"register",username,name,email,note,selfRegister:true});
+  const data=await callAuthApi({action:"register",username,name,email,orgs});
   $("lu").value=username;$("lp").value="";
-  $("gok").textContent=data.message||"Kaydınız oluşturuldu. Geçici şifreniz e-posta adresinize gönderildi; yönetici proje ve sekme yetkinizi onayladıktan sonra giriş yapabilirsiniz.";
+  $("gok").textContent=data.message||"Kaydınız oluşturuldu. Otomatik oluşturulan şifreniz e-posta adresinize gönderildi.";
  }catch(err){
   $("gerr").textContent=typeof err==="string"?err:"Kayıt oluşturulamadı.";
  }finally{
@@ -1682,8 +1588,6 @@ async function doUpdateProfile(e){
 
 let ADMIN_USERS=[];
 let ORG_PICK_TARGET_ID="", ORG_PICK_INITIAL="";
-let TAB_PICK_TARGET_ID="", TAB_PICK_INITIAL="";
-
 async function loadAdminUsers(){
  if(!CAN_MANAGE_LK)return;
  $("msg_adm").textContent="";
@@ -1697,11 +1601,6 @@ async function loadAdminUsers(){
   $("msg_adm").textContent=typeof err==="string"?err:"Kullanıcı listesi alınamadı.";
  }
 }
-function formatTabsShort(raw){
- const s=String(raw||"*").trim();
- if(!s||s==="*")return "Tümü (*)";
- return s.split(/[,|]+/).map(x=>x.trim()).filter(Boolean).map(k=>NM[k]||k).join(", ");
-}
 function renderAdminUsers(){
  const q=($("admSearch").value||"").trim().toLowerCase();
  const filtered=ADMIN_USERS.filter(r=>
@@ -1713,28 +1612,16 @@ function renderAdminUsers(){
  );
  $("admCnt").textContent=filtered.length+" / "+ADMIN_USERS.length+" kullanıcı";
  $("tb_adm").innerHTML=filtered.map((r,idx)=>{
-  const safeOrgId="adm_o_"+idx;
-  const safeTabId="adm_s_"+idx;
+  const safeId="adm_o_"+idx;
   const isSelf=r.u===CUR_USER;
-  const isPendingRow=String(r.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR";
-  return `<tr data-u="${esc(r.u)}"${isPendingRow?' style="background:#fffbeb"':''}>
+  return `<tr data-u="${esc(r.u)}">
    <td>${idx+1}</td>
-   <td style="font-weight:600;padding:0 8px">${esc(r.u)}${isPendingRow?' <span style="display:inline-block;background:#f59e0b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">Onay Bekliyor</span>':''}</td>
-   <td><input type="text" data-f="name" style="width:140px" value="${esc(r.name)}"></td>
-   <td><input type="email" data-f="email" style="width:170px" value="${esc(r.email)}"></td>
+   <td style="font-weight:600;padding:0 8px">${esc(r.u)}</td>
+   <td><input type="text" data-f="name" style="width:150px" value="${esc(r.name)}"></td>
+   <td><input type="email" data-f="email" style="width:185px" value="${esc(r.email)}"></td>
    <td>
-    <input type="text" id="${safeOrgId}" data-f="orgs" style="width:95px" value="${esc(r.orgs||"*")}">
-    <button type="button" style="padding:3px 7px;font-size:11px" onclick="openOrgPicker('${safeOrgId}','${esc(r.u)}')">Projeler</button>
-   </td>
-   <td>
-    <select data-f="userType">
-     <option value="0"${r.userType!=="1"?" selected":""}>Operasyon (0)</option>
-     <option value="1"${r.userType==="1"?" selected":""}>Müşteri (1)</option>
-    </select>
-   </td>
-   <td>
-    <input type="text" id="${safeTabId}" data-f="tabs" style="width:85px" value="${esc(r.tabs||"*")}" title="${esc(formatTabsShort(r.tabs))}">
-    <button type="button" style="padding:3px 7px;font-size:11px" onclick="openTabPicker('${safeTabId}','${esc(r.u)}')">Sekmeler</button>
+    <input type="text" id="${safeId}" data-f="orgs" style="width:110px" value="${esc(r.orgs||"*")}">
+    <button type="button" style="padding:3px 7px;font-size:11px" onclick="openOrgPicker('${safeId}','${esc(r.u)}')">Projeler</button>
    </td>
    <td>
     <select data-f="admin">
@@ -1742,7 +1629,7 @@ function renderAdminUsers(){
      <option value="1"${r.admin?" selected":""}>Yönetici (1)</option>
     </select>
    </td>
-   <td><input type="text" data-f="pwd" style="width:95px" placeholder="Değişmeyecek"></td>
+   <td><input type="text" data-f="pwd" style="width:105px" placeholder="Değişmeyecek"></td>
    <td>
     <button type="button" class="p" style="padding:4px 9px;font-size:11px" onclick="adminSaveRow(this)">Kaydet</button>
     ${isSelf?'<span style="font-size:11px;color:#777;margin-left:4px">(Aktif)</span>':`<button type="button" class="rm" style="padding:4px 8px;font-size:11px;margin-left:4px" onclick="adminDeleteRow('${esc(r.u)}')">Sil</button>`}
@@ -1757,8 +1644,6 @@ async function adminAddUser(e){
  const name=$("au_n").value.trim();
  const email=$("au_e").value.trim();
  const orgs=$("au_o").value.trim()||"*";
- const userType=$("au_t").value;
- const tabs=$("au_s").value.trim()||"*";
  const admin=$("au_a").value;
  const password=$("au_p").value.trim();
  const sendMail=$("au_m").checked;
@@ -1766,8 +1651,8 @@ async function adminAddUser(e){
  if(username.includes(" ")||username.includes(",")){$("msg_adm").textContent="Kullanıcı adında boşluk veya virgül olamaz.";return;}
  btn.disabled=true;btn.textContent="Ekleniyor...";
  try{
-  const data=await callAuthApi({action:"register",username,name,email,orgs,userType,tabs,admin,password,sendMail});
-  $("au_u").value="";$("au_n").value="";$("au_e").value="";$("au_o").value="*";$("au_s").value="*";$("au_p").value="";
+  const data=await callAuthApi({action:"register",username,name,email,orgs,admin,password,sendMail});
+  $("au_u").value="";$("au_n").value="";$("au_e").value="";$("au_o").value="*";$("au_p").value="";
   $("ok_adm").textContent=data.message||"Kullanıcı eklendi.";
   await loadAdminUsers();
  }catch(err){
@@ -1782,20 +1667,17 @@ async function adminSaveRow(btn){
  const name=tr.querySelector('[data-f="name"]').value.trim();
  const email=tr.querySelector('[data-f="email"]').value.trim();
  const orgs=tr.querySelector('[data-f="orgs"]').value.trim()||"*";
- const userType=tr.querySelector('[data-f="userType"]').value;
- const tabs=tr.querySelector('[data-f="tabs"]').value.trim()||"*";
  const admin=tr.querySelector('[data-f="admin"]').value;
  const newPassword=tr.querySelector('[data-f="pwd"]').value.trim();
  $("msg_adm").textContent="";$("ok_adm").textContent="";
  btn.disabled=true;btn.textContent="Kaydediliyor...";
  try{
-  const data=await callAuthApi({action:"adminUpdateUser",username,name,email,orgs,userType,tabs,admin,newPassword});
+  const data=await callAuthApi({action:"adminUpdateUser",username,name,email,orgs,admin,newPassword});
   tr.querySelector('[data-f="pwd"]').value="";
   $("ok_adm").textContent=data.message||"Kullanıcı güncellendi.";
   if(username===CUR_USER){
-   CUR_NAME=name;CUR_EMAIL=email;CUR_ORGS_RAW=orgs;CUR_USER_TYPE=userType;CUR_TABS_RAW=tabs;
-   ALLOWED_ORGS=parseOrgs(orgs);ALLOWED_TABS=parseTabs(tabs);
-   updateUserTag();applyPerms();applyData(DATA,"");
+   CUR_NAME=name;CUR_EMAIL=email;CUR_ORGS_RAW=orgs;ALLOWED_ORGS=parseOrgs(orgs);
+   updateUserTag();applyData(DATA,"");
   }
   await loadAdminUsers();
  }catch(err){
@@ -1847,37 +1729,6 @@ function applyOrgPicker(){
 function closeOrgPicker(){
  $("orgPickModal").style.display="none";
 }
-
-function openTabPicker(inputId,userLabel){
- const inp=$(inputId);if(!inp)return;
- TAB_PICK_TARGET_ID=inputId;
- TAB_PICK_INITIAL=inp.value.trim();
- $("tabPickUserLbl").textContent="Kullanıcı: "+userLabel;
- const isAll=!TAB_PICK_INITIAL||TAB_PICK_INITIAL==="*";
- const selectedSet=new Set(isAll?[]:TAB_PICK_INITIAL.split(/[,|]+/).map(x=>x.trim().toLowerCase()).filter(Boolean));
- $("tabPickAll").checked=isAll;
- $("tabPickList").innerHTML=TABS.map(c=>`<label class="org-item"><input type="checkbox" class="tab-chk" value="${esc(c)}" ${!isAll&&selectedSet.has(c)?"checked":""} ${isAll?"disabled":""}> <b>${esc(TAB_LABELS[c])}</b> <span style="color:#64748b;font-size:11px">(${esc(c)})</span></label>`).join("");
- $("tabPickModal").style.display="flex";
-}
-function toggleAllTabsPick(checked){
- document.querySelectorAll(".tab-chk").forEach(cb=>{cb.disabled=checked;if(checked)cb.checked=false;});
-}
-function applyTabPicker(){
- const inp=$(TAB_PICK_TARGET_ID);
- if(inp){
-  if($("tabPickAll").checked){
-   inp.value="*";
-  }else{
-   const picked=[...document.querySelectorAll(".tab-chk:checked")].map(cb=>cb.value);
-   inp.value=picked.length?picked.join(","):"*";
-  }
- }
- closeTabPicker();
-}
-function closeTabPicker(){
- $("tabPickModal").style.display="none";
-}
-
 async function doLogin(e){
  e.preventDefault();
  const u=$("lu").value.trim(),p=$("lp").value;
@@ -1888,7 +1739,7 @@ async function doLogin(e){
   const {map}=await fetchUsersList();
   if(map.has(u)&&map.get(u).p===p){
    const infoU=map.get(u);
-   const auth={u,orgs:infoU.orgs,admin:infoU.admin,name:infoU.name,email:infoU.email,userType:infoU.userType,tabs:infoU.tabs};
+   const auth={u,orgs:infoU.orgs,admin:infoU.admin,name:infoU.name,email:infoU.email};
    sessionStorage.setItem(AUTH_KEY,JSON.stringify(auth));
    $("lp").value="";
    startApp(auth);
@@ -1903,7 +1754,7 @@ async function doLogin(e){
 }
 function doLogout(){
  sessionStorage.removeItem(AUTH_KEY);
- CUR_USER="";CUR_NAME="";CUR_EMAIL="";CUR_ORGS_RAW="";CUR_USER_TYPE="0";CUR_TABS_RAW="*";ALLOWED_ORGS=null;ALLOWED_TABS=null;CAN_MANAGE_LK=false;
+ CUR_USER="";CUR_NAME="";CUR_EMAIL="";CUR_ORGS_RAW="";ALLOWED_ORGS=null;CAN_MANAGE_LK=false;
  updateUserTag();
  applyPerms();
  resetWorkspace();
@@ -1921,11 +1772,11 @@ function closeHelpModal(){$("helpModal").style.display="none";}
 
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){
-  closeHelpModal();closeProfModal();closeOrgPicker();closeTabPicker();
+  closeHelpModal();closeProfModal();closeOrgPicker();
   return;
  }
  if($("loginGate").style.display!=="none")return;
- if(!TABS.includes(CUR_TAB)||!isTabAllowed(CUR_TAB))return;
+ if(!TABS.includes(CUR_TAB))return;
  if(e.ctrlKey&&!e.shiftKey&&e.key==="Enter"){
   e.preventDefault();
   const tr=addRow(CUR_TAB);
@@ -1948,7 +1799,6 @@ function collectDraftData(){
  const tabsData={};
  let totalRows=0;
  TABS.forEach(t=>{
-  if(!isTabAllowed(t))return;
   const list=[...tb(t).rows].filter(tr=>!isEmpty(tr)).map(tr=>getVals(tr));
   if(list.length){tabsData[t]=list;totalRows+=list.length;}
  });
@@ -1998,14 +1848,13 @@ function restoreDraft(){
    refreshOrg();
   }
   TABS.forEach(t=>{
-   if(!isTabAllowed(t))return;
    const list=(d.tabs&&d.tabs[t])||[];
    if(list.length){
     tb(t).innerHTML="";
     list.forEach(v=>addRow(t,v));
    }
   });
-  if(d.tab&&TABS.includes(d.tab)&&isTabAllowed(d.tab))showTab(d.tab);
+  if(d.tab&&TABS.includes(d.tab))showTab(d.tab);
   DRAFT_RESTORING=false;
   $("draftBanner").style.display="none";
   $("draftSavedHint").textContent="💾 Taslak geri yüklendi ("+d.totalRows+" satır)";
