@@ -1544,10 +1544,11 @@ function startApp(auth){
 async function callAuthApi(payload){
  const api=(AUTH_API_URL||"").trim();
  if(!api)throw "Google Apps Script bağlantısı (AUTH_API_URL) tanımlı değil.";
+ const bodyObj=Object.assign({actor:CUR_USER},payload);
  const res=await fetch(api,{
   method:"POST",
   redirect:"follow",
-  body:JSON.stringify(payload)
+  body:JSON.stringify(bodyObj)
  });
  if(!res.ok)throw "Sunucuya bağlanılamadı (HTTP "+res.status+").";
  const txt=await res.text();
@@ -1716,36 +1717,42 @@ function renderAdminUsers(){
   const safeOrgId="adm_o_"+idx;
   const safeTabId="adm_s_"+idx;
   const isSelf=r.u===CUR_USER;
+  const isSuperAdmin=r.u.toLowerCase()==="admin";
+  const isCurSuperAdmin=CUR_USER.toLowerCase()==="admin";
+  const lockRow=isSuperAdmin&&!isCurSuperAdmin;
+  const lockPerm=isSuperAdmin;
+  const disRow=lockRow?" disabled":"";
+  const disPerm=lockPerm?" disabled":"";
   const isPendingRow=String(r.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR";
-  return `<tr data-u="${esc(r.u)}"${isPendingRow?' style="background:#fffbeb"':''}>
+  return `<tr data-u="${esc(r.u)}"${isPendingRow?' style="background:#fffbeb"':isSuperAdmin?' style="background:#f8fafc"':''}>
    <td>${idx+1}</td>
-   <td style="font-weight:600;padding:0 8px">${esc(r.u)}${isPendingRow?' <span style="display:inline-block;background:#f59e0b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">Onay Bekliyor</span>':''}</td>
-   <td><input type="text" data-f="name" style="width:140px" value="${esc(r.name)}"></td>
-   <td><input type="email" data-f="email" style="width:170px" value="${esc(r.email)}"></td>
+   <td style="font-weight:600;padding:0 8px">${esc(r.u)}${isSuperAdmin?' <span style="display:inline-block;background:#1f5fa8;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">🔒 Sistem Yöneticisi</span>':''}${isPendingRow?' <span style="display:inline-block;background:#f59e0b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">Onay Bekliyor</span>':''}</td>
+   <td><input type="text" data-f="name" style="width:140px" value="${esc(r.name)}"${disRow}></td>
+   <td><input type="email" data-f="email" style="width:170px" value="${esc(r.email)}"${disRow}></td>
    <td>
-    <input type="text" id="${safeOrgId}" data-f="orgs" style="width:95px" value="${esc(r.orgs||"*")}">
-    <button type="button" style="padding:3px 7px;font-size:11px" onclick="openOrgPicker('${safeOrgId}','${esc(r.u)}')">Projeler</button>
+    <input type="text" id="${safeOrgId}" data-f="orgs" style="width:95px" value="${esc(r.orgs||"*")}"${disPerm}>
+    <button type="button" style="padding:3px 7px;font-size:11px" onclick="openOrgPicker('${safeOrgId}','${esc(r.u)}')"${disPerm}>Projeler</button>
    </td>
    <td>
-    <select data-f="userType">
+    <select data-f="userType"${disPerm}>
      <option value="0"${r.userType!=="1"?" selected":""}>Operasyon (0)</option>
      <option value="1"${r.userType==="1"?" selected":""}>Müşteri (1)</option>
     </select>
    </td>
    <td>
-    <input type="text" id="${safeTabId}" data-f="tabs" style="width:85px" value="${esc(r.tabs||"*")}" title="${esc(formatTabsShort(r.tabs))}">
-    <button type="button" style="padding:3px 7px;font-size:11px" onclick="openTabPicker('${safeTabId}','${esc(r.u)}')">Sekmeler</button>
+    <input type="text" id="${safeTabId}" data-f="tabs" style="width:85px" value="${esc(r.tabs||"*")}" title="${esc(formatTabsShort(r.tabs))}"${disPerm}>
+    <button type="button" style="padding:3px 7px;font-size:11px" onclick="openTabPicker('${safeTabId}','${esc(r.u)}')"${disPerm}>Sekmeler</button>
    </td>
    <td>
-    <select data-f="admin">
+    <select data-f="admin"${disPerm}>
      <option value="0"${!r.admin?" selected":""}>Standart (0)</option>
      <option value="1"${r.admin?" selected":""}>Yönetici (1)</option>
     </select>
    </td>
-   <td><input type="text" data-f="pwd" style="width:95px" placeholder="Değişmeyecek"></td>
+   <td><input type="text" data-f="pwd" style="width:95px" placeholder="${lockRow?"Korumalı":"Değişmeyecek"}"${disRow}></td>
    <td>
-    <button type="button" class="p" style="padding:4px 9px;font-size:11px" onclick="adminSaveRow(this)">Kaydet</button>
-    ${isSelf?'<span style="font-size:11px;color:#777;margin-left:4px">(Aktif)</span>':`<button type="button" class="rm" style="padding:4px 8px;font-size:11px;margin-left:4px" onclick="adminDeleteRow('${esc(r.u)}')">Sil</button>`}
+    ${lockRow?'<span style="font-size:11px;color:#64748b">🔒 Korumalı</span>':`<button type="button" class="p" style="padding:4px 9px;font-size:11px" onclick="adminSaveRow(this)">Kaydet</button>`}
+    ${isSuperAdmin?'':(isSelf?'<span style="font-size:11px;color:#777;margin-left:4px">(Aktif)</span>':`<button type="button" class="rm" style="padding:4px 8px;font-size:11px;margin-left:4px" onclick="adminDeleteRow('${esc(r.u)}')">Sil</button>`)}
    </td>
   </tr>`;
  }).join("");
@@ -1779,6 +1786,10 @@ async function adminAddUser(e){
 async function adminSaveRow(btn){
  const tr=btn.closest("tr");
  const username=tr.dataset.u;
+ if(username.toLowerCase()==="admin"&&CUR_USER.toLowerCase()!=="admin"){
+  $("msg_adm").textContent="Sistem yöneticisi (admin) hesabı korumalıdır; değişiklik yapılamaz.";
+  return;
+ }
  const name=tr.querySelector('[data-f="name"]').value.trim();
  const email=tr.querySelector('[data-f="email"]').value.trim();
  const orgs=tr.querySelector('[data-f="orgs"]').value.trim()||"*";
@@ -1805,6 +1816,10 @@ async function adminSaveRow(btn){
  }
 }
 async function adminDeleteRow(username){
+ if(String(username||"").trim().toLowerCase()==="admin"){
+  $("msg_adm").textContent="Sistem yöneticisi (admin) hesabı hiç kimse tarafından silinemez.";
+  return;
+ }
  if(!confirm(`"${username}" kullanıcısını kalıcı olarak silmek istediğinize emin misiniz?`))return;
  $("msg_adm").textContent="";$("ok_adm").textContent="";
  try{
