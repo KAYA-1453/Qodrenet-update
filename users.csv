@@ -1,7 +1,0 @@
-KULLANICI_ADI,SIFRE,ORG_CODES,DOSYA_YETKISI,AD_SOYAD,EMAIL,KULLANICI_TIPI,NOT
-admin,1234,*,1,Sistem Yöneticisi,farukkayaa@gmail.com,0,
-operasyon,wms2026,*,0,WMS Operasyon,farukkayaa@gmail.com,0,
-allp,EdcRFv8242*,*,0,ALLP Operasyon,farukkayaa@gmail.com,0,
-kaya,5292,*,1,Faruk Kaya,faruk.kaya@ekol.com,0,
-berkan,bn1245,"ABBV,ALCO",0,Berkan Karaca,berkan.karaca@ekol.com,0,
-davut,dv1245,ALEX,0,Davut Bayraktar,davut.bayraktar@ekol.com,0,
