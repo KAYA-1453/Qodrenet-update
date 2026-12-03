@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>WMS Sağlık – Quadronet Dosya Yükleme</title>
+<title>WMS Sağlık – Quadronet Yükleme Dosyası Hazırlama</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -207,7 +207,7 @@ select{max-width:210px}
  </div>
 </div>
 
-<h2>WMS Sağlık – Quadronet Dosya Yükleme<span class="hdr-right"><span class="user-tag" id="userTag" style="display:none"></span><button type="button" class="help-btn" title="Klavye Kısayolları" onclick="openHelpModal()">?</button><button class="logout" onclick="openProfModal()">Profilim</button><button class="rm logout" onclick="doLogout()">Çıkış Yap</button></span></h2>
+<h2>WMS Sağlık – Quadronet Yükleme Dosyası Hazırlama<span class="hdr-right"><span class="user-tag" id="userTag" style="display:none"></span><button type="button" class="help-btn" title="Klavye Kısayolları" onclick="openHelpModal()">?</button><button class="logout" onclick="openProfModal()">Profilim</button><button class="rm logout" onclick="doLogout()">Çıkış Yap</button></span></h2>
 
 <div class="lk" style="display:none">
  <span id="info"></span><span id="info2"></span><span id="info3"></span>
@@ -569,7 +569,7 @@ function parseDate(s){const m=String(s).match(/^(\d{2})\.(\d{2})\.(\d{4})$/);if(
 const isDate=s=>!!parseDate(s);
 const todayStart=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate());};
 
-document.title="WMS Sağlık – Quadronet Dosya Yükleme"+(IS_C?" – "+ORG:"");
+document.title="WMS Sağlık – Quadronet Yükleme Dosyası Hazırlama"+(IS_C?" – "+ORG:"");
 if(IS_C){$("orgBox").style.display="none";}
 
 /* ---------- Tarayıcı saklama (büyük listeler için IndexedDB) ---------- */
