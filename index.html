@@ -117,15 +117,15 @@ select{max-width:210px}
 
  <form class="lbox" id="regForm" style="display:none;width:340px" onsubmit="doRegister(event)">
   <h3>Yeni Kullanıcı Kaydı</h3>
-  <p class="lsub">Bilgilerinizi girin. Sistem otomatik şifre oluşturup <b>e-posta adresinize</b> gönderecektir.</p>
+  <p class="lsub">Bilgilerinizi girin. Geçici şifreniz <b>e-posta adresinize</b> gönderilir; yönetici proje yetkinizi tanımladıktan sonra işlem yapabilirsiniz.</p>
   <label for="gn">Ad Soyad *</label>
   <input id="gn" type="text" placeholder="Örn. Ahmet Yılmaz" required>
   <label for="ge">E-Posta Adresi *</label>
   <input id="ge" type="email" placeholder="ad.soyad@sirket.com" required>
   <label for="gu">Kullanıcı Adı *</label>
   <input id="gu" type="text" placeholder="Örn. ahmet.yilmaz" autocomplete="username" required>
-  <label for="go">Proje Kodu (ORG_CODES)</label>
-  <input id="go" type="text" placeholder="Boş bırakılırsa tüm projeler (*)">
+  <label for="go">Firma / Proje Notu (İsteğe Bağlı)</label>
+  <input id="go" type="text" placeholder="Örn. ALCO / Firma Adı">
   <button type="submit" class="p">Kaydol ve Şifre Gönder</button>
   <button type="button" class="llink" style="width:100%" onclick="switchAuthView('login')">← Giriş Ekranına Dön</button>
   <div class="lok" id="gok"></div>
@@ -214,8 +214,13 @@ select{max-width:210px}
  <span class="proj-pill" id="projPill"></span>
  <label id="orgBox" style="font-weight:600">Proje: <select id="org"></select></label>
  <span id="orgFix" style="font-weight:600"></span>
+ <span id="roleBadge" style="display:none;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:#eef3fa;color:#1f5fa8;border:1px solid #c5d6ec"></span>
  <span id="projStatus" style="color:#555;font-size:12px">Yükleniyor...</span>
  <span id="draftSavedHint" style="margin-left:auto;font-size:11px;color:#64748b"></span>
+</div>
+<div id="pendingBox" style="display:none;background:#fff8eb;border:1px solid #f59e0b;border-left:4px solid #d97706;border-radius:6px;padding:12px 14px;margin-bottom:10px;color:#78350f;font-size:13px;line-height:1.5">
+ <b>⏳ Hesabınız Yönetici Onayı Bekliyor</b><br>
+ Kaydınız oluşturuldu ancak henüz tarafınıza bir proje yetkisi tanımlanmadı. Operasyon yöneticisi proje yetkinizi tanımladıktan sonra sayfayı yenileyerek işlemlerinize başlayabilirsiniz.
 </div>
 <div class="tabs">
  <button id="tab_p5" class="on" onclick="showTab('p5')">📦 Ürün Kartı</button>
@@ -320,7 +325,8 @@ select{max-width:210px}
    <label>Ad Soyad *<input id="au_n" type="text" style="width:160px" placeholder="Ahmet Yılmaz" required></label>
    <label>E-Posta *<input id="au_e" type="email" style="width:190px" placeholder="ahmet@sirket.com" required></label>
    <label>Yetkili Projeler<span style="display:flex;gap:4px"><input id="au_o" type="text" style="width:120px" value="*" placeholder="* veya ALCO,ALEX"><button type="button" onclick="openOrgPicker('au_o','Yeni Kullanıcı')">Seç</button></span></label>
-   <label>Yetki Seviyesi<select id="au_a"><option value="0">Standart Kullanıcı (0)</option><option value="1">Yönetici (1)</option></select></label>
+   <label>Kullanıcı Tipi<select id="au_t"><option value="0">Operasyon (0)</option><option value="1">Müşteri (1)</option></select></label>
+   <label>Yetki Seviyesi<select id="au_a"><option value="0">Standart (0)</option><option value="1">Yönetici (1)</option></select></label>
    <label>Şifre (boşsa otomatik)<input id="au_p" type="text" style="width:110px" placeholder="Otomatik"></label>
    <label style="flex-direction:row;align-items:center;gap:5px;padding-bottom:5px"><input id="au_m" type="checkbox" checked> Giriş maili gönder</label>
    <button type="submit" class="p">Kullanıcı Ekle</button>
@@ -340,6 +346,7 @@ select{max-width:210px}
      <th>Ad Soyad</th>
      <th>E-Posta</th>
      <th>Yetkili Projeler (ORG_CODES)</th>
+     <th>Kullanıcı Tipi</th>
      <th>Yetki Seviyesi</th>
      <th>Yeni Şifre (isteğe bağlı)</th>
      <th>İşlemler</th>
@@ -505,7 +512,14 @@ const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>
 const $=id=>document.getElementById(id);
 const orgSel=$("org"),info=$("info");
 const isXL=(t,k)=>Object.values(T[t].xl).includes(k);
-const curOrg=()=>IS_C?ORG:orgSel.value;
+const curOrg=()=>{
+ if(IS_C)return ORG;
+ if(Array.isArray(ALLOWED_ORGS)){
+  if(ALLOWED_ORGS.length===0)return "";
+  if(ALLOWED_ORGS.length===1)return ALLOWED_ORGS[0];
+ }
+ return orgSel.value;
+};
 const isOrgAllowed=o=>!ALLOWED_ORGS||ALLOWED_ORGS.includes(o);
 const artMap=()=>{const o=curOrg();return (o&&isOrgAllowed(o)&&ART[o])||new Map();};
 const cmpMap=()=>{const o=curOrg();return (o&&isOrgAllowed(o)&&CMP[o])||new Map();};
@@ -652,7 +666,11 @@ let LK_BUSY=false;
 function updateProjStatus(){
  const el=$("projStatus");if(!el)return;
  if(LK_BUSY){el.innerHTML="Yükleniyor...";return;}
- const hasOrg=IS_C?!!DATA[ORG]:orgSel.options.length>0;
+ const co=curOrg();
+ const hasOrg=co?!!DATA[co]:orgSel.options.length>0;
+ if(Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length===0&&!CAN_MANAGE_LK){
+  el.textContent="";return;
+ }
  if(hasOrg&&ARTOK&&CMPOK){
   el.innerHTML='<span class="chk" title="Tüm listeler yüklendi">✓</span>';
  }else if(hasOrg){
@@ -663,10 +681,29 @@ function updateProjStatus(){
 }
 function applyData(D,stamp,state){
  DATA=D;const n=Object.keys(D).length;
+ const pendingEl=$("pendingBox"),roleEl=$("roleBadge");
+ const isPending=Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length===0&&!CAN_MANAGE_LK;
+ if(pendingEl)pendingEl.style.display=isPending?"block":"none";
+ if(roleEl){
+  if(isPending){roleEl.textContent="Onay Bekliyor";roleEl.style.display="inline-block";}
+  else if(isCustomerMode()){roleEl.textContent="Müşteri Portalı";roleEl.style.display="inline-block";}
+  else if(CAN_MANAGE_LK){roleEl.textContent="Operasyon Yöneticisi";roleEl.style.display="inline-block";}
+  else{roleEl.textContent="Operasyon";roleEl.style.display="inline-block";}
+ }
  if(IS_C){
+  $("orgBox").style.display="none";
   $("orgFix").textContent="Proje: "+ORG+(D[ORG]&&D[ORG].name?" – "+D[ORG].name:"");
   info.innerHTML=!n?esc(emptyMsg(state)):(D[ORG]?`<span class="chk" title="Yüklü">✓</span>Yüklü`:esc(`${ORG} projesinin listeleri dosyada yok.`));
+ }else if(isCustomerMode()&&Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length===1){
+  const single=ALLOWED_ORGS[0];
+  $("orgBox").style.display="none";
+  orgSel.innerHTML="";
+  if(D[single])orgSel.add(new Option(single+" - "+D[single].name,single));
+  $("orgFix").textContent="Proje: "+single+(D[single]&&D[single].name?" – "+D[single].name:"");
+  info.innerHTML=D[single]?`<span class="chk" title="Yüklü">✓</span>Yüklü`:esc(`${single} projesinin listeleri yüklü değil.`);
  }else{
+  $("orgBox").style.display=isPending?"none":"";
+  $("orgFix").textContent="";
   const list=allowedOrgs(D);
   const cur=orgSel.value;orgSel.innerHTML="";
   list.forEach(o=>orgSel.add(new Option(o+" - "+D[o].name,o)));
@@ -708,6 +745,12 @@ async function loadDefault(force){
  info.textContent="Yükleniyor...";$("info2").textContent="Yükleniyor...";$("info3").textContent="Yükleniyor...";
  const D={},X={A:{},C:{}},cnt={small:0,A:0,C:0},nm={L:"",A:"",C:""};
  const ing=(f,DD)=>{const r=ingest(parseCSV(f.text),DD,X.A,X.C);
+  if(Array.isArray(ALLOWED_ORGS)&&!CAN_MANAGE_LK){
+   const allowSet=new Set(ALLOWED_ORGS);
+   Object.keys(DD).forEach(k=>{if(k!=="__gen"&&!allowSet.has(k))delete DD[k];});
+   Object.keys(X.A).forEach(k=>{if(!allowSet.has(k))delete X.A[k];});
+   Object.keys(X.C).forEach(k=>{if(!allowSet.has(k))delete X.C[k];});
+  }
   cnt.small+=r.small;cnt.A+=r.art;cnt.C+=r.cmp;
   if(r.small)nm.L=f.name;if(r.art)nm.A=(nm.A?nm.A+", ":"")+f.name;if(r.cmp)nm.C=(nm.C?nm.C+", ":"")+f.name;};
  if(!(noL&&noB.A&&noB.C)){
@@ -1340,7 +1383,7 @@ function validate(t){
  }
  if((t==="p8"||t==="p9"||t==="p6")&&!ARTOK)warns.push("Ürün listesi yüklü değil: ürün kodları sistemle karşılaştırılmadı.");
  if((t==="p7"||t==="p9"||t==="p6")&&!CMPOK)warns.push("Firma listesi yüklü değil: firma kodları sistemle karşılaştırılmadı.");
- if(t==="p9"&&rows.length)warns.push(IS_C
+ if(t==="p9"&&rows.length)warns.push(isCustomerMode()
   ?"Bu yüklemede sistemde zaten olan sipariş no kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin."
   :"Sistemde zaten olan sipariş no ile gelen satırlar yüklemede reddedilir: sipariş no yeni olmalı.");
  if(t==="p6"&&rows.length)warns.push("Sistemde zaten olan çıkış emri no bu ekranda kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin.");
@@ -1389,12 +1432,23 @@ function saveBlob(b,name){const a=document.createElement("a");a.href=URL.createO
 TABS.forEach(t=>{header(t);addRow(t);});
 if(IS_C&&!ORG){alert("Müşteri sürümünde ORG ayarı boş. HTML'in başındaki ayar bloğuna proje kodunu yazın.");}
 const AUTH_KEY="ys19_auth_data";
-let STARTED=false, CUR_USER="", CUR_NAME="", CUR_EMAIL="", CUR_ORGS_RAW="", ALLOWED_ORGS=null, CAN_MANAGE_LK=false;
+let STARTED=false, CUR_USER="", CUR_NAME="", CUR_EMAIL="", CUR_ORGS_RAW="", CUR_USER_TYPE="0", ALLOWED_ORGS=null, CAN_MANAGE_LK=false;
 function parseOrgs(raw){
  const s=String(raw??"").trim().toUpperCase();
- if(!s||s==="*"||s==="ALL"||s==="HEPSI")return null;
+ if(!s||s==="ONAY_BEKLIYOR"||s==="PENDING"||s==="NONE"||s==="YOK")return [];
+ if(s==="*"||s==="ALL"||s==="HEPSI")return null;
  return s.split(/[,|]+/).map(x=>x.trim()).filter(Boolean);
 }
+function parseUserType(raw,orgsRaw){
+ const s=String(raw??"").trim().toUpperCase();
+ if(["1","MUSTERI","MÜŞTERİ","CUSTOMER","CLIENT","C"].includes(s))return "1";
+ if(["0","OPERASYON","OPERATION","OP","P"].includes(s))return "0";
+ // G sütunu henüz boşsa (eski satırlar için geriye dönük uyumluluk): tek/kısıtlı projeli kullanıcıyı Müşteri say
+ const o=String(orgsRaw??"").trim().toUpperCase();
+ if(o&&o!=="*"&&o!=="ALL"&&o!=="HEPSI"&&o!=="ONAY_BEKLIYOR")return "1";
+ return "0";
+}
+const isCustomerMode=()=>IS_C||CUR_USER_TYPE==="1";
 function parseManagePerm(raw){
  const s=String(raw??"").trim().toUpperCase();
  if(["1","EVET","YES","TRUE","ADMIN","YETKILI","Y"].includes(s))return true;
@@ -1437,6 +1491,7 @@ function startApp(auth){
  CUR_NAME=(auth.name||"").trim();
  CUR_EMAIL=(auth.email||"").trim();
  CUR_ORGS_RAW=(auth.orgs||"*").trim();
+ CUR_USER_TYPE=parseUserType(auth.userType,auth.orgs);
  ALLOWED_ORGS=parseOrgs(auth.orgs);
  CAN_MANAGE_LK=!!auth.admin;
  updateUserTag();
@@ -1444,8 +1499,7 @@ function startApp(auth){
  resetWorkspace();
  $("loginGate").style.display="none";
  loadTrGeo();
- if(!STARTED){STARTED=true;loadDefault(false);}
- else{if(Object.keys(DATA).length)applyData(DATA,"");bigInfo();updateProjStatus();}
+ STARTED=true;loadDefault(false);
  resetWorkspace();
  checkSavedDraft();
 }
@@ -1491,10 +1545,11 @@ async function fetchUsersList(){
  const list=[];
  const map=new Map();
  rows.forEach((r,i)=>{
-  const k=String(r[0]??"").trim(),rawP=String(r[1]??"").trim(),orgs=String(r[2]??"").trim(),perm=String(r[3]??"").trim(),name=String(r[4]??"").trim(),email=String(r[5]??"").trim();
+  const k=String(r[0]??"").trim(),rawP=String(r[1]??"").trim(),orgs=String(r[2]??"").trim(),perm=String(r[3]??"").trim(),name=String(r[4]??"").trim(),email=String(r[5]??"").trim(),rawType=String(r[6]??"").trim();
   if(!k)return;
   if(i===0&&["KULLANICI_ADI","USER","USERNAME","KOD"].includes(k.toUpperCase()))return;
-  const rec={u:k,p:rawP,orgs,perm,admin:parseManagePerm(perm),name,email};
+  const userType=parseUserType(rawType,orgs);
+  const rec={u:k,p:rawP,orgs,perm,admin:parseManagePerm(perm),name,email,userType};
   list.push(rec);
   map.set(k,rec);
  });
@@ -1517,15 +1572,15 @@ function switchAuthView(view){
 }
 async function doRegister(e){
  e.preventDefault();
- const name=$("gn").value.trim(),email=$("ge").value.trim(),username=$("gu").value.trim(),orgs=$("go").value.trim()||"*";
+ const name=$("gn").value.trim(),email=$("ge").value.trim(),username=$("gu").value.trim(),note=$("go").value.trim();
  const btn=e.target.querySelector('button[type="submit"]');
  $("gerr").textContent="";$("gok").textContent="";
  if(username.includes(" ")||username.includes(",")){$("gerr").textContent="Kullanıcı adında boşluk veya virgül olamaz.";return;}
  btn.disabled=true;btn.textContent="Kaydediliyor...";
  try{
-  const data=await callAuthApi({action:"register",username,name,email,orgs});
+  const data=await callAuthApi({action:"register",username,name,email,note,selfRegister:true});
   $("lu").value=username;$("lp").value="";
-  $("gok").textContent=data.message||"Kaydınız oluşturuldu. Otomatik oluşturulan şifreniz e-posta adresinize gönderildi.";
+  $("gok").textContent=data.message||"Kaydınız oluşturuldu. Geçici şifreniz e-posta adresinize gönderildi; yönetici proje yetkinizi onayladıktan sonra giriş yapabilirsiniz.";
  }catch(err){
   $("gerr").textContent=typeof err==="string"?err:"Kayıt oluşturulamadı.";
  }finally{
@@ -1614,14 +1669,21 @@ function renderAdminUsers(){
  $("tb_adm").innerHTML=filtered.map((r,idx)=>{
   const safeId="adm_o_"+idx;
   const isSelf=r.u===CUR_USER;
-  return `<tr data-u="${esc(r.u)}">
+  const isPendingRow=String(r.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR";
+  return `<tr data-u="${esc(r.u)}"${isPendingRow?' style="background:#fffbeb"':''}>
    <td>${idx+1}</td>
-   <td style="font-weight:600;padding:0 8px">${esc(r.u)}</td>
+   <td style="font-weight:600;padding:0 8px">${esc(r.u)}${isPendingRow?' <span style="display:inline-block;background:#f59e0b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">Onay Bekliyor</span>':''}</td>
    <td><input type="text" data-f="name" style="width:150px" value="${esc(r.name)}"></td>
    <td><input type="email" data-f="email" style="width:185px" value="${esc(r.email)}"></td>
    <td>
     <input type="text" id="${safeId}" data-f="orgs" style="width:110px" value="${esc(r.orgs||"*")}">
     <button type="button" style="padding:3px 7px;font-size:11px" onclick="openOrgPicker('${safeId}','${esc(r.u)}')">Projeler</button>
+   </td>
+   <td>
+    <select data-f="userType">
+     <option value="0"${r.userType!=="1"?" selected":""}>Operasyon (0)</option>
+     <option value="1"${r.userType==="1"?" selected":""}>Müşteri (1)</option>
+    </select>
    </td>
    <td>
     <select data-f="admin">
@@ -1644,6 +1706,7 @@ async function adminAddUser(e){
  const name=$("au_n").value.trim();
  const email=$("au_e").value.trim();
  const orgs=$("au_o").value.trim()||"*";
+ const userType=$("au_t").value;
  const admin=$("au_a").value;
  const password=$("au_p").value.trim();
  const sendMail=$("au_m").checked;
@@ -1651,7 +1714,7 @@ async function adminAddUser(e){
  if(username.includes(" ")||username.includes(",")){$("msg_adm").textContent="Kullanıcı adında boşluk veya virgül olamaz.";return;}
  btn.disabled=true;btn.textContent="Ekleniyor...";
  try{
-  const data=await callAuthApi({action:"register",username,name,email,orgs,admin,password,sendMail});
+  const data=await callAuthApi({action:"register",username,name,email,orgs,userType,admin,password,sendMail});
   $("au_u").value="";$("au_n").value="";$("au_e").value="";$("au_o").value="*";$("au_p").value="";
   $("ok_adm").textContent=data.message||"Kullanıcı eklendi.";
   await loadAdminUsers();
@@ -1667,16 +1730,17 @@ async function adminSaveRow(btn){
  const name=tr.querySelector('[data-f="name"]').value.trim();
  const email=tr.querySelector('[data-f="email"]').value.trim();
  const orgs=tr.querySelector('[data-f="orgs"]').value.trim()||"*";
+ const userType=tr.querySelector('[data-f="userType"]').value;
  const admin=tr.querySelector('[data-f="admin"]').value;
  const newPassword=tr.querySelector('[data-f="pwd"]').value.trim();
  $("msg_adm").textContent="";$("ok_adm").textContent="";
  btn.disabled=true;btn.textContent="Kaydediliyor...";
  try{
-  const data=await callAuthApi({action:"adminUpdateUser",username,name,email,orgs,admin,newPassword});
+  const data=await callAuthApi({action:"adminUpdateUser",username,name,email,orgs,userType,admin,newPassword});
   tr.querySelector('[data-f="pwd"]').value="";
   $("ok_adm").textContent=data.message||"Kullanıcı güncellendi.";
   if(username===CUR_USER){
-   CUR_NAME=name;CUR_EMAIL=email;CUR_ORGS_RAW=orgs;ALLOWED_ORGS=parseOrgs(orgs);
+   CUR_NAME=name;CUR_EMAIL=email;CUR_ORGS_RAW=orgs;CUR_USER_TYPE=userType;ALLOWED_ORGS=parseOrgs(orgs);
    updateUserTag();applyData(DATA,"");
   }
   await loadAdminUsers();
@@ -1739,7 +1803,7 @@ async function doLogin(e){
   const {map}=await fetchUsersList();
   if(map.has(u)&&map.get(u).p===p){
    const infoU=map.get(u);
-   const auth={u,orgs:infoU.orgs,admin:infoU.admin,name:infoU.name,email:infoU.email};
+   const auth={u,orgs:infoU.orgs,admin:infoU.admin,name:infoU.name,email:infoU.email,userType:infoU.userType};
    sessionStorage.setItem(AUTH_KEY,JSON.stringify(auth));
    $("lp").value="";
    startApp(auth);
@@ -1754,7 +1818,7 @@ async function doLogin(e){
 }
 function doLogout(){
  sessionStorage.removeItem(AUTH_KEY);
- CUR_USER="";CUR_NAME="";CUR_EMAIL="";CUR_ORGS_RAW="";ALLOWED_ORGS=null;CAN_MANAGE_LK=false;
+ CUR_USER="";CUR_NAME="";CUR_EMAIL="";CUR_ORGS_RAW="";CUR_USER_TYPE="0";ALLOWED_ORGS=null;CAN_MANAGE_LK=false;
  updateUserTag();
  applyPerms();
  resetWorkspace();
