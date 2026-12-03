@@ -4,9 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WMS Sağlık – Quadronet Dosya Yükleme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
-body{font-family:Segoe UI,Arial,sans-serif;font-size:13px;margin:16px;background:#f5f6f8}
+body{font-family:'Inter',Segoe UI,Arial,sans-serif;font-size:13px;margin:16px;background:#f5f6f8;color:#1e293b}
+button,input,select{font-family:inherit}
 h2{margin:0 0 10px}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 button,.file{padding:6px 12px;border:1px solid #888;border-radius:4px;background:#fff;cursor:pointer}
@@ -76,6 +80,23 @@ select{max-width:210px}
 .org-list{max-height:240px;overflow:auto;border:1px solid #ddd;border-radius:4px;padding:8px;margin:8px 0;background:#fafbfd}
 .org-item{display:flex;align-items:center;gap:8px;padding:4px 2px;font-size:12px;cursor:pointer}
 .org-item input{width:auto;margin:0}
+.proj-bar{background:#fff;border:1px solid #d5dce6;border-bottom:3px solid #1f5fa8;border-radius:6px;padding:8px 12px;margin-bottom:10px;transition:border-color .25s ease}
+.proj-pill{display:inline-block;width:10px;height:10px;border-radius:50%;background:#1f5fa8;vertical-align:middle;margin-right:4px;transition:background-color .25s ease}
+.help-btn{width:26px;height:26px;padding:0;border-radius:50%;font-weight:700;font-size:13px;color:#1f5fa8;border-color:#b8cde6;background:#eef3fa;display:inline-flex;align-items:center;justify-content:center}
+.help-btn:hover{background:#dce8f7}
+#helpModal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10000}
+.kbd{display:inline-block;padding:2px 6px;font-size:11px;font-weight:600;color:#334155;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:4px;box-shadow:0 1px 0 #cbd5e1}
+.shortcut-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f1f5f9;font-size:12px}
+.shortcut-row:last-child{border-bottom:none}
+#draftBanner{display:none;background:#fffbeb;border:1px solid #f59e0b;border-left:4px solid #d97706;border-radius:6px;padding:8px 12px;margin-bottom:10px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;color:#78350f}
+#draftBanner .db-acts{display:flex;gap:6px}
+.err-box{background:#fff5f5;border:1px solid #fecaca;border-left:4px solid #dc2626;border-radius:5px;padding:8px 10px;margin-top:8px}
+.err-hdr{font-weight:700;color:#b91c1c;margin-bottom:5px;font-size:12px;display:flex;align-items:center;gap:6px}
+.err-cnt-badge{background:#dc2626;color:#fff;border-radius:10px;padding:1px 7px;font-size:11px}
+.err-item{padding:3px 6px;border-radius:4px;cursor:pointer;color:#991b1b;font-size:12px;transition:background .15s}
+.err-item:hover{background:#fee2e2;text-decoration:underline}
+@keyframes cellFlash{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}35%{box-shadow:0 0 0 4px rgba(220,38,38,.55)}}
+.err-flash{animation:cellFlash .9s ease 2}
 </style>
 </head>
 <body>
@@ -161,7 +182,19 @@ select{max-width:210px}
  </div>
 </div>
 
-<h2>WMS Sağlık – Quadronet Dosya Yükleme<span class="hdr-right"><span class="user-tag" id="userTag" style="display:none"></span><button class="logout" onclick="openProfModal()">Profilim</button><button class="rm logout" onclick="doLogout()">Çıkış Yap</button></span></h2>
+<div id="helpModal" onclick="if(event.target===this)closeHelpModal()">
+ <div class="lbox" style="width:360px">
+  <h3>⌨️ Klavye Kısayolları</h3>
+  <p class="lsub">Aktif sekmede hızlı işlem yapmak için aşağıdaki kısayolları kullanabilirsiniz:</p>
+  <div class="shortcut-row"><span>Yeni satır ekle</span><span><span class="kbd">Ctrl</span> + <span class="kbd">Enter</span></span></div>
+  <div class="shortcut-row"><span>Aktif sekmeyi .txt olarak indir</span><span><span class="kbd">Ctrl</span> + <span class="kbd">S</span></span></div>
+  <div class="shortcut-row"><span>Son satırı kopyala</span><span><span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">D</span></span></div>
+  <div class="shortcut-row"><span>Açık pencereyi kapat</span><span><span class="kbd">Esc</span></span></div>
+  <button type="button" class="p" onclick="closeHelpModal()">Anladım</button>
+ </div>
+</div>
+
+<h2>WMS Sağlık – Quadronet Dosya Yükleme<span class="hdr-right"><span class="user-tag" id="userTag" style="display:none"></span><button type="button" class="help-btn" title="Klavye Kısayolları" onclick="openHelpModal()">?</button><button class="logout" onclick="openProfModal()">Profilim</button><button class="rm logout" onclick="doLogout()">Çıkış Yap</button></span></h2>
 
 <div class="lk" style="display:none">
  <span id="info"></span><span id="info2"></span><span id="info3"></span>
@@ -169,18 +202,28 @@ select{max-width:210px}
  <div id="lkActions"><input type="file" id="lf" accept=".csv,.txt" multiple></div>
 </div>
 
-<div class="bar">
- <label id="orgBox">Proje: <select id="org"></select></label>
+<div id="draftBanner">
+ <span id="draftBannerText">💾 Önceki çalışmanıza ait kaydedilmiş taslak bulundu. Devam etmek ister misiniz?</span>
+ <span class="db-acts">
+  <button type="button" class="p" style="padding:4px 10px;font-size:12px" onclick="restoreDraft()">Taslağı Yükle</button>
+  <button type="button" class="rm" style="padding:4px 10px;font-size:12px" onclick="discardDraft()">Temizle</button>
+ </span>
+</div>
+
+<div class="bar proj-bar" id="projBar">
+ <span class="proj-pill" id="projPill"></span>
+ <label id="orgBox" style="font-weight:600">Proje: <select id="org"></select></label>
  <span id="orgFix" style="font-weight:600"></span>
  <span id="projStatus" style="color:#555;font-size:12px">Yükleniyor...</span>
+ <span id="draftSavedHint" style="margin-left:auto;font-size:11px;color:#64748b"></span>
 </div>
 <div class="tabs">
- <button id="tab_p5" class="on" onclick="showTab('p5')">Ürün Kartı</button>
- <button id="tab_p8" onclick="showTab('p8')">Ürün Ölçü Kartı</button>
- <button id="tab_p7" onclick="showTab('p7')">Firma Kartı</button>
- <button id="tab_p9" onclick="showTab('p9')">Giriş Siparişi</button>
- <button id="tab_p6" onclick="showTab('p6')">Çıkış Emri</button>
- <button id="tab_adm" class="adm" style="display:none" onclick="showTab('adm')">Kullanıcı Yönetimi</button>
+ <button id="tab_p5" class="on" onclick="showTab('p5')">📦 Ürün Kartı</button>
+ <button id="tab_p8" onclick="showTab('p8')">📏 Ürün Ölçü Kartı</button>
+ <button id="tab_p7" onclick="showTab('p7')">🏢 Firma Kartı</button>
+ <button id="tab_p9" onclick="showTab('p9')">📥 Giriş Siparişi</button>
+ <button id="tab_p6" onclick="showTab('p6')">📤 Çıkış Emri</button>
+ <button id="tab_adm" class="adm" style="display:none" onclick="showTab('adm')">👥 Kullanıcı Yönetimi</button>
 </div>
 
 <div class="pane on" id="pane_p5">
@@ -513,7 +556,9 @@ const mapToObj=A=>Object.fromEntries(Object.entries(A).map(([o,m])=>[o,[...m]]))
 const objToMap=o=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>[k,new Map(v)]));
 function setBig(id,X){const o=BIG[id].obj;Object.keys(o).forEach(k=>delete o[k]);Object.assign(o,X);}
 
+let CUR_TAB="p5";
 function showTab(t){
+ CUR_TAB=t;
  [...TABS,"adm"].forEach(x=>{
   const b=$("tab_"+x),p=$("pane_"+x);
   if(b)b.classList.toggle("on",x===t);
@@ -1112,7 +1157,23 @@ function markRow(t,tr){
  else p7Mark(tr.querySelector('[data-k="COMPANY_CODE"]'));}
 function refreshLk(){TABS.forEach(t=>[...tb(t).rows].forEach(tr=>markRow(t,tr)));}
 
-function refreshOrg(){TABS.forEach(t=>[...tb(t).rows].forEach(tr=>{const v=getVals(tr);
+const PROJ_COLORS=["#1f5fa8","#0d9488","#7c3aed","#d97706","#db2777","#2563eb","#059669","#ea580c","#4f46e5","#0891b2"];
+function getProjColor(code){
+ const s=String(code||"").trim().toUpperCase();
+ if(!s)return "#1f5fa8";
+ let h=0;
+ for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;
+ return PROJ_COLORS[h%PROJ_COLORS.length];
+}
+function updateProjColor(){
+ const c=getProjColor(curOrg());
+ const bar=$("projBar"),pill=$("projPill");
+ if(bar)bar.style.borderBottomColor=c;
+ if(pill)pill.style.backgroundColor=c;
+}
+function refreshOrg(){
+ updateProjColor();
+ TABS.forEach(t=>[...tb(t).rows].forEach(tr=>{const v=getVals(tr);
  tr.querySelectorAll("select[data-k]").forEach(s=>{
   const col=T[t].cols.find(x=>x.k===s.dataset.k);
   if(col.l==="TR_DIST")s.innerHTML=distOptsHtml(v.CITY,v.DISTRICT);
@@ -1204,7 +1265,7 @@ function validate(t){
  const emptyLists=new Set();
  [...tb(t).rows].forEach((tr,i)=>{tr.querySelectorAll(".err").forEach(e=>e.classList.remove("err"));
   if(isEmpty(tr))return;
-  const v=getVals(tr),n=i+1,bad=(k,msg)=>{errs.push(`Satır ${n}: ${msg}`);const e=tr.querySelector(`[data-k="${k}"]`);if(e)e.classList.add("err");};
+  const v=getVals(tr),n=i+1,bad=(k,msg)=>{errs.push({row:i,key:k,msg:`Satır ${n}: ${msg}`});const e=tr.querySelector(`[data-k="${k}"]`);if(e)e.classList.add("err");};
   T[t].cols.forEach(c=>{const x=String(v[c.k]??"").trim();
    if(c.t==="sel"&&c.l!=="TR_CITY"&&c.l!=="TR_DIST"&&!listOf(c).length)emptyLists.add(c.k);
    if(c.req&&!x){bad(c.k,`${c.k} zorunlu`);return;}
@@ -1268,8 +1329,8 @@ function validate(t){
   const key=T[t].uniq.map(k=>String(v[k]).trim()).join(" + ");
   if(keys.has(key))bad(T[t].uniq[T[t].uniq.length-1],`${key} tekrar ediyor (satır ${keys.get(key)})`);else keys.set(key,n);
   rows.push(v);});
- if(!rows.length)errs.push("İndirilecek dolu satır yok.");
- if(!curOrg())errs.push("Proje (ORG_CODE) seçilmedi – listeler yüklü değilse önce lookup dosyasını yükleyin.");
+ if(!rows.length)errs.push({row:-1,key:"",msg:"İndirilecek dolu satır yok."});
+ if(!curOrg())errs.push({row:-1,key:"",msg:"Proje (ORG_CODE) seçilmedi – listeler yüklü değilse önce lookup dosyasını yükleyin."});
  if(t==="p9"&&curOrg()){
   if(emptyLists.has("TOSTOCK"))warns.push(`${curOrg()} projesi için lookup dosyasında depo kodu listesi (STOCK_LOCATION) yok.`);
   if(emptyLists.has("STOCKTYPE"))warns.push(`${curOrg()} projesi için lookup dosyasında stok tipi listesi (STOCK_TYPE) yok.`);
@@ -1288,7 +1349,11 @@ function validate(t){
 function download(t,fmt){const m=$("msg_"+t),ok=$("ok_"+t),wm=$("wm_"+t);m.textContent="";ok.textContent="";wm.textContent="";
  const {errs,warns,rows}=validate(t);
  if(warns.length)wm.textContent="Uyarılar:\n"+warns.join("\n");
- if(errs.length){m.textContent="Dosya indirilmedi, düzeltilmesi gerekenler:\n"+errs.join("\n");return;}
+ if(errs.length){
+  m.innerHTML=`<div class="err-box"><div class="err-hdr"><span>Dosya indirilmedi — düzeltilmesi gereken hatalar (odaklanmak için tıklayın):</span><span class="err-cnt-badge">${errs.length} hata</span></div>`+
+   errs.map(e=>`<div class="err-item" onclick="focusErr('${t}',${e.row},'${esc(e.key)}')">• ${esc(e.msg)}</div>`).join("")+`</div>`;
+  return;
+ }
  const head=["IORG_CODE",...T[t].cols.map(c=>c.k)];
  const data=rows.map(v=>[curOrg(),...T[t].cols.map(c=>String(v[c.k]??"").trim())]);
  const dt=new Date();
@@ -1303,7 +1368,22 @@ function download(t,fmt){const m=$("msg_"+t),ok=$("ok_"+t),wm=$("wm_"+t);m.textC
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,NM[t]);
   XLSX.writeFile(wb,base+".xlsx");
  }
- ok.textContent=`${rows.length} satır indirildi (${NM[t]}, proje ${curOrg()}).`;}
+ ok.textContent=`${rows.length} satır indirildi (${NM[t]}, proje ${curOrg()}).`;
+ scheduleDraftSave();}
+function focusErr(t,rowIdx,key){
+ showTab(t);
+ if(rowIdx<0)return;
+ const tr=tb(t).rows[rowIdx];
+ if(!tr)return;
+ const el=(key&&tr.querySelector(`[data-k="${key}"]`))||tr.querySelector("input,select");
+ if(el){
+  el.scrollIntoView({behavior:"smooth",block:"center",inline:"center"});
+  el.classList.remove("err-flash");
+  void el.offsetWidth;
+  el.classList.add("err-flash");
+  setTimeout(()=>el.focus(),220);
+ }
+}
 function saveBlob(b,name){const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 
 TABS.forEach(t=>{header(t);addRow(t);});
@@ -1367,6 +1447,7 @@ function startApp(auth){
  if(!STARTED){STARTED=true;loadDefault(false);}
  else{if(Object.keys(DATA).length)applyData(DATA,"");bigInfo();updateProjStatus();}
  resetWorkspace();
+ checkSavedDraft();
 }
 async function callAuthApi(payload){
  const api=(AUTH_API_URL||"").trim();
@@ -1679,9 +1760,124 @@ function doLogout(){
  resetWorkspace();
  orgSel.innerHTML="";refreshOrg();bigInfo();updateProjStatus();
  $("lu").value="";$("lp").value="";$("lerr").textContent="";
+ $("draftBanner").style.display="none";
+ $("draftSavedHint").textContent="";
  $("loginGate").style.display="flex";
  $("lu").focus();
 }
+
+/* ---------- Kısayollar ve Yardım Penceresi ---------- */
+function openHelpModal(){$("helpModal").style.display="flex";}
+function closeHelpModal(){$("helpModal").style.display="none";}
+
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"){
+  closeHelpModal();closeProfModal();closeOrgPicker();
+  return;
+ }
+ if($("loginGate").style.display!=="none")return;
+ if(!TABS.includes(CUR_TAB))return;
+ if(e.ctrlKey&&!e.shiftKey&&e.key==="Enter"){
+  e.preventDefault();
+  const tr=addRow(CUR_TAB);
+  const inp=tr.querySelector("input,select");
+  if(inp)inp.focus();
+ }else if(e.ctrlKey&&!e.shiftKey&&(e.key==="s"||e.key==="S")){
+  e.preventDefault();
+  download(CUR_TAB,"txt");
+ }else if(e.ctrlKey&&e.shiftKey&&(e.key==="d"||e.key==="D")){
+  e.preventDefault();
+  copyLast(CUR_TAB);
+ }
+});
+
+/* ---------- Otomatik Taslak Kurtarma (Auto-Save) ---------- */
+let DRAFT_TIMER=null, DRAFT_RESTORING=false;
+const draftKey=()=>"ys19_draft_"+(CUR_USER||"anon");
+
+function collectDraftData(){
+ const tabsData={};
+ let totalRows=0;
+ TABS.forEach(t=>{
+  const list=[...tb(t).rows].filter(tr=>!isEmpty(tr)).map(tr=>getVals(tr));
+  if(list.length){tabsData[t]=list;totalRows+=list.length;}
+ });
+ return {org:curOrg(),tab:CUR_TAB,savedAt:now(),totalRows,tabs:tabsData};
+}
+
+function scheduleDraftSave(){
+ if(DRAFT_RESTORING||!CUR_USER)return;
+ clearTimeout(DRAFT_TIMER);
+ DRAFT_TIMER=setTimeout(()=>{
+  try{
+   const d=collectDraftData();
+   if(d.totalRows>0){
+    localStorage.setItem(draftKey(),JSON.stringify(d));
+    const h=$("draftSavedHint");
+    if(h)h.textContent="💾 Taslak kaydedildi ("+d.totalRows+" satır • "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})+")";
+   }else{
+    localStorage.removeItem(draftKey());
+    const h=$("draftSavedHint");
+    if(h)h.textContent="";
+   }
+  }catch(e){}
+ },900);
+}
+
+function checkSavedDraft(){
+ const banner=$("draftBanner");
+ if(!banner||!CUR_USER)return;
+ try{
+  const raw=localStorage.getItem(draftKey());
+  if(!raw){banner.style.display="none";return;}
+  const d=JSON.parse(raw);
+  if(!d||!d.totalRows){banner.style.display="none";return;}
+  $("draftBannerText").textContent=`💾 Önceki çalışmanıza ait kaydedilmiş taslak bulundu (${d.totalRows} satır • ${d.savedAt||""}). Devam etmek ister misiniz?`;
+  banner.style.display="flex";
+ }catch(e){banner.style.display="none";}
+}
+
+function restoreDraft(){
+ try{
+  const raw=localStorage.getItem(draftKey());
+  if(!raw){$("draftBanner").style.display="none";return;}
+  const d=JSON.parse(raw);
+  DRAFT_RESTORING=true;
+  if(d.org&&!IS_C&&[...orgSel.options].some(o=>o.value===d.org)){
+   orgSel.value=d.org;
+   refreshOrg();
+  }
+  TABS.forEach(t=>{
+   const list=(d.tabs&&d.tabs[t])||[];
+   if(list.length){
+    tb(t).innerHTML="";
+    list.forEach(v=>addRow(t,v));
+   }
+  });
+  if(d.tab&&TABS.includes(d.tab))showTab(d.tab);
+  DRAFT_RESTORING=false;
+  $("draftBanner").style.display="none";
+  $("draftSavedHint").textContent="💾 Taslak geri yüklendi ("+d.totalRows+" satır)";
+ }catch(e){
+  DRAFT_RESTORING=false;
+  $("draftBanner").style.display="none";
+ }
+}
+
+function discardDraft(){
+ try{localStorage.removeItem(draftKey());}catch(e){}
+ $("draftBanner").style.display="none";
+ $("draftSavedHint").textContent="";
+}
+
+TABS.forEach(t=>{
+ const pane=$("pane_"+t);
+ if(pane){
+  pane.addEventListener("input",scheduleDraftSave);
+  pane.addEventListener("change",scheduleDraftSave);
+ }
+});
+
 applyPerms();
 try{const saved=JSON.parse(sessionStorage.getItem(AUTH_KEY)||"null");if(saved&&saved.u)startApp(saved);}catch(e){}
 </script>
