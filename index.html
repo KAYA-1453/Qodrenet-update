@@ -117,15 +117,15 @@ select{max-width:210px}
 
  <form class="lbox" id="regForm" style="display:none;width:340px" onsubmit="doRegister(event)">
   <h3>Yeni Kullanıcı Kaydı</h3>
-  <p class="lsub">Bilgilerinizi girin. Geçici şifreniz <b>e-posta adresinize</b> gönderilir; yönetici proje yetkinizi tanımladıktan sonra işlem yapabilirsiniz.</p>
+  <p class="lsub">Bilgilerinizi girin. Sistem otomatik şifre oluşturup <b>e-posta adresinize</b> gönderecektir.</p>
   <label for="gn">Ad Soyad *</label>
   <input id="gn" type="text" placeholder="Örn. Ahmet Yılmaz" required>
   <label for="ge">E-Posta Adresi *</label>
   <input id="ge" type="email" placeholder="ad.soyad@sirket.com" required>
   <label for="gu">Kullanıcı Adı *</label>
   <input id="gu" type="text" placeholder="Örn. ahmet.yilmaz" autocomplete="username" required>
-  <label for="go">Firma / Proje Notu (İsteğe Bağlı)</label>
-  <input id="go" type="text" placeholder="Örn. ALCO / Firma Adı">
+  <label for="go">Proje Kodu (ORG_CODES)</label>
+  <input id="go" type="text" placeholder="Boş bırakılırsa tüm projeler (*)">
   <button type="submit" class="p">Kaydol ve Şifre Gönder</button>
   <button type="button" class="llink" style="width:100%" onclick="switchAuthView('login')">← Giriş Ekranına Dön</button>
   <div class="lok" id="gok"></div>
@@ -214,13 +214,8 @@ select{max-width:210px}
  <span class="proj-pill" id="projPill"></span>
  <label id="orgBox" style="font-weight:600">Proje: <select id="org"></select></label>
  <span id="orgFix" style="font-weight:600"></span>
- <span id="roleBadge" style="display:none;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:#eef3fa;color:#1f5fa8;border:1px solid #c5d6ec"></span>
  <span id="projStatus" style="color:#555;font-size:12px">Yükleniyor...</span>
  <span id="draftSavedHint" style="margin-left:auto;font-size:11px;color:#64748b"></span>
-</div>
-<div id="pendingBox" style="display:none;background:#fff8eb;border:1px solid #f59e0b;border-left:4px solid #d97706;border-radius:6px;padding:12px 14px;margin-bottom:10px;color:#78350f;font-size:13px;line-height:1.5">
- <b>⏳ Hesabınız Yönetici Onayı Bekliyor</b><br>
- Kaydınız oluşturuldu ancak henüz tarafınıza bir proje yetkisi tanımlanmadı. Operasyon yöneticisi proje yetkinizi tanımladıktan sonra sayfayı yenileyerek işlemlerinize başlayabilirsiniz.
 </div>
 <div class="tabs">
  <button id="tab_p5" class="on" onclick="showTab('p5')">📦 Ürün Kartı</button>
@@ -325,8 +320,7 @@ select{max-width:210px}
    <label>Ad Soyad *<input id="au_n" type="text" style="width:160px" placeholder="Ahmet Yılmaz" required></label>
    <label>E-Posta *<input id="au_e" type="email" style="width:190px" placeholder="ahmet@sirket.com" required></label>
    <label>Yetkili Projeler<span style="display:flex;gap:4px"><input id="au_o" type="text" style="width:120px" value="*" placeholder="* veya ALCO,ALEX"><button type="button" onclick="openOrgPicker('au_o','Yeni Kullanıcı')">Seç</button></span></label>
-   <label>Kullanıcı Tipi<select id="au_t"><option value="0">Operasyon (0)</option><option value="1">Müşteri (1)</option></select></label>
-   <label>Yetki Seviyesi<select id="au_a"><option value="0">Standart (0)</option><option value="1">Yönetici (1)</option></select></label>
+   <label>Yetki Seviyesi<select id="au_a"><option value="0">Standart Kullanıcı (0)</option><option value="1">Yönetici (1)</option></select></label>
    <label>Şifre (boşsa otomatik)<input id="au_p" type="text" style="width:110px" placeholder="Otomatik"></label>
    <label style="flex-direction:row;align-items:center;gap:5px;padding-bottom:5px"><input id="au_m" type="checkbox" checked> Giriş maili gönder</label>
    <button type="submit" class="p">Kullanıcı Ekle</button>
@@ -346,7 +340,6 @@ select{max-width:210px}
      <th>Ad Soyad</th>
      <th>E-Posta</th>
      <th>Yetkili Projeler (ORG_CODES)</th>
-     <th>Kullanıcı Tipi</th>
      <th>Yetki Seviyesi</th>
      <th>Yeni Şifre (isteğe bağlı)</th>
      <th>İşlemler</th>
@@ -363,28 +356,17 @@ select{max-width:210px}
 <datalist id="dl_COMPANY"></datalist>
 
 <script>
-/* =====================================================================
-   AYAR BLOĞU – yalnız bu satırlar değişir
-   Operasyon sürümü : MOD="ALLP", ORG=""
-   Müşteri sürümü   : MOD="ALLC", ORG="<proje kodu>" (ör. "NOVA")
-   ===================================================================== */
 const MOD="ALLP";
 const ORG="";
-const HEADER_ROW=true;   // indirilen .txt dosyasının ilk satırına kolon başlıkları yazılsın mı
-/* Google Apps Script Web Uygulaması URL'si (boş bırakılırsa yerel users.csv kullanılır) */
+const HEADER_ROW=true;
 const AUTH_API_URL="https://script.google.com/macros/s/AKfycbzMSdOVD1si_7sRmkZbkC-3zxF-2hK6Gv6v7Zqs-5CejrqWTomEcNgPJg6NKXMeQgggcQ/exec";
-/* Kullanıcı listesi dosyası (Yedek / yerel kullanım için) */
 const USER_FILE="users.csv";
-/* Türkiye İl-İlçe listesi dosyası (HTML ile aynı klasörde olmalı) */
 const TR_FILE="tr_il_ilce.csv";
-/* Firma tipi (VC_FLAG) seçenekleri – açıklamalar operasyondan teyit edilince doldurulacak */
 const VCF=[["1",""],["4",""],["5",""],["6",""],["9",""]];
-/* ===================================================================== */
 
 const IS_C=MOD==="ALLC";
-const DTR={p5:"URUNKARTI",p8:"URUNOLCUKARTI",p7:"FIRMAKARTI",p9:"GIRISSIPARISI",p6:"CIKISEMRI"};   // dosya adında kullanılır
+const DTR={p5:"URUNKARTI",p8:"URUNOLCUKARTI",p7:"FIRMAKARTI",p9:"GIRISSIPARISI",p6:"CIKISEMRI"};
 const NM={p5:"Ürün Kartı",p8:"Ürün Ölçü Kartı",p7:"Firma Kartı",p9:"Giriş Siparişi",p6:"Çıkış Emri"};
-/* Otomatik okunacak lookup dosyaları (HTML ile aynı klasörde). Her grupta ilk bulunan okunur. */
 const SRC=IS_C
  ?{L:["YS19_Lookup_"+ORG+".csv","Lookup_"+ORG+".csv"],A:[],C:[]}
  :{L:["Lookup_Listeleri.csv","YS19_Lookup_Listeleri.csv"],A:["AMI_lookup.csv","YS19_Lookup_AMI.csv"],C:["VCMI_lookup.csv","YS19_Lookup_VCMI.csv","VCMI_lookup_1.csv","VCMI_lookup_2.csv","VCMI_lookup_3.csv","VCMI_lookup_4.csv","VCMI_lookup_5.csv"]};
@@ -395,7 +377,6 @@ const PTS=[["0","ÜTS Dışı"],["1","Lotlu Ürün"],["2","Serili Ürün"]];
 const DDO=[["0","Karekodsuz"],["1","Karekodlu"]];
 const EFT=[["0","Hayır"],["1","Evet"]];
 let DATA={};
-/* Büyük listeler: A = ürün (AMI), C = firma (VCMI); proje -> Map(kod -> açıklama) */
 const BIG={
  A:{obj:{},key:KEY+"_ami",no:KEY+"_kaldirildi_urun",stamp:"",ok:false,el:"info2",btn:"xA",unit:"ürün",name:"Ürün listesi",use:"ürün kontrolü ve ürün önerisi"},
  C:{obj:{},key:KEY+"_vcmi",no:KEY+"_kaldirildi_firma",stamp:"",ok:false,el:"info3",btn:"xC",unit:"firma",name:"Firma listesi",use:"mevcut firma kontrolü"}};
@@ -438,7 +419,6 @@ const T={
   {k:"WIDTH",tr:"Genişlik (En)",t:"dec",c:"n",max:13},
   {k:"HEIGHT",tr:"Yükseklik",t:"dec",c:"n",max:13},
   {k:"WEIGHT",tr:"Brüt Ağırlık",t:"dec",c:"n",max:13}]},
- /* Firma Kartı – sıra WMS_INT.VDTR020_ALLP007 ile aynı (1. alan IORG_CODE indirirken eklenir) */
  p7:{uniq:["COMPANY_CODE"],
   clear:["COMPANY_CODE","COMPANY_NAME_1","BRANCH_DEFINITION","DISPLAY_NAME","POSTAL_CODE","COMPANY_ADDRESS_1","COMPANY_GLN","SHIP_TO_GLN","TAX_NUMBER","TELEPHONE_1"],
   apply:["INVOICE_COMPANY_CODE","VC_FLAG","CITY_CODE","CITY","TAX_ADDRESS","E_INVOICE","COMPANY_TYPE","COUNTRY_CODE","DISTRICT"],
@@ -462,10 +442,6 @@ const T={
   {k:"COMPANY_TYPE",tr:"Şirket Tipi",t:"sel",max:20},
   {k:"COUNTRY_CODE",tr:"Ülke",t:"sel",l:"COUNTRY",max:3,df:"TR"},
   {k:"DISTRICT",tr:"İlçe",t:"sel",l:"TR_DIST",max:40}]},
- /* Giriş Siparişi – sıra WMS_INT.VDTR020_ALLP009 ile aynı (1. alan IORG_CODE indirirken eklenir).
-    multi: aynı sipariş no altında birden çok kalem; hdr: sipariş başlığına yazılan alan
-    TOSTOCK  -> lookup listesi STOCK_LOCATION (RAINBOW.LOOKUP_STOCK_LOCATION)
-    STOCKTYPE-> lookup listesi STOCK_TYPE     (RAINBOW.LOOKUP_STOCK_TYPES) */
  p9:{uniq:["ASN_NO","POS_NO"],key:"ARTICLE_CODE",multi:1,
   clear:["ARTICLE_CODE","POS_NO","LOT1","LOT2","LOT3","SKT","QTY","LOT5"],
   apply:["ASN_NO","COMPANY_CODE","TOSTOCK","STOCKTYPE"],
@@ -482,10 +458,6 @@ const T={
   {k:"QTY",tr:"Miktar",t:"dec",c:"n",req:1,max:13},
   {k:"STOCKTYPE",tr:"Stok Tipi",t:"sel",l:"STOCK_TYPE",max:10,note:"Seçili projenin stok tipi listesinden (STOCK_TYPE) seçilir"},
   {k:"LOT5",tr:"Üretim Tarihi",t:"date",c:"dt",note:"Üretim tarihine tekabül eder (GG.AA.YYYY)"}]},
- /* Çıkış Emri – sıra WMS_INT.VDTR020_ALLP006 ile aynı (1. alan IORG_CODE indirirken eklenir).
-    Başlık (GOWIH) WORK_ORDER_NO, COMPANY_CODE, FROM_ACCOUNT_NO, EXPECTEDDATE, PONR ile gruplanır:
-    bu alanlar aynı sipariş noda farklıysa ayrı başlık oluşur (hdrSame ile engellenir).
-    FROM_ACCOUNT_NO -> lookup listesi STOCK_LOCATION */
  p6:{uniq:["WORK_ORDER_NO","POS_NO"],key:"ARTICLE_CODE",multi:1,
   clear:["ARTICLE_CODE","POS_NO","LOT1","LOT2","QUANTITY"],
   apply:["WORK_ORDER_NO","COMPANY_CODE","FROM_ACCOUNT_NO","EXPECTEDDATE","PONR"],
@@ -506,29 +478,20 @@ T.p7.xl=Object.fromEntries(T.p7.cols.map(c=>[c.k,c.k]));
 T.p9.xl=Object.fromEntries(T.p9.cols.map(c=>[c.k,c.k]));
 T.p6.xl=Object.fromEntries(T.p6.cols.map(c=>[c.k,c.k]));
 const TABS=["p5","p8","p7","p9","p6"];
-/* Kalem no gruplama alanları: aynı gruptaki satırlar 000001'den numaralanır */
 const POSGRP={p9:["ASN_NO","COMPANY_CODE"],p6:["WORK_ORDER_NO"]};
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const $=id=>document.getElementById(id);
 const orgSel=$("org"),info=$("info");
 const isXL=(t,k)=>Object.values(T[t].xl).includes(k);
-const curOrg=()=>{
- if(IS_C)return ORG;
- if(Array.isArray(ALLOWED_ORGS)){
-  if(ALLOWED_ORGS.length===0)return "";
-  if(ALLOWED_ORGS.length===1)return ALLOWED_ORGS[0];
- }
- return orgSel.value;
-};
+const curOrg=()=>IS_C?ORG:orgSel.value;
 const isOrgAllowed=o=>!ALLOWED_ORGS||ALLOWED_ORGS.includes(o);
 const artMap=()=>{const o=curOrg();return (o&&isOrgAllowed(o)&&ART[o])||new Map();};
 const cmpMap=()=>{const o=curOrg();return (o&&isOrgAllowed(o)&&CMP[o])||new Map();};
 const normArt=s=>String(s||"").trim().replace(/^0+/,"");
 const now=()=>new Date().toLocaleString("tr-TR");
 const pad=(n,l)=>String(n).padStart(l||2,"0");
-/* Seçim kolonunun seçili projedeki liste değerleri (sabit liste ya da lookup) */
 const listOf=c=>c.fix||((DATA[curOrg()]||{})[c.l||c.k])||[];
-/* Tarihi GG.AA.YYYY biçimine çevirir: Excel seri no, YYYY-AA-GG, GG/AA/YYYY, GG-AA-YYYY, G.A.YYYY */
+
 function maskDate(el){
  let d=el.value.replace(/\D/g,"").slice(0,8);
  if(d.length>4)el.value=d.slice(0,2)+"."+d.slice(2,4)+"."+d.slice(4);
@@ -553,7 +516,6 @@ const todayStart=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMo
 document.title="WMS Sağlık – Quadronet Dosya Yükleme"+(IS_C?" – "+ORG:"");
 if(IS_C){$("orgBox").style.display="none";}
 
-/* ---------- Tarayıcı saklama (büyük listeler için IndexedDB) ---------- */
 const IDB={db:null,
  open(){if(this.db)return Promise.resolve(this.db);
   return new Promise((res,rej)=>{if(!window.indexedDB){rej("IndexedDB yok");return;}
@@ -612,11 +574,6 @@ function parseCSV(t){
  if(f!==""||row.length){row.push(f);rows.push(row);}
  return rows;}
 
-/* D: küçük listeler, A: ürün listesi, C: firma listesi (proje -> Map)
-   Kabul edilen biçimler:
-   1) ORG_CODE;LISTE;KOD;ACIKLAMA  (LISTE=ARTICLE -> ürün, LISTE=VCMI/COMPANY -> firma, diğerleri liste)
-   2) ORG_CODE;ARTICLE_CODE;ARTICLE_DESCRIPTION  (ürün)
-   3) ORG_CODE;COMPANY_CODE;DISPLAY_NAME  (firma) */
 function ingest(rows,D,A,C){
  const h=rows[0].map(x=>x.trim().toUpperCase());
  const iO=h.indexOf("ORG_CODE"),iL=h.indexOf("LISTE"),iK=h.indexOf("KOD"),iA=h.indexOf("ACIKLAMA");
@@ -666,11 +623,7 @@ let LK_BUSY=false;
 function updateProjStatus(){
  const el=$("projStatus");if(!el)return;
  if(LK_BUSY){el.innerHTML="Yükleniyor...";return;}
- const co=curOrg();
- const hasOrg=co?!!DATA[co]:orgSel.options.length>0;
- if(Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length===0&&!CAN_MANAGE_LK){
-  el.textContent="";return;
- }
+ const hasOrg=IS_C?!!DATA[ORG]:orgSel.options.length>0;
  if(hasOrg&&ARTOK&&CMPOK){
   el.innerHTML='<span class="chk" title="Tüm listeler yüklendi">✓</span>';
  }else if(hasOrg){
@@ -681,29 +634,10 @@ function updateProjStatus(){
 }
 function applyData(D,stamp,state){
  DATA=D;const n=Object.keys(D).length;
- const pendingEl=$("pendingBox"),roleEl=$("roleBadge");
- const isPending=Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length===0&&!CAN_MANAGE_LK;
- if(pendingEl)pendingEl.style.display=isPending?"block":"none";
- if(roleEl){
-  if(isPending){roleEl.textContent="Onay Bekliyor";roleEl.style.display="inline-block";}
-  else if(isCustomerMode()){roleEl.textContent="Müşteri Portalı";roleEl.style.display="inline-block";}
-  else if(CAN_MANAGE_LK){roleEl.textContent="Operasyon Yöneticisi";roleEl.style.display="inline-block";}
-  else{roleEl.textContent="Operasyon";roleEl.style.display="inline-block";}
- }
  if(IS_C){
-  $("orgBox").style.display="none";
   $("orgFix").textContent="Proje: "+ORG+(D[ORG]&&D[ORG].name?" – "+D[ORG].name:"");
   info.innerHTML=!n?esc(emptyMsg(state)):(D[ORG]?`<span class="chk" title="Yüklü">✓</span>Yüklü`:esc(`${ORG} projesinin listeleri dosyada yok.`));
- }else if(isCustomerMode()&&Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length===1){
-  const single=ALLOWED_ORGS[0];
-  $("orgBox").style.display="none";
-  orgSel.innerHTML="";
-  if(D[single])orgSel.add(new Option(single+" - "+D[single].name,single));
-  $("orgFix").textContent="Proje: "+single+(D[single]&&D[single].name?" – "+D[single].name:"");
-  info.innerHTML=D[single]?`<span class="chk" title="Yüklü">✓</span>Yüklü`:esc(`${single} projesinin listeleri yüklü değil.`);
  }else{
-  $("orgBox").style.display=isPending?"none":"";
-  $("orgFix").textContent="";
   const list=allowedOrgs(D);
   const cur=orgSel.value;orgSel.innerHTML="";
   list.forEach(o=>orgSel.add(new Option(o+" - "+D[o].name,o)));
@@ -736,8 +670,6 @@ async function fetchFirst(names){
  }
  return null;}
 
-/* Sayfa açılınca: HTML ile aynı yerdeki dosyaları okur; okuyamazsa tarayıcıdaki son kopyayı kullanır.
-   force=true: 'Otomatik yükle' butonu – kaldırılmış listeleri de yeniden yükler. */
 async function loadDefault(force){
  LK_BUSY=true;updateProjStatus();
  if(force){localStorage.removeItem(NOL);localStorage.removeItem(BIG.A.no);localStorage.removeItem(BIG.C.no);}
@@ -745,12 +677,6 @@ async function loadDefault(force){
  info.textContent="Yükleniyor...";$("info2").textContent="Yükleniyor...";$("info3").textContent="Yükleniyor...";
  const D={},X={A:{},C:{}},cnt={small:0,A:0,C:0},nm={L:"",A:"",C:""};
  const ing=(f,DD)=>{const r=ingest(parseCSV(f.text),DD,X.A,X.C);
-  if(Array.isArray(ALLOWED_ORGS)&&!CAN_MANAGE_LK){
-   const allowSet=new Set(ALLOWED_ORGS);
-   Object.keys(DD).forEach(k=>{if(k!=="__gen"&&!allowSet.has(k))delete DD[k];});
-   Object.keys(X.A).forEach(k=>{if(!allowSet.has(k))delete X.A[k];});
-   Object.keys(X.C).forEach(k=>{if(!allowSet.has(k))delete X.C[k];});
-  }
   cnt.small+=r.small;cnt.A+=r.art;cnt.C+=r.cmp;
   if(r.small)nm.L=f.name;if(r.art)nm.A=(nm.A?nm.A+", ":"")+f.name;if(r.cmp)nm.C=(nm.C?nm.C+", ":"")+f.name;};
  if(!(noL&&noB.A&&noB.C)){
@@ -764,14 +690,12 @@ async function loadDefault(force){
    }
   }
  }
- /* listeler */
  if(noL){applyData({},"","kaldirildi");}
  else if(cnt.small){finish(D);const stamp=nm.L+" – otomatik, "+now();
   try{localStorage.setItem(KEY,JSON.stringify({D,stamp}));}catch(e){}
   applyData(D,stamp);}
  else{let s=null;try{s=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){}
   if(s)applyData(s.D,s.stamp+" – tarayıcıda saklı");else applyData({},"","yok");}
- /* ürün ve firma listeleri */
  for(const id of ["A","C"]){const b=BIG[id];
   if(noB[id]){setBig(id,{});b.stamp="kaldirildi";}
   else if(cnt[id]){setBig(id,X[id]);b.stamp=nm[id]+" – otomatik, "+now();
@@ -786,7 +710,6 @@ async function loadDefault(force){
   +"HTML bilgisayardan çift tıklanarak açıldıysa tarayıcı otomatik okumaya izin vermez; 'Lookup dosyasını yükle' ile seçin (bir kez seçmek yeter, tarayıcı saklar).");
 }
 
-/* Elle yükleme: liste satırları listeleri, ürün satırları ürün listesini, firma satırları firma listesini değiştirir */
 $("lf").onchange=async e=>{
  if(!CAN_MANAGE_LK){e.target.value="";return;}
  const files=[...e.target.files];if(!files.length)return;
@@ -803,11 +726,10 @@ $("lf").onchange=async e=>{
   applyData(D,st);}
  for(const id of ["A","C"]){if(!cnt[id])continue;const b=BIG[id];
   localStorage.removeItem(b.no);setBig(id,X[id]);b.stamp=st;
-  try{await IDB.set(b.key,{a:mapToObj(X[id]),stamp:st});}catch(err){msgs.push(b.name+" tarayıcıya kaydedilemedi; sayfa yenilenince yeniden yüklenmeli.");}}
+  try{await IDB.set(b.key,{a:mapToObj(X[id]),stamp:b.stamp});}catch(err){msgs.push(b.name+" tarayıcıya kaydedilemedi; sayfa yenilenince yeniden yüklenmeli.");}}
  bigInfo();alert(msgs.join("\n"));
  e.target.value="";};
 
-/* Kaldırma */
 function clearLists(){
  if(!CAN_MANAGE_LK)return;
  if(!confirm("Yüklenen projeler (proje, ürün grubu, ülke vb.) kaldırılsın mı?\n\nTablolardaki liste seçimleri boşalır, tarayıcıdaki kopya da silinir.\n'Otomatik yükle'ye basılana ya da dosya seçilene kadar listeler yeniden yüklenmez."))return;
@@ -821,15 +743,13 @@ async function clearBig(id){
  localStorage.setItem(b.no,"1");setBig(id,{});b.stamp="kaldirildi";
  bigInfo();}
 
-
-/* ---------- Türkiye İl / İlçe / Posta Kodu Yönetimi ---------- */
-let TR_CITIES=[]; // [[CITY, CITY_CODE], ...]
-const TR_DIST_BY_CITY=new Map(); // CITY -> [DISTRICT, ...]
-const TR_CODE_BY_CITY=new Map(); // CITY -> CITY_CODE
-const TR_CITY_BY_CODE=new Map(); // CITY_CODE -> CITY
-const TR_NORM_CITY=new Map(); // normalized -> canonical CITY
-const TR_NORM_DIST=new Map(); // CITY -> Map(normalized -> canonical DISTRICT)
-const ZIP_CACHE=new Map(); // 5-digit zip -> {city, code, dist}
+let TR_CITIES=[];
+const TR_DIST_BY_CITY=new Map();
+const TR_CODE_BY_CITY=new Map();
+const TR_CITY_BY_CODE=new Map();
+const TR_NORM_CITY=new Map();
+const TR_NORM_DIST=new Map();
+const ZIP_CACHE=new Map();
 
 function trNorm(s){
  return String(s||"").trim()
@@ -865,7 +785,6 @@ function buildTrGeo(rows){
    TR_NORM_DIST.get(city).set(trNorm(dist),dist);
   }
  });
- /* Yaygın kısa ad eşleştirmeleri */
  [["AFYON","AFYONKARAHISAR"],["MARAS","KAHRAMANMARAS"],["ANTEP","GAZIANTEP"],["URFA","SANLIURFA"],["ICEL","MERSIN"]].forEach(([alias,target])=>{
   const canon=TR_NORM_CITY.get(target);
   if(canon)TR_NORM_CITY.set(alias,canon);
@@ -887,7 +806,6 @@ function resolveCity(raw){
  if(TR_CODE_BY_CITY.has(s))return s;
  const n=trNorm(s);
  if(TR_NORM_CITY.has(n))return TR_NORM_CITY.get(n);
- /* "ISTANBUL - TUZLA" veya "MENTEŞE/MUĞLA" gibi birleşik ifadelerden ili yakala */
  const parts=s.split(/[-/(),]+/).map(x=>trNorm(x)).filter(Boolean);
  for(const p of parts){if(TR_NORM_CITY.has(p))return TR_NORM_CITY.get(p);}
  return s;
@@ -949,7 +867,6 @@ async function lookupZip(zip){
   const rawPlace=place["place name"]||"";
   const city=resolveCity(rawState)||resolveCity(rawPlace);
   const code=TR_CODE_BY_CITY.get(city)||"";
-  /* place name genelde "Tuzla / İstanbul" veya "Merkez" biçimindedir */
   const distCandidate=rawPlace.split("/")[0].trim();
   const dist=resolveDist(city,distCandidate);
   const out={city,code,dist};
@@ -1044,7 +961,6 @@ function setVals(tr,o){
   if(["CITY","CITY_CODE","DISTRICT"].includes(k))return;
   if(o[k]===undefined)return;
   const val=String(o[k]);
-  /* Listede olmayan değer (ör. Excel'den gelen ya da proje değişince listeden düşen) boşalmasın: "(listede yok)" diye eklenir, indirmede hata verir */
   if(e.tagName==="SELECT"&&val.trim()!==""&&![...e.options].some(x=>x.value===val)){
    const op=new Option(val+" (listede yok)",val);op.dataset.x="1";e.add(op);}
   e.value=val;
@@ -1099,7 +1015,7 @@ function p5Mark(inp){if(!inp)return;const v=inp.value.trim();inp.classList.remov
 function p7Mark(inp){if(!inp)return;const v=inp.value.trim();inp.classList.remove("wrn");inp.title=tip(T.p7.cols[0],"p7");
  if(!v||!CMPOK)return;
  const m=cmpMap();
- if(m.has(v)){inp.classList.add("wrn");inp.title="Bu firma kodu sistemde zaten var: "+(m.get(v)||"")+" – sistemin bu satırla ne yapacağı (güncelleme / hata) entegrasyondan teyit edilecek";}}
+ if(m.has(v)){inp.classList.add("wrn");inp.title="Bu firma kodu sistemde zaten var: "+(m.get(v)||"")+" – sistemin bu satırla ne yapacağı entegrasyondan teyit edilecek";}}
 function lkInput(inp){const isCmp=inp.dataset.k==="COMPANY_CODE";
  const q=inp.value.trim().toUpperCase(),dl=$(isCmp?"dl_COMPANY":"dl_ARTICLE");
  if(q.length<2){dl.innerHTML="";lkShow(inp);return;}
@@ -1177,7 +1093,6 @@ function checkP9Dates(el,notify){
   setTimeout(()=>el.focus(),0);
  }
 }
-/* Çıkış Emri teslim tarihi: yalnız biçim ve geçerlilik (geçmiş tarih indirmede uyarı olarak bildirilir) */
 function checkP6Date(el,notify){
  const tr=el&&el.closest?el.closest("tr"):el;
  if(!tr)return;
@@ -1235,8 +1150,6 @@ function importFrom5(){
  renum("p8");$("msg_p8").textContent=n?"":"Ürün Kartı sekmesinde aktarılacak yeni ürün yok.";
  $("ok_p8").textContent=n?n+" ürün aktarıldı (baştaki sıfırlar ürün kartındaki gibi silindi).":"";}
 
-
-
 function cellStr(v){if(v===null||v===undefined)return "";
  if(typeof v==="number")return Number.isInteger(v)?BigInt(Math.round(v)).toString():String(v);
  return String(v).trim();}
@@ -1259,7 +1172,6 @@ async function importExcel(t,inp){const file=inp.files[0];inp.value="";if(!file)
  [...tb(t).rows].forEach(tr=>{if(isEmpty(tr))tr.remove();});
  const dcols=T[t].cols.filter(c=>c.t==="date").map(c=>c.k);
  if(T[t].multi){
-  /* Giriş Siparişi: her dolu satır yeni kalem olarak eklenir */
   let add=0;
   rows.slice(1).forEach(r=>{const v={};Object.keys(idx).forEach(k=>v[k]=String(r[idx[k]]??"").trim());
    if(!v[K])return;
@@ -1286,7 +1198,6 @@ function applyFirst(t){const m=$("msg_"+t),ok=$("ok_"+t);m.textContent="";ok.tex
  if(rows.length<2){m.textContent="Uygulamak için en az iki dolu satır olmalı.";return;}
  const f=getVals(rows[0]);
  if(T[t].apply){
-  /* Firma Kartı ve Giriş Siparişi: yalnız ortak alanlar, yalnız boş hücrelere */
   const cols=T[t].cols.filter(c=>T[t].apply.includes(c.k)&&f[c.k]!=="");
   if(!cols.length){m.textContent="İlk satırda kopyalanacak ortak alan yok ("+T[t].apply.join(", ")+").";return;}
   if(!confirm(`${cols.map(c=>c.k).join(", ")} alanları ${rows.length-1} satırın BOŞ hücrelerine kopyalanacak. Devam edilsin mi?`))return;
@@ -1318,7 +1229,6 @@ function validate(t){
    if(c.t==="num"&&!/^\d+$/.test(x))bad(c.k,`${c.k} tam sayı olmalı`);
    if(c.t==="dec"&&!/^\d+(\.\d+)?$/.test(x))bad(c.k,`${c.k} sayı olmalı, ondalık ayıraç nokta`);
    if(c.t==="date"&&!isDate(x))bad(c.k,`${c.k} GG.AA.YYYY biçiminde geçerli bir tarih olmalı`);
-   /* Seçim alanında listede olmayan değer: liste doluysa hata, proje için liste hiç yoksa uyarı */
    if(c.t==="sel"&&c.l!=="TR_CITY"&&c.l!=="TR_DIST"){
     const e=tr.querySelector(`[data-k="${c.k}"]`),op=e&&e.selectedOptions[0];
     if(op&&op.dataset.x){
@@ -1383,7 +1293,7 @@ function validate(t){
  }
  if((t==="p8"||t==="p9"||t==="p6")&&!ARTOK)warns.push("Ürün listesi yüklü değil: ürün kodları sistemle karşılaştırılmadı.");
  if((t==="p7"||t==="p9"||t==="p6")&&!CMPOK)warns.push("Firma listesi yüklü değil: firma kodları sistemle karşılaştırılmadı.");
- if(t==="p9"&&rows.length)warns.push(isCustomerMode()
+ if(t==="p9"&&rows.length)warns.push(IS_C
   ?"Bu yüklemede sistemde zaten olan sipariş no kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin."
   :"Sistemde zaten olan sipariş no ile gelen satırlar yüklemede reddedilir: sipariş no yeni olmalı.");
  if(t==="p6"&&rows.length)warns.push("Sistemde zaten olan çıkış emri no bu ekranda kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin.");
@@ -1432,23 +1342,12 @@ function saveBlob(b,name){const a=document.createElement("a");a.href=URL.createO
 TABS.forEach(t=>{header(t);addRow(t);});
 if(IS_C&&!ORG){alert("Müşteri sürümünde ORG ayarı boş. HTML'in başındaki ayar bloğuna proje kodunu yazın.");}
 const AUTH_KEY="ys19_auth_data";
-let STARTED=false, CUR_USER="", CUR_NAME="", CUR_EMAIL="", CUR_ORGS_RAW="", CUR_USER_TYPE="0", ALLOWED_ORGS=null, CAN_MANAGE_LK=false;
+let STARTED=false, CUR_USER="", CUR_NAME="", CUR_EMAIL="", CUR_ORGS_RAW="", ALLOWED_ORGS=null, CAN_MANAGE_LK=false;
 function parseOrgs(raw){
  const s=String(raw??"").trim().toUpperCase();
- if(!s||s==="ONAY_BEKLIYOR"||s==="PENDING"||s==="NONE"||s==="YOK")return [];
- if(s==="*"||s==="ALL"||s==="HEPSI")return null;
+ if(!s||s==="*"||s==="ALL"||s==="HEPSI")return null;
  return s.split(/[,|]+/).map(x=>x.trim()).filter(Boolean);
 }
-function parseUserType(raw,orgsRaw){
- const s=String(raw??"").trim().toUpperCase();
- if(["1","MUSTERI","MÜŞTERİ","CUSTOMER","CLIENT","C"].includes(s))return "1";
- if(["0","OPERASYON","OPERATION","OP","P"].includes(s))return "0";
- // G sütunu henüz boşsa (eski satırlar için geriye dönük uyumluluk): tek/kısıtlı projeli kullanıcıyı Müşteri say
- const o=String(orgsRaw??"").trim().toUpperCase();
- if(o&&o!=="*"&&o!=="ALL"&&o!=="HEPSI"&&o!=="ONAY_BEKLIYOR")return "1";
- return "0";
-}
-const isCustomerMode=()=>IS_C||CUR_USER_TYPE==="1";
 function parseManagePerm(raw){
  const s=String(raw??"").trim().toUpperCase();
  if(["1","EVET","YES","TRUE","ADMIN","YETKILI","Y"].includes(s))return true;
@@ -1491,7 +1390,6 @@ function startApp(auth){
  CUR_NAME=(auth.name||"").trim();
  CUR_EMAIL=(auth.email||"").trim();
  CUR_ORGS_RAW=(auth.orgs||"*").trim();
- CUR_USER_TYPE=parseUserType(auth.userType,auth.orgs);
  ALLOWED_ORGS=parseOrgs(auth.orgs);
  CAN_MANAGE_LK=!!auth.admin;
  updateUserTag();
@@ -1499,7 +1397,8 @@ function startApp(auth){
  resetWorkspace();
  $("loginGate").style.display="none";
  loadTrGeo();
- STARTED=true;loadDefault(false);
+ if(!STARTED){STARTED=true;loadDefault(false);}
+ else{if(Object.keys(DATA).length)applyData(DATA,"");bigInfo();updateProjStatus();}
  resetWorkspace();
  checkSavedDraft();
 }
@@ -1545,11 +1444,10 @@ async function fetchUsersList(){
  const list=[];
  const map=new Map();
  rows.forEach((r,i)=>{
-  const k=String(r[0]??"").trim(),rawP=String(r[1]??"").trim(),orgs=String(r[2]??"").trim(),perm=String(r[3]??"").trim(),name=String(r[4]??"").trim(),email=String(r[5]??"").trim(),rawType=String(r[6]??"").trim();
+  const k=String(r[0]??"").trim(),rawP=String(r[1]??"").trim(),orgs=String(r[2]??"").trim(),perm=String(r[3]??"").trim(),name=String(r[4]??"").trim(),email=String(r[5]??"").trim();
   if(!k)return;
   if(i===0&&["KULLANICI_ADI","USER","USERNAME","KOD"].includes(k.toUpperCase()))return;
-  const userType=parseUserType(rawType,orgs);
-  const rec={u:k,p:rawP,orgs,perm,admin:parseManagePerm(perm),name,email,userType};
+  const rec={u:k,p:rawP,orgs,perm,admin:parseManagePerm(perm),name,email};
   list.push(rec);
   map.set(k,rec);
  });
@@ -1572,15 +1470,15 @@ function switchAuthView(view){
 }
 async function doRegister(e){
  e.preventDefault();
- const name=$("gn").value.trim(),email=$("ge").value.trim(),username=$("gu").value.trim(),note=$("go").value.trim();
+ const name=$("gn").value.trim(),email=$("ge").value.trim(),username=$("gu").value.trim(),orgs=$("go").value.trim()||"*";
  const btn=e.target.querySelector('button[type="submit"]');
  $("gerr").textContent="";$("gok").textContent="";
  if(username.includes(" ")||username.includes(",")){$("gerr").textContent="Kullanıcı adında boşluk veya virgül olamaz.";return;}
  btn.disabled=true;btn.textContent="Kaydediliyor...";
  try{
-  const data=await callAuthApi({action:"register",username,name,email,note,selfRegister:true});
+  const data=await callAuthApi({action:"register",username,name,email,orgs});
   $("lu").value=username;$("lp").value="";
-  $("gok").textContent=data.message||"Kaydınız oluşturuldu. Geçici şifreniz e-posta adresinize gönderildi; yönetici proje yetkinizi onayladıktan sonra giriş yapabilirsiniz.";
+  $("gok").textContent=data.message||"Kaydınız oluşturuldu. Otomatik oluşturulan şifreniz e-posta adresinize gönderildi.";
  }catch(err){
   $("gerr").textContent=typeof err==="string"?err:"Kayıt oluşturulamadı.";
  }finally{
@@ -1669,21 +1567,14 @@ function renderAdminUsers(){
  $("tb_adm").innerHTML=filtered.map((r,idx)=>{
   const safeId="adm_o_"+idx;
   const isSelf=r.u===CUR_USER;
-  const isPendingRow=String(r.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR";
-  return `<tr data-u="${esc(r.u)}"${isPendingRow?' style="background:#fffbeb"':''}>
+  return `<tr data-u="${esc(r.u)}">
    <td>${idx+1}</td>
-   <td style="font-weight:600;padding:0 8px">${esc(r.u)}${isPendingRow?' <span style="display:inline-block;background:#f59e0b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">Onay Bekliyor</span>':''}</td>
+   <td style="font-weight:600;padding:0 8px">${esc(r.u)}</td>
    <td><input type="text" data-f="name" style="width:150px" value="${esc(r.name)}"></td>
    <td><input type="email" data-f="email" style="width:185px" value="${esc(r.email)}"></td>
    <td>
     <input type="text" id="${safeId}" data-f="orgs" style="width:110px" value="${esc(r.orgs||"*")}">
     <button type="button" style="padding:3px 7px;font-size:11px" onclick="openOrgPicker('${safeId}','${esc(r.u)}')">Projeler</button>
-   </td>
-   <td>
-    <select data-f="userType">
-     <option value="0"${r.userType!=="1"?" selected":""}>Operasyon (0)</option>
-     <option value="1"${r.userType==="1"?" selected":""}>Müşteri (1)</option>
-    </select>
    </td>
    <td>
     <select data-f="admin">
@@ -1706,7 +1597,6 @@ async function adminAddUser(e){
  const name=$("au_n").value.trim();
  const email=$("au_e").value.trim();
  const orgs=$("au_o").value.trim()||"*";
- const userType=$("au_t").value;
  const admin=$("au_a").value;
  const password=$("au_p").value.trim();
  const sendMail=$("au_m").checked;
@@ -1714,7 +1604,7 @@ async function adminAddUser(e){
  if(username.includes(" ")||username.includes(",")){$("msg_adm").textContent="Kullanıcı adında boşluk veya virgül olamaz.";return;}
  btn.disabled=true;btn.textContent="Ekleniyor...";
  try{
-  const data=await callAuthApi({action:"register",username,name,email,orgs,userType,admin,password,sendMail});
+  const data=await callAuthApi({action:"register",username,name,email,orgs,admin,password,sendMail});
   $("au_u").value="";$("au_n").value="";$("au_e").value="";$("au_o").value="*";$("au_p").value="";
   $("ok_adm").textContent=data.message||"Kullanıcı eklendi.";
   await loadAdminUsers();
@@ -1730,17 +1620,16 @@ async function adminSaveRow(btn){
  const name=tr.querySelector('[data-f="name"]').value.trim();
  const email=tr.querySelector('[data-f="email"]').value.trim();
  const orgs=tr.querySelector('[data-f="orgs"]').value.trim()||"*";
- const userType=tr.querySelector('[data-f="userType"]').value;
  const admin=tr.querySelector('[data-f="admin"]').value;
  const newPassword=tr.querySelector('[data-f="pwd"]').value.trim();
  $("msg_adm").textContent="";$("ok_adm").textContent="";
  btn.disabled=true;btn.textContent="Kaydediliyor...";
  try{
-  const data=await callAuthApi({action:"adminUpdateUser",username,name,email,orgs,userType,admin,newPassword});
+  const data=await callAuthApi({action:"adminUpdateUser",username,name,email,orgs,admin,newPassword});
   tr.querySelector('[data-f="pwd"]').value="";
   $("ok_adm").textContent=data.message||"Kullanıcı güncellendi.";
   if(username===CUR_USER){
-   CUR_NAME=name;CUR_EMAIL=email;CUR_ORGS_RAW=orgs;CUR_USER_TYPE=userType;ALLOWED_ORGS=parseOrgs(orgs);
+   CUR_NAME=name;CUR_EMAIL=email;CUR_ORGS_RAW=orgs;ALLOWED_ORGS=parseOrgs(orgs);
    updateUserTag();applyData(DATA,"");
   }
   await loadAdminUsers();
@@ -1803,7 +1692,7 @@ async function doLogin(e){
   const {map}=await fetchUsersList();
   if(map.has(u)&&map.get(u).p===p){
    const infoU=map.get(u);
-   const auth={u,orgs:infoU.orgs,admin:infoU.admin,name:infoU.name,email:infoU.email,userType:infoU.userType};
+   const auth={u,orgs:infoU.orgs,admin:infoU.admin,name:infoU.name,email:infoU.email};
    sessionStorage.setItem(AUTH_KEY,JSON.stringify(auth));
    $("lp").value="";
    startApp(auth);
@@ -1818,7 +1707,7 @@ async function doLogin(e){
 }
 function doLogout(){
  sessionStorage.removeItem(AUTH_KEY);
- CUR_USER="";CUR_NAME="";CUR_EMAIL="";CUR_ORGS_RAW="";CUR_USER_TYPE="0";ALLOWED_ORGS=null;CAN_MANAGE_LK=false;
+ CUR_USER="";CUR_NAME="";CUR_EMAIL="";CUR_ORGS_RAW="";ALLOWED_ORGS=null;CAN_MANAGE_LK=false;
  updateUserTag();
  applyPerms();
  resetWorkspace();
@@ -1830,7 +1719,6 @@ function doLogout(){
  $("lu").focus();
 }
 
-/* ---------- Kısayollar ve Yardım Penceresi ---------- */
 function openHelpModal(){$("helpModal").style.display="flex";}
 function closeHelpModal(){$("helpModal").style.display="none";}
 
@@ -1855,7 +1743,6 @@ document.addEventListener("keydown",e=>{
  }
 });
 
-/* ---------- Otomatik Taslak Kurtarma (Auto-Save) ---------- */
 let DRAFT_TIMER=null, DRAFT_RESTORING=false;
 const draftKey=()=>"ys19_draft_"+(CUR_USER||"anon");
 
