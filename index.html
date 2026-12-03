@@ -1068,9 +1068,15 @@ async function lookupZip(zip){
   const rawPlace=place["place name"]||"";
   const city=resolveCity(rawState)||resolveCity(rawPlace);
   const code=TR_CODE_BY_CITY.get(city)||"";
-  /* place name genelde "Tuzla / İstanbul" veya "Merkez" biçimindedir */
-  const distCandidate=rawPlace.split("/")[0].trim();
-  const dist=resolveDist(city,distCandidate);
+  /* place name bazen "Barbaros Mah. / Ataşehir" veya "Barbaros Mah." (ilçe bilgisi olmadan) döner.
+     Yalnızca ilin gerçek ilçe listesinde (TR_DIST_BY_CITY) karşılığı varsa seç; mahalle adını ilçe olarak yazma! */
+  const validDists=TR_DIST_BY_CITY.get(city)||[];
+  let dist="";
+  const parts=rawPlace.split(/[-/(),]+/).map(x=>x.trim()).filter(Boolean);
+  for(const p of parts){
+   const cand=resolveDist(city,p);
+   if(validDists.includes(cand)){dist=cand;break;}
+  }
   const out={city,code,dist};
   ZIP_CACHE.set(zip,out);
   return out;
