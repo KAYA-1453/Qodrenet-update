@@ -769,28 +769,33 @@ function bigInfo(){
 
 const decode=buf=>{let t=new TextDecoder("utf-8").decode(buf);if(t.includes("\uFFFD"))t=new TextDecoder("windows-1254").decode(buf);return t;};
 
-let DRIVE_META=null;
+let DRIVE_META=null, DRIVE_META_PROM=null;
 async function getDriveMeta(forceRefresh){
  if(DRIVE_META&&!forceRefresh)return DRIVE_META;
+ if(DRIVE_META_PROM&&!forceRefresh)return DRIVE_META_PROM;
  const api=(AUTH_API_URL||"").trim();
  if(!api)return null;
- try{
-  const sep=api.includes("?")?"&":"?";
-  const res=await fetch(api+sep+"action=lookupMeta&t="+Date.now(),{redirect:"follow"});
-  if(!res.ok)return null;
-  const data=await res.json();
-  if(data&&data.ok&&data.files){DRIVE_META=data.files;return DRIVE_META;}
- }catch(e){console.warn("Drive lookupMeta alınamadı:",e);}
- return null;
+ DRIVE_META_PROM=(async()=>{
+  try{
+   const sep=api.includes("?")?"&":"?";
+   const res=await fetch(api+sep+"action=lookupMeta&t="+Date.now(),{redirect:"follow"});
+   if(!res.ok)return null;
+   const data=await res.json();
+   if(data&&data.ok&&data.files){DRIVE_META=data.files;return DRIVE_META;}
+  }catch(e){console.warn("Drive lookupMeta alınamadı:",e);}
+  finally{DRIVE_META_PROM=null;}
+  return null;
+ })();
+ return DRIVE_META_PROM;
 }
 
-async function fetchDriveCsv(name,meta){
+async function fetchDriveCsv(name,meta,noOrgFilter){
  const api=(AUTH_API_URL||"").trim();
  if(!api)return null;
  if(meta&&!meta[name])return null;
  try{
   const sep=api.includes("?")?"&":"?";
-  const orgParam=(Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length)?ALLOWED_ORGS.join(","):"*";
+  const orgParam=noOrgFilter?"*":((Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length)?ALLOWED_ORGS.join(","):"*");
   const url=api+sep+"action=lookupFile&name="+encodeURIComponent(name)+"&orgs="+encodeURIComponent(orgParam)+"&t="+Date.now();
   const res=await fetch(url,{redirect:"follow"});
   if(!res.ok)return null;
@@ -962,9 +967,11 @@ function buildTrGeo(rows){
  const seenCity=new Set();
  rows.forEach((r,i)=>{
   if(r.length<3)return;
-  const code=(r[0]||"").trim().padStart(2,"0"),city=(r[1]||"").trim(),dist=(r[2]||"").trim();
+  const rawCode=(r[0]||"").trim(),city=(r[1]||"").trim(),dist=(r[2]||"").trim();
   if(!city)return;
-  if(i===0&&["CITY_CODE","IL_KODU","PLAKA"].includes(city.toUpperCase())||["CITY","IL"].includes(city.toUpperCase()))return;
+  const u0=trNorm(rawCode),u1=trNorm(city);
+  if(i===0&&(["CITYCODE","ILKODU","PLAKA","KOD"].includes(u0)||["CITY","IL","SEHIR"].includes(u1)))return;
+  const code=rawCode.padStart(2,"0");
   if(!seenCity.has(city)){
    seenCity.add(city);
    TR_CITIES.push([city,code]);
@@ -987,21 +994,32 @@ function buildTrGeo(rows){
  });
 }
 
-async function loadTrGeo(){
- if(TR_CITIES.length)return;
+const TR_CACHE_KEY="ys19_tr_geo_cache_v1";
+async function loadTrGeo(force){
+ if(TR_CITIES.length&&!force)return;
  try{
-  const meta=await getDriveMeta(false);
-  const df=await fetchDriveCsv(TR_FILE,meta);
+  const meta=await getDriveMeta(!!force);
+  const driveUpdated=meta&&meta[TR_FILE]?String(meta[TR_FILE].updated):"";
+  let cached=null;
+  try{cached=JSON.parse(localStorage.getItem(TR_CACHE_KEY)||"null");}catch(e){}
+  if(!force&&cached&&cached.text&&(!driveUpdated||cached.updated===driveUpdated)){
+   buildTrGeo(parseCSV(cached.text));
+   if(TR_CITIES.length){refreshOrg();return;}
+  }
+  const df=await fetchDriveCsv(TR_FILE,meta,true);
   if(df&&df.text){
    buildTrGeo(parseCSV(df.text));
-   refreshOrg();
-   return;
+   if(TR_CITIES.length){
+    try{localStorage.setItem(TR_CACHE_KEY,JSON.stringify({text:df.text,updated:String(df.updated||driveUpdated)}));}catch(e){}
+    refreshOrg();
+    return;
+   }
   }
-  const res=await fetch(TR_FILE+"?t="+Date.now(),{cache:"no-store"});
-  if(!res.ok)return;
-  buildTrGeo(parseCSV(decode(await res.arrayBuffer())));
-  refreshOrg();
- }catch(e){}
+  if(cached&&cached.text){
+   buildTrGeo(parseCSV(cached.text));
+   refreshOrg();
+  }
+ }catch(e){console.warn("tr_il_ilce yüklenemedi:",e);}
 }
 
 function resolveCity(raw){
