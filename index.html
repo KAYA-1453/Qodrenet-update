@@ -1574,7 +1574,7 @@ const isOrgAllowed=o=>!ALLOWED_ORGS||ALLOWED_ORGS.includes(o);
 /* Projeye özel DTR ayarları (ör. APPM: IORG_CODE kolonu yok, APPM001..004 dosya adları ve kolon düzeni) */
 const PROJ_CFG={
  APPM:{
-  label:"APPM Özel DTR (APPM001–004)",
+  label:"APPM Özel Format",
   noOrgCol:true,
   dtr:{p5:"APPM001",p7:"APPM002",p9:"APPM003",p6:"APPM004"},
   order:{
@@ -1592,7 +1592,7 @@ const PROJ_CFG={
   }
  },
  PGEB:{
-  label:"PGEB Özel DTR (PGEB001–004)",
+  label:"PGEB Özel Format",
   noOrgCol:true,
   dtr:{p5:"PGEB001",p6:"PGEB002",p7:"PGEB003",p9:"PGEB004"},
   order:{
@@ -1663,8 +1663,7 @@ function syncFmtBox(){
   box.style.display="";
   if(LAST_FMT_ORG!==org){
    LAST_FMT_ORG=org;
-   const lbl=org==="BMED"?"BMED Özel DTR (BMED001–004)":(org==="BALL"?"BALL Özel DTR (BALL001–004)":(org==="BCRH"?"BCRH Özel DTR (BCRH001–004)":(org==="PGEB"?"PGEB Özel DTR (PGEB001–004)":(org==="RTNM"?"RTNM Özel DTR (RTNM001–004)":(org==="SFAR"?"SFAR Özel DTR (SFAR001–005)":(org==="SMEX"?"SMEX Özel DTR (SMEX002–052)":"APPM Özel DTR (APPM001–004)"))))));
-   sel.innerHTML=`<option value="${org}">${lbl}</option><option value="ALLP">Genel Format (ALLP / ALLC)</option>`;
+   sel.innerHTML=`<option value="${org}">${org} Özel Format</option><option value="ALLP">Genel Format</option>`;
    sel.value=org;
   }
  }else{
@@ -1683,6 +1682,7 @@ function rebuildTablesForFormat(){
  });
 }
 function onDtrFmtChange(){
+ syncTabLabels();
  rebuildTablesForFormat();
  applyPerms();
  if(!isTabAllowed(CUR_TAB)&&CUR_TAB!=="adm"){
@@ -2648,9 +2648,18 @@ function updateProjColor(){
  if(bar)bar.style.borderBottomColor=c;
  if(pill)pill.style.backgroundColor=c;
 }
+function syncTabLabels(){
+ const org=String(curOrg()||"").trim().toUpperCase();
+ const addSuffix=(useAppmFormat()||usePgebFormat())?` (${org})`:"";
+ STD_TABS.forEach(t=>{
+  const btn=$("tab_"+t);
+  if(btn&&TAB_LABELS[t])btn.textContent=TAB_LABELS[t]+addSuffix;
+ });
+}
 function refreshOrg(){
  updateProjColor();
  syncFmtBox();
+ syncTabLabels();
  rebuildTablesForFormat();
  applyPerms();
  if(!isTabAllowed(CUR_TAB)&&CUR_TAB!=="adm"){
