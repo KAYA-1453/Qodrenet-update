@@ -919,8 +919,12 @@ select{max-width:210px}
   </form>
  </div>
  <div class="bar">
-  <button onclick="loadAdminUsers()">Listeyi Yenile</button>
-  <input id="admSearch" type="text" style="width:220px" placeholder="Kullanıcı, ad veya proje ara..." oninput="renderAdminUsers()">
+  <button onclick="loadAdminUsers()">🔄 Kullanıcıları Yenile</button>
+  <button id="btnPendFilter" onclick="togglePendingFilter()">⏳ Onay Bekleyenler (<span id="pendCnt">0</span>)</button>
+  <button onclick="exportAdminUsers()">📥 Kullanıcıları İndir (.xlsx)</button>
+  <button onclick="loadDefault(true)">☁️ Drive Listelerini Şimdi Yenile</button>
+  <button onclick="$('lf').click()">📂 Yerel Lookup Yükle</button>
+  <input id="admSearch" type="text" style="width:210px" placeholder="Kullanıcı, ad veya proje ara..." oninput="renderAdminUsers()">
   <span id="admCnt" style="color:#555;font-size:12px"></span>
  </div>
  <div class="wrap">
@@ -935,6 +939,7 @@ select{max-width:210px}
      <th>Kullanıcı Tipi</th>
      <th>Yetkili Sekmeler</th>
      <th>Yetki Seviyesi</th>
+     <th>Mevcut Şifre</th>
      <th>Yeni Şifre</th>
      <th>İşlemler</th>
     </tr>
@@ -3503,9 +3508,67 @@ async function doUpdateProfile(e){
 }
 
 let ADMIN_USERS=[];
+let ONLY_PENDING=false;
 let ORG_PICK_TARGET_ID="", ORG_PICK_INITIAL="";
 let TAB_PICK_TARGET_ID="", TAB_PICK_INITIAL="";
 
+function togglePendingFilter(){
+ ONLY_PENDING=!ONLY_PENDING;
+ const btn=$("btnPendFilter");
+ if(btn){
+  btn.classList.toggle("p",ONLY_PENDING);
+ }
+ renderAdminUsers();
+}
+function togglePwdReveal(btn){
+ const sp=btn.previousElementSibling;
+ if(!sp)return;
+ const shown=sp.dataset.shown==="1";
+ if(shown){
+  sp.textContent="••••••";
+  sp.dataset.shown="0";
+  btn.textContent="👁";
+  btn.title="Şifreyi göster";
+ }else{
+  sp.textContent=sp.dataset.pwd||"(boş)";
+  sp.dataset.shown="1";
+  btn.textContent="🙈";
+  btn.title="Şifreyi gizle";
+ }
+}
+async function copyUserPwd(pwd,uName){
+ try{
+  await navigator.clipboard.writeText(pwd);
+  $("ok_adm").textContent=`"${uName}" kullanıcısının şifresi panoya kopyalandı.`;
+ }catch(e){
+  prompt(`${uName} şifresi:`,pwd);
+ }
+}
+function exportAdminUsers(){
+ if(!ADMIN_USERS.length){$("msg_adm").textContent="İndirilecek kullanıcı yok.";return;}
+ const head=["KULLANICI_ADI","AD_SOYAD","E_POSTA","YETKILI_PROJELER","KULLANICI_TIPI","YETKILI_SEKMELER","YETKI_SEVIYESI","SIFRE"];
+ const data=ADMIN_USERS.map(r=>[
+  r.u,
+  r.name,
+  r.email,
+  r.orgs||"*",
+  r.userType==="1"?"Müşteri (1)":"Operasyon (0)",
+  r.tabs||"*",
+  r.admin?"Yönetici (1)":"Standart (0)",
+  (r.u.toLowerCase()==="admin"&&CUR_USER.toLowerCase()!=="admin")?"***":r.p
+ ]);
+ const dt=new Date();
+ const stamp=""+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+"_"+pad(dt.getHours())+pad(dt.getMinutes());
+ if(typeof XLSX!=="undefined"){
+  const ws=XLSX.utils.aoa_to_sheet([head,...data].map(r=>r.map(x=>({t:"s",v:String(x??"")}))));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Kullanicilar");
+  XLSX.writeFile(wb,`WMS_Kullanicilar_${stamp}.xlsx`);
+ }else{
+  const lines=[head,...data].map(r=>r.join(";"));
+  saveBlob(new Blob([lines.join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}),`WMS_Kullanicilar_${stamp}.csv`);
+ }
+ $("ok_adm").textContent=`${ADMIN_USERS.length} kullanıcı dışa aktarıldı.`;
+}
 async function loadAdminUsers(){
  if(!CAN_MANAGE_LK)return;
  $("msg_adm").textContent="";
@@ -3526,13 +3589,18 @@ function formatTabsShort(raw){
 }
 function renderAdminUsers(){
  const q=($("admSearch").value||"").trim().toLowerCase();
- const filtered=ADMIN_USERS.filter(r=>
-  !q||
-  r.u.toLowerCase().includes(q)||
-  r.name.toLowerCase().includes(q)||
-  r.email.toLowerCase().includes(q)||
-  (r.orgs||"*").toLowerCase().includes(q)
- );
+ const pendTotal=ADMIN_USERS.filter(r=>String(r.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR").length;
+ const pendEl=$("pendCnt");
+ if(pendEl)pendEl.textContent=pendTotal;
+ const filtered=ADMIN_USERS.filter(r=>{
+  const isPend=String(r.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR";
+  if(ONLY_PENDING&&!isPend)return false;
+  return !q||
+   r.u.toLowerCase().includes(q)||
+   r.name.toLowerCase().includes(q)||
+   r.email.toLowerCase().includes(q)||
+   (r.orgs||"*").toLowerCase().includes(q);
+ });
  $("admCnt").textContent=filtered.length+" / "+ADMIN_USERS.length+" kullanıcı";
  $("tb_adm").innerHTML=filtered.map((r,idx)=>{
   const safeOrgId="adm_o_"+idx;
@@ -3545,6 +3613,13 @@ function renderAdminUsers(){
   const disRow=lockRow?" disabled":"";
   const disPerm=lockPerm?" disabled":"";
   const isPendingRow=String(r.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR";
+  const pwdCell=lockRow
+   ?'<span style="font-size:11px;color:#64748b">🔒 Korumalı</span>'
+   :`<span style="display:inline-flex;align-items:center;gap:4px">
+      <code data-pwd="${esc(r.p)}" data-shown="0" style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:12px;min-width:56px;display:inline-block">••••••</code>
+      <button type="button" style="padding:2px 6px;font-size:11px" title="Şifreyi göster" onclick="togglePwdReveal(this)">👁</button>
+      <button type="button" style="padding:2px 6px;font-size:11px" title="Şifreyi kopyala" onclick="copyUserPwd('${esc(r.p)}','${esc(r.u)}')">📋</button>
+     </span>`;
   return `<tr data-u="${esc(r.u)}"${isPendingRow?' style="background:#fffbeb"':isSuperAdmin?' style="background:#f8fafc"':''}>
    <td>${idx+1}</td>
    <td style="font-weight:600;padding:0 8px">${esc(r.u)}${isSuperAdmin?' <span style="display:inline-block;background:#1f5fa8;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">🔒 Sistem Yöneticisi</span>':''}${isPendingRow?' <span style="display:inline-block;background:#f59e0b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">Onay Bekliyor</span>':''}</td>
@@ -3570,9 +3645,10 @@ function renderAdminUsers(){
      <option value="1"${r.admin?" selected":""}>Yönetici (1)</option>
     </select>
    </td>
+   <td>${pwdCell}</td>
    <td><input type="text" data-f="pwd" style="width:95px" placeholder="${lockRow?"Korumalı":"Değişmeyecek"}"${disRow}></td>
    <td>
-    ${lockRow?'<span style="font-size:11px;color:#64748b">🔒 Korumalı</span>':`<button type="button" class="p" style="padding:4px 9px;font-size:11px" onclick="adminSaveRow(this)">Kaydet</button>`}
+    ${lockRow?'<span style="font-size:11px;color:#64748b">🔒 Korumalı</span>':`<button type="button" class="p" style="padding:4px 9px;font-size:11px" onclick="adminSaveRow(this)">${isPendingRow?"Onayla & Kaydet":"Kaydet"}</button>`}
     ${isSuperAdmin?'':(isSelf?'<span style="font-size:11px;color:#777;margin-left:4px">(Aktif)</span>':`<button type="button" class="rm" style="padding:4px 8px;font-size:11px;margin-left:4px" onclick="adminDeleteRow('${esc(r.u)}')">Sil</button>`)}
    </td>
   </tr>`;
@@ -3618,10 +3694,13 @@ async function adminSaveRow(btn){
  const tabs=tr.querySelector('[data-f="tabs"]').value.trim()||"*";
  const admin=tr.querySelector('[data-f="admin"]').value;
  const newPassword=tr.querySelector('[data-f="pwd"]').value.trim();
+ const prevRec=ADMIN_USERS.find(x=>x.u===username);
+ const wasPending=prevRec&&String(prevRec.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR";
+ const nowApproved=wasPending&&orgs.trim().toUpperCase()!=="ONAY_BEKLIYOR";
  $("msg_adm").textContent="";$("ok_adm").textContent="";
  btn.disabled=true;btn.textContent="Kaydediliyor...";
  try{
-  const data=await callAuthApi({action:"adminUpdateUser",username,name,email,orgs,userType,tabs,admin,newPassword});
+  const data=await callAuthApi({action:"adminUpdateUser",username,name,email,orgs,userType,tabs,admin,newPassword,notifyApproved:nowApproved});
   tr.querySelector('[data-f="pwd"]').value="";
   $("ok_adm").textContent=data.message||"Kullanıcı güncellendi.";
   if(username===CUR_USER){
