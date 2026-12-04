@@ -259,6 +259,10 @@ select{max-width:210px}
  <button id="tab_bm2" style="display:none" onclick="showTab('bm2')">🏢 Firma Kartı (BMED)</button>
  <button id="tab_bm3" style="display:none" onclick="showTab('bm3')">📥 Giriş Siparişi (BMED)</button>
  <button id="tab_bm4" style="display:none" onclick="showTab('bm4')">📤 Çıkış Emri (BMED)</button>
+ <button id="tab_bl1" style="display:none" onclick="showTab('bl1')">📦 Ürün Kartı (BALL)</button>
+ <button id="tab_bl2" style="display:none" onclick="showTab('bl2')">🏢 Firma Kartı (BALL)</button>
+ <button id="tab_bl3" style="display:none" onclick="showTab('bl3')">📥 Giriş Siparişi (BALL)</button>
+ <button id="tab_bl4" style="display:none" onclick="showTab('bl4')">📤 Çıkış Emri (BALL)</button>
  <button id="tab_adm" class="adm" style="display:none" onclick="showTab('adm')">👥 Kullanıcı Yönetimi</button>
 </div>
 
@@ -416,6 +420,74 @@ select{max-width:210px}
  <div class="msg" id="msg_bm4"></div>
 </div>
 
+<div class="pane" id="pane_bl1">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: MATERIAL_NUMBER, MATERIAL_DESCRIPTION, DIVISION, EAN, QTY_IN_BUNDLE, QTY_IN_BOX, QTY_IN_PALLET, BOX_WIDTH, BOX_LENGTH, BOX_HEIGHT">Excel'den ürün yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('bl1',this)"></label>
+  <button onclick="applyFirst('bl1')" title="DIVISION ve ölçü bilgileri; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('bl1')">+ Satır ekle</button>
+  <button onclick="copyLast('bl1')">Son satırı kopyala</button>
+  <button class="p" onclick="download('bl1','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('bl1','xlsx')">Excel indir</button>
+  <span id="cnt_bl1"></span>
+ </div>
+ <div class="leg">BALL001 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>BALL001_&lt;zaman&gt;.txt</b> olarak iner). Sabitler: temel birim PAK, ürün grubu/tipi/kategorisi XX, DIVISION ilk 5 karakteri paketleme grubuna, EAN ise GTIN'e yazılır. Mevcut ürün güncellenmez.</div>
+ <div class="wrap"><table><thead><tr id="hd_bl1"></tr></thead><tbody id="tb_bl1"></tbody></table></div>
+ <div class="ok" id="ok_bl1"></div>
+ <div class="wm" id="wm_bl1"></div>
+ <div class="msg" id="msg_bl1"></div>
+</div>
+
+<div class="pane" id="pane_bl2">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: FIRMA_KODU, FIRMA_UNVANI, ADRES, IL_PLAKA_KODU, ILCE, TEL, TEL2, E_MAIL, POSTA_KODU, COMPANY_GLN, SHIP_TO_GLN, VERGI_DAIRESI, VERGI_NUMARASI">Excel'den firma yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('bl2',this)"></label>
+  <button onclick="applyFirst('bl2')" title="İl plaka kodu, ilçe ve vergi dairesi; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('bl2')">+ Satır ekle</button>
+  <button onclick="copyLast('bl2')">Son satırı kopyala</button>
+  <button class="p" onclick="download('bl2','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('bl2','xlsx')">Excel indir</button>
+  <span id="cnt_bl2"></span>
+ </div>
+ <div class="leg">BALL002 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>BALL002_&lt;zaman&gt;.txt</b> olarak iner). Her satırdan müşteri (VC_FLAG 4) ve tedarikçi (VC_FLAG 1) açılır; ülke sabit TR. İl plaka kodu (01–81) zorunludur.</div>
+ <div class="wrap"><table><thead><tr id="hd_bl2"></tr></thead><tbody id="tb_bl2"></tbody></table></div>
+ <div class="ok" id="ok_bl2"></div>
+ <div class="wm" id="wm_bl2"></div>
+ <div class="msg" id="msg_bl2"></div>
+</div>
+
+<div class="pane" id="pane_bl3">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: URUN_KODU, URUN_ADI, LOT, EXPIRY_DATE, QUANTITY, AVAILABILITY_STATE, MFG_DATE">Excel'den kalem yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('bl3',this)"></label>
+  <button onclick="applyFirst('bl3')" title="AVAILABILITY_STATE alanı; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('bl3')">+ Satır ekle</button>
+  <button onclick="copyLast('bl3')">Son satırı kopyala</button>
+  <button class="p" onclick="download('bl3','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('bl3','xlsx')">Excel indir</button>
+  <span id="cnt_bl3"></span>
+ </div>
+ <div class="leg">BALL003 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>BALL003_&lt;zaman&gt;.txt</b> olarak iner). Sabitler: firma BAUSCH, birim PAK, stok tipi AVAILABLE; AVAILABILITY_STATE=2 ise depo 0001 değilse 0002. Üretim tarihi (MFG_DATE) GG.AA.YYYY biçiminde olmalı, yoksa kalem sessizce düşer.</div>
+ <div class="wrap"><table><thead><tr id="hd_bl3"></tr></thead><tbody id="tb_bl3"></tbody></table></div>
+ <div class="ok" id="ok_bl3"></div>
+ <div class="wm" id="wm_bl3"></div>
+ <div class="msg" id="msg_bl3"></div>
+</div>
+
+<div class="pane" id="pane_bl4">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: TESLIMAT, TES_TARIHI, SIPARIS_VEREN, TESLIM_ALAN, MALZEME, TESLIMAT_MIKTARI, OB, PARTI, SNKT, TEXTMESSAGE, STLOC, POSNO">Excel'den kalem yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('bl4',this)"></label>
+  <button onclick="applyFirst('bl4')" title="Teslimat no, teslim tarihi, sipariş veren, teslim alan, birim, not ve depo; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('bl4')">+ Satır ekle</button>
+  <button onclick="copyLast('bl4')">Son satırı kopyala</button>
+  <button class="p" onclick="download('bl4','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('bl4','xlsx')">Excel indir</button>
+  <span id="cnt_bl4"></span>
+ </div>
+ <div class="leg">BALL004 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>BALL004_&lt;zaman&gt;.txt</b> olarak iner). Yalnız son 3 günde yüklenen dosyalar işlenir! Kalem no (POSNO) her teslimatta 000001'den otomatik numaralanır; STLOC boşsa sistem 0001 yazar.</div>
+ <div class="wrap"><table><thead><tr id="hd_bl4"></tr></thead><tbody id="tb_bl4"></tbody></table></div>
+ <div class="ok" id="ok_bl4"></div>
+ <div class="wm" id="wm_bl4"></div>
+ <div class="msg" id="msg_bl4"></div>
+</div>
+
 <div class="pane" id="pane_adm">
  <div class="adm-add">
   <h4>+ Yeni Kullanıcı Ekle</h4>
@@ -484,9 +556,11 @@ const APPM_PRIO=[["0","Normal"],["1","Normal"],["2","Elden Teslim"],["3","Kargo"
 /* ===================================================================== */
 
 const IS_C=MOD==="ALLC";
-const DTR={p5:"URUNKARTI",p8:"URUNOLCUKARTI",p7:"FIRMAKARTI",p9:"GIRISSIPARISI",p6:"CIKISEMRI",bm1:"BMED001",bm2:"BMED002",bm3:"BMED003",bm4:"BMED004"};   // dosya adında kullanılır
-const NM={p5:"Ürün Kartı",p8:"Ürün Ölçü Kartı",p7:"Firma Kartı",p9:"Giriş Siparişi",p6:"Çıkış Emri",bm1:"Ürün Kartı (BMED)",bm2:"Firma Kartı (BMED)",bm3:"Giriş Siparişi (BMED)",bm4:"Çıkış Emri (BMED)"};
+const DTR={p5:"URUNKARTI",p8:"URUNOLCUKARTI",p7:"FIRMAKARTI",p9:"GIRISSIPARISI",p6:"CIKISEMRI",bm1:"BMED001",bm2:"BMED002",bm3:"BMED003",bm4:"BMED004",bl1:"BALL001",bl2:"BALL002",bl3:"BALL003",bl4:"BALL004"};   // dosya adında kullanılır
+const NM={p5:"Ürün Kartı",p8:"Ürün Ölçü Kartı",p7:"Firma Kartı",p9:"Giriş Siparişi",p6:"Çıkış Emri",bm1:"Ürün Kartı (BMED)",bm2:"Firma Kartı (BMED)",bm3:"Giriş Siparişi (BMED)",bm4:"Çıkış Emri (BMED)",bl1:"Ürün Kartı (BALL)",bl2:"Firma Kartı (BALL)",bl3:"Giriş Siparişi (BALL)",bl4:"Çıkış Emri (BALL)"};
 const BMED_TABS=["bm1","bm2","bm3","bm4"];
+const BALL_TABS=["bl1","bl2","bl3","bl4"];
+const BALL_AVAIL=[["1","0002 Hesabı (1)"],["2","0001 Hesabı (2)"]];
 const STD_TABS=["p5","p8","p7","p9","p6"];
 /* Otomatik okunacak lookup dosyaları (HTML ile aynı klasörde). Her grupta ilk bulunan okunur. */
 const SRC=IS_C
@@ -670,17 +744,81 @@ const T={
   {k:"URUN_ADI",tr:"Ürün Adı",t:"text",c:"d",max:60,note:"Ürün seçilince otomatik dolar"},
   {k:"LOT",tr:"Lot No",t:"text",c:"s",req:1,max:30,note:"Zorunlu; boşsa reddedilir"},
   {k:"MIKTAR",tr:"Miktar",t:"dec",c:"n",req:1,max:13,note:"Zorunlu; sıfırdan büyük (> 0) olmalı"},
-  {k:"ACCONT",tr:"Çıkış Depo Kodu",t:"sel",l:"STOCK_LOCATION",max:20,hdr:1,note:"Başlıkta ilk 4 karakter, kalemde 20 karakter yazılır; aynı siparişte sabit olmalı"}]}
+  {k:"ACCONT",tr:"Çıkış Depo Kodu",t:"sel",l:"STOCK_LOCATION",max:20,hdr:1,note:"Başlıkta ilk 4 karakter, kalemde 20 karakter yazılır; aynı siparişte sabit olmalı"}]},
+ /* BALL001 – Ürün Kartı + Ölçü Kartı (; ayraçlı, proje kolonu yok) */
+ bl1:{uniq:["MATERIAL_NUMBER"],semi:1,
+  clear:["MATERIAL_NUMBER","MATERIAL_DESCRIPTION","EAN","QTY_IN_BUNDLE","QTY_IN_BOX","QTY_IN_PALLET","BOX_WIDTH","BOX_LENGTH","BOX_HEIGHT"],
+  apply:["DIVISION","QTY_IN_BUNDLE","QTY_IN_BOX","QTY_IN_PALLET","BOX_WIDTH","BOX_LENGTH","BOX_HEIGHT"],
+  xl:null,cols:[
+  {k:"MATERIAL_NUMBER",tr:"Ürün Kodu",t:"text",c:"t",req:1,max:40,note:"Zorunlu; sistemde zaten varsa satır reddedilir (güncellenmez)"},
+  {k:"MATERIAL_DESCRIPTION",tr:"Ürün Tanımı",t:"text",c:"d",req:1,max:60,note:"Zorunlu; boşsa reddedilir"},
+  {k:"DIVISION",tr:"Bölüm / Paketleme Grubu",t:"text",c:"s",req:1,max:20,note:"Zorunlu; ilk 5 karakteri paketleme grubuna yazılır"},
+  {k:"EAN",tr:"Barkod (GTIN)",t:"text",c:"t",max:40,note:"Sistemde GTIN alanına yazılır"},
+  {k:"QTY_IN_BUNDLE",tr:"Demet İçi Adet (BUND)",t:"dec",c:"n",max:13,note:"Doluysa BUND ölçü kartı açılır (ölçüler sabit 1)"},
+  {k:"QTY_IN_BOX",tr:"Koli İçi Adet (BOX)",t:"dec",c:"n",max:13,note:"Doluysa BOX ölçü kartı açılır"},
+  {k:"QTY_IN_PALLET",tr:"Palet İçi Adet (PAL)",t:"dec",c:"n",max:13,note:"Doluysa PAL ölçü kartı açılır (ölçüler sabit 1)"},
+  {k:"BOX_WIDTH",tr:"Koli Eni (Width)",t:"dec",c:"n",max:13,df:"1"},
+  {k:"BOX_LENGTH",tr:"Koli Boyu (View: Yükseklik)",t:"dec",c:"n",max:13,df:"1",note:"BOX view'ında yükseklik alanına yazılır"},
+  {k:"BOX_HEIGHT",tr:"Koli Yüksekliği (View: Uzunluk)",t:"dec",c:"n",max:13,df:"1",note:"BOX view'ında uzunluk alanına yazılır"}]},
+ /* BALL002 – Firma Kartı (VC_FLAG 4 ve 1 açar; plaka kodu zorunlu) */
+ bl2:{uniq:["FIRMA_KODU"],semi:1,
+  clear:["FIRMA_KODU","FIRMA_UNVANI","ADRES","TEL","TEL2","E_MAIL","POSTA_KODU","COMPANY_GLN","SHIP_TO_GLN","VERGI_NUMARASI"],
+  apply:["IL_PLAKA_KODU","ILCE","VERGI_DAIRESI"],
+  xl:null,cols:[
+  {k:"FIRMA_KODU",tr:"Firma Kodu",t:"text",c:"t",req:1,max:20,note:"Zorunlu; VC_FLAG 4 ve 1 olarak açılır"},
+  {k:"FIRMA_UNVANI",tr:"Unvan",t:"text",c:"d",req:1,max:100,note:"Zorunlu; boşsa reddedilir"},
+  {k:"ADRES",tr:"Adres",t:"text",c:"d",req:1,max:200,note:"Zorunlu; boşsa reddedilir"},
+  {k:"IL_PLAKA_KODU",tr:"İl Plaka Kodu",t:"sel",l:"TR_PLAKA",req:1,max:2,note:"Zorunlu (01–81); il adı plaka kodundan bulunur"},
+  {k:"ILCE",tr:"İlçe",t:"sel",l:"TR_DIST",max:40},
+  {k:"TEL",tr:"Telefon 1",t:"text",c:"t",max:30},
+  {k:"TEL2",tr:"Telefon 2",t:"text",c:"t",max:30},
+  {k:"E_MAIL",tr:"E-Posta",t:"text",c:"t",max:80},
+  {k:"POSTA_KODU",tr:"Posta Kodu",t:"text",c:"s",max:21},
+  {k:"COMPANY_GLN",tr:"Firma GLN",t:"text",c:"t",max:100},
+  {k:"SHIP_TO_GLN",tr:"Teslim GLN",t:"text",c:"t",max:20},
+  {k:"VERGI_DAIRESI",tr:"Vergi Dairesi",t:"text",c:"t",max:30},
+  {k:"VERGI_NUMARASI",tr:"Vergi No",t:"text",c:"t",max:20}]},
+ /* BALL003 – Giriş Siparişi (GIN; ASN no sistemce üretilir) */
+ bl3:{uniq:["URUN_KODU","LOT","EXPIRY_DATE"],key:"URUN_KODU",multi:1,semi:1,
+  clear:["URUN_KODU","URUN_ADI","LOT","EXPIRY_DATE","QUANTITY","MFG_DATE"],
+  apply:["AVAILABILITY_STATE"],
+  xl:null,cols:[
+  {k:"URUN_KODU",tr:"Ürün Kodu",t:"lk",l:"ARTICLE",c:"t",req:1,max:40,note:"Zorunlu; ürün listesinde tanımlı olmalı"},
+  {k:"URUN_ADI",tr:"Ürün Adı",t:"text",c:"d",max:60,note:"Ürün seçilince otomatik dolar; view kullanmaz"},
+  {k:"LOT",tr:"Lot No",t:"text",c:"s",req:1,max:30,note:"Zorunlu; LOT1 alanına yazılır"},
+  {k:"EXPIRY_DATE",tr:"Son Kullanma Tarihi",t:"date",c:"dt",req:1,note:"Zorunlu; GG.AA.YYYY biçiminde LOT4 alanına yazılır"},
+  {k:"QUANTITY",tr:"Miktar",t:"dec",c:"n",req:1,max:13,note:"Zorunlu; sıfırdan büyük (> 0) olmalı"},
+  {k:"AVAILABILITY_STATE",tr:"Stok Hesap Durumu",t:"sel",fix:BALL_AVAIL,max:2,df:"2 (0002)",note:"2 ise depo hesabı 0001, değilse 0002 açılır"},
+  {k:"MFG_DATE",tr:"Üretim Tarihi",t:"date",c:"dt",note:"GG.AA.YYYY biçiminde olmalı; hatalı biçimde ise kalem sessizce düşer"}]},
+ /* BALL004 – Çıkış Emri (GOUT; son 3 günde yüklenen dosyalar işlenir) */
+ bl4:{uniq:["TESLIMAT","POSNO"],key:"MALZEME",multi:1,semi:1,
+  clear:["MALZEME","PARTI","TESLIMAT_MIKTARI","SNKT","POSNO"],
+  apply:["TESLIMAT","TES_TARIHI","SIPARIS_VEREN","TESLIM_ALAN","OB","TEXTMESSAGE","STLOC"],
+  hdrSame:["TESLIM_ALAN","STLOC","TEXTMESSAGE"],
+  xl:null,cols:[
+  {k:"TESLIMAT",tr:"Teslimat / Sipariş No",t:"text",c:"t",req:1,max:20,hdr:1,note:"Zorunlu; sistemde olmayan yeni sipariş no olmalı"},
+  {k:"TES_TARIHI",tr:"Teslimat Tarihi",t:"date",c:"dt",note:"View kullanmaz; sistem yükleme anını yazar"},
+  {k:"SIPARIS_VEREN",tr:"Sipariş Veren",t:"text",c:"t",max:20,note:"View kullanmaz"},
+  {k:"TESLIM_ALAN",tr:"Teslim Alan Firma Kodu",t:"lk",l:"COMPANY",c:"t",req:1,max:20,hdr:1,note:"Zorunlu; VC_FLAG 4 olarak tanımlı olmalı"},
+  {k:"MALZEME",tr:"Ürün Kodu",t:"lk",l:"ARTICLE",c:"t",req:1,max:40,note:"Zorunlu; ürün listesinde tanımlı olmalı"},
+  {k:"TESLIMAT_MIKTARI",tr:"Miktar",t:"dec",c:"n",req:1,max:13,note:"Zorunlu; sıfırdan büyük (> 0) olmalı"},
+  {k:"OB",tr:"Ölçü Birimi",t:"sel",l:"UOM",req:1,max:4,df:"PAK",note:"Zorunlu; birim tablosunda tanımlı olmalı"},
+  {k:"PARTI",tr:"Lot / Parti No",t:"text",c:"s",req:1,max:30,note:"Zorunlu; boşsa reddedilir"},
+  {k:"SNKT",tr:"SKT (Kullanılmaz)",t:"date",c:"dt",note:"View kullanmaz"},
+  {k:"TEXTMESSAGE",tr:"Not / Referans No",t:"text",c:"t",max:50,hdr:1,note:"Not ve referans alanına yazılır"},
+  {k:"STLOC",tr:"Çıkış Stok Hesabı",t:"sel",l:"STOCK_LOCATION",max:10,hdr:1,df:"0001",note:"Boşsa sistem 0001 yazar"},
+  {k:"POSNO",tr:"Kalem No",t:"text",c:"s",req:1,max:6,note:"Her teslimatta 000001'den otomatik numaralanır"}]}
 };
 Object.assign(T.p5.xl,{DD_OPER:"DD_OPER",VAS_OPER:"VAS_OPER",BUNDLE_QTY:"BUNDLE_QTY",BOX_QTY:"BOX_QTY",PALLET_QTY:"PALLET_QTY",BUNDLE_BRC:"BUNDLE_BRC",BOX_BRC:"BOX_BRC",PALLET_BRC:"PALLET_BRC",UOM:"UOM",MODEL_TYPE:"MODEL_TYPE"});
 T.p7.xl=Object.fromEntries(T.p7.cols.map(c=>[c.k,c.k]));
 T.p9.xl=Object.fromEntries(T.p9.cols.map(c=>[c.k,c.k]));
 T.p6.xl=Object.fromEntries(T.p6.cols.map(c=>[c.k,c.k]));
 BMED_TABS.forEach(k=>{T[k].xl=Object.fromEntries(T[k].cols.map(c=>[c.k,c.k]));});
-const TABS=["p5","p8","p7","p9","p6","bm1","bm2","bm3","bm4"];
-const TAB_LABELS={p5:"📦 Ürün Kartı",p8:"📏 Ürün Ölçü Kartı",p7:"🏢 Firma Kartı",p9:"📥 Giriş Siparişi",p6:"📤 Çıkış Emri",bm1:"📦 Ürün Kartı (BMED)",bm2:"🏢 Firma Kartı (BMED)",bm3:"📥 Giriş Siparişi (BMED)",bm4:"📤 Çıkış Emri (BMED)"};
+BALL_TABS.forEach(k=>{T[k].xl=Object.fromEntries(T[k].cols.map(c=>[c.k,c.k]));});
+const TABS=["p5","p8","p7","p9","p6","bm1","bm2","bm3","bm4","bl1","bl2","bl3","bl4"];
+const TAB_LABELS={p5:"📦 Ürün Kartı",p8:"📏 Ürün Ölçü Kartı",p7:"🏢 Firma Kartı",p9:"📥 Giriş Siparişi",p6:"📤 Çıkış Emri",bm1:"📦 Ürün Kartı (BMED)",bm2:"🏢 Firma Kartı (BMED)",bm3:"📥 Giriş Siparişi (BMED)",bm4:"📤 Çıkış Emri (BMED)",bl1:"📦 Ürün Kartı (BALL)",bl2:"🏢 Firma Kartı (BALL)",bl3:"📥 Giriş Siparişi (BALL)",bl4:"📤 Çıkış Emri (BALL)"};
 /* Kalem no gruplama alanları: aynı gruptaki satırlar 000001'den numaralanır */
-const POSGRP={p9:["ASN_NO","COMPANY_CODE"],p6:["WORK_ORDER_NO"]};
+const POSGRP={p9:["ASN_NO","COMPANY_CODE"],p6:["WORK_ORDER_NO"],bl4:["TESLIMAT"]};
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const $=id=>document.getElementById(id);
 const orgSel=$("org"),info=$("info");
@@ -718,8 +856,10 @@ const PROJ_CFG={
  }
 };
 const isBmedOrg=()=>String(curOrg()||"").trim().toUpperCase()==="BMED";
+const isBallOrg=()=>String(curOrg()||"").trim().toUpperCase()==="BALL";
 const isAppmOrg=()=>String(curOrg()||"").trim().toUpperCase()==="APPM";
 const useBmedFormat=()=>isBmedOrg()&&($("dtrFmt")?$("dtrFmt").value==="BMED":true);
+const useBallFormat=()=>isBallOrg()&&($("dtrFmt")?$("dtrFmt").value==="BALL":true);
 const useAppmFormat=()=>isAppmOrg()&&($("dtrFmt")?$("dtrFmt").value==="APPM":true);
 const curProjCfg=()=>useAppmFormat()?PROJ_CFG.APPM:null;
 
@@ -760,13 +900,12 @@ function syncFmtBox(){
  const box=$("fmtBox"),sel=$("dtrFmt");
  if(!box||!sel)return;
  const org=String(curOrg()||"").trim().toUpperCase();
- if(org==="BMED"||org==="APPM"){
+ if(org==="BMED"||org==="BALL"||org==="APPM"){
   box.style.display="";
   if(LAST_FMT_ORG!==org){
    LAST_FMT_ORG=org;
-   sel.innerHTML=org==="BMED"
-    ?'<option value="BMED">BMED Özel DTR (BMED001–004)</option><option value="ALLP">Genel Format (ALLP / ALLC)</option>'
-    :'<option value="APPM">APPM Özel DTR (APPM001–004)</option><option value="ALLP">Genel Format (ALLP / ALLC)</option>';
+   const lbl=org==="BMED"?"BMED Özel DTR (BMED001–004)":(org==="BALL"?"BALL Özel DTR (BALL001–004)":"APPM Özel DTR (APPM001–004)");
+   sel.innerHTML=`<option value="${org}">${lbl}</option><option value="ALLP">Genel Format (ALLP / ALLC)</option>`;
    sel.value=org;
   }
  }else{
@@ -795,8 +934,11 @@ function onDtrFmtChange(){
 }
 const isTabAllowed=t=>{
  const bmed=useBmedFormat();
+ const ball=useBallFormat();
  if(bmed&&!BMED_TABS.includes(t))return false;
  if(!bmed&&BMED_TABS.includes(t))return false;
+ if(ball&&!BALL_TABS.includes(t))return false;
+ if(!ball&&BALL_TABS.includes(t))return false;
  return !ALLOWED_TABS||ALLOWED_TABS.includes(t);
 };
 const artMap=()=>{const o=curOrg();return (o&&isOrgAllowed(o)&&ART[o])||new Map();};
@@ -1358,20 +1500,36 @@ async function onPostalInput(inp){
  }
 }
 
+function onPlakaChange(sel){
+ const tr=sel.closest("tr");if(!tr)return;
+ const city=TR_CITY_BY_CODE.get(sel.value)||"";
+ const distSel=tr.querySelector('[data-k="ILCE"]');
+ if(distSel){
+  const prev=distSel.value;
+  distSel.innerHTML=distOptsHtml(city,"");
+  const matched=resolveDist(city,prev);
+  if(matched&&[...distSel.options].some(o=>o.value===matched))distSel.value=matched;
+ }
+}
 function opts(c){
  if(c.l==="TR_CITY"){
   return '<option value="">(boş)</option>'+TR_CITIES.map(([city,code])=>`<option value="${esc(city)}">${esc(city)} (${esc(code)})</option>`).join("");
+ }
+ if(c.l==="TR_PLAKA"){
+  return '<option value="">(boş)</option>'+TR_CITIES.map(([city,code])=>`<option value="${esc(code)}">${esc(code)} - ${esc(city)}</option>`).join("");
  }
  if(c.l==="TR_DIST")return '<option value="">(önce il seçin)</option>';
  const L=listOf(c);
  return '<option value="">(boş)</option>'+L.map(([k,v])=>`<option value="${esc(k)}">${esc(String(k).trim()===""?"(boşluk)":k)}${v&&v!==k?" - "+esc(v):""}</option>`).join("");}
 function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
  if(c.t==="sel"){
-  const ev=(t==="p7"||t==="bm2")&&c.k==="CITY"?' onchange="onCityChange(this)"':'';
+  let ev="";
+  if((t==="p7"||t==="bm2")&&c.k==="CITY")ev=' onchange="onCityChange(this)"';
+  else if(t==="bl2"&&c.k==="IL_PLAKA_KODU")ev=' onchange="onPlakaChange(this)"';
   return `<select data-k="${c.k}"${ti}${ev}>${opts(c)}</select>`;
  }
  if(c.t==="lk"){
-  const isOrdTab=(t==="p9"||t==="p6"||t==="bm3"||t==="bm4");
+  const isOrdTab=(t==="p9"||t==="p6"||t==="bm3"||t==="bm4"||t==="bl4");
   const isCmpCol=(c.l==="COMPANY");
   const extra=isOrdTab&&isCmpCol
    ?` oninput="lkInput(this);renum('${t}')" onchange="lkShow(this);renum('${t}')"`
@@ -1379,18 +1537,21 @@ function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
   return `<input class="${c.c}" data-k="${c.k}" list="dl_${c.l}" autocomplete="off"${ti} placeholder="${esc(c.tr)}"${extra}><span class="ds"></span>`;
  }
  if(c.t==="date"){
-  const chk=t==="p6"?"checkP6Date":(t==="bm3"?"checkBm3Dates":"checkP9Dates");
+  const chk=(t==="p6"||t==="bl4")?"checkP6Date":((t==="bm3"||t==="bl3")?"checkBm3Dates":"checkP9Dates");
   return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="GG.AA.YYYY" maxlength="10" oninput="maskDate(this);${chk}(this,false)" onchange="this.value=normDate(this.value);${chk}(this,true)" onblur="this.value=normDate(this.value);${chk}(this,false)">`;
  }
  let ev="";
  if((t==="p5"||t==="bm1")&&c.k==="ARTICLE_CODE")ev=' onchange="p5Mark(this)"';
+ else if(t==="bl1"&&c.k==="MATERIAL_NUMBER")ev=' onchange="p5Mark(this)"';
  else if((t==="p7"||t==="bm2")&&c.k==="COMPANY_CODE")ev=' onchange="p7Mark(this)"';
+ else if(t==="bl2"&&c.k==="FIRMA_KODU")ev=' onchange="p7Mark(this)"';
  else if(t==="p7"&&c.k==="CITY_CODE")ev=' onchange="onCityCodeChange(this)"';
  else if(t==="p7"&&c.k==="POSTAL_CODE")ev=' oninput="onPostalInput(this)" onchange="onPostalInput(this)"';
  else if(t==="p9"&&c.k==="ASN_NO")ev=' oninput="renum(\'p9\')" onchange="renum(\'p9\')"';
  else if(t==="p6"&&c.k==="WORK_ORDER_NO")ev=' oninput="renum(\'p6\')" onchange="renum(\'p6\')"';
  else if(t==="bm3"&&c.k==="ASN")ev=' oninput="renum(\'bm3\')" onchange="renum(\'bm3\')"';
  else if(t==="bm4"&&c.k==="SIPARIS_NO")ev=' oninput="renum(\'bm4\')" onchange="renum(\'bm4\')"';
+ else if(t==="bl4"&&c.k==="TESLIMAT")ev=' oninput="renum(\'bl4\')" onchange="renum(\'bl4\')"';
  return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="${esc(c.ph||c.tr)}" ${(c.t==="num"||c.t==="dec")?'inputmode="decimal"':''}${ev}>`;}
 const tb=t=>$("tb_"+t);
 function addRow(t,vals){const tr=document.createElement("tr");
@@ -1399,6 +1560,21 @@ function addRow(t,vals){const tr=document.createElement("tr");
  tb(t).appendChild(tr);if(vals)setVals(tr,vals);renum(t);markRow(t,tr);return tr;}
 function getVals(tr){const o={};tr.querySelectorAll("[data-k]").forEach(e=>o[e.dataset.k]=e.value);return o;}
 function setVals(tr,o){
+ if(o.IL_PLAKA_KODU!==undefined||o.ILCE!==undefined){
+  const plakaSel=tr.querySelector('[data-k="IL_PLAKA_KODU"]');
+  const ilceSel=tr.querySelector('[data-k="ILCE"]');
+  if(plakaSel&&ilceSel){
+   let pCode=o.IL_PLAKA_KODU!==undefined?String(o.IL_PLAKA_KODU).trim():plakaSel.value;
+   if(pCode&&/^\d+$/.test(pCode))pCode=pCode.padStart(2,"0");
+   else if(pCode&&TR_CODE_BY_CITY.has(resolveCity(pCode)))pCode=TR_CODE_BY_CITY.get(resolveCity(pCode));
+   if(o.IL_PLAKA_KODU!==undefined)plakaSel.value=pCode;
+   const city=TR_CITY_BY_CODE.get(pCode)||"";
+   const rawDist=o.ILCE!==undefined?o.ILCE:ilceSel.value;
+   const dist=resolveDist(city,rawDist);
+   ilceSel.innerHTML=distOptsHtml(city,dist);
+   if(dist)ilceSel.value=dist;
+  }
+ }
  if(o.CITY!==undefined||o.CITY_CODE!==undefined||o.DISTRICT!==undefined){
   const citySel=tr.querySelector('[data-k="CITY"]');
   const codeInp=tr.querySelector('[data-k="CITY_CODE"]');
@@ -1421,7 +1597,7 @@ function setVals(tr,o){
  }
  tr.querySelectorAll("[data-k]").forEach(e=>{
   const k=e.dataset.k;
-  if(["CITY","CITY_CODE","DISTRICT"].includes(k))return;
+  if(["CITY","CITY_CODE","DISTRICT","IL_PLAKA_KODU","ILCE"].includes(k))return;
   if(o[k]===undefined)return;
   const val=String(o[k]);
   /* Listede olmayan değer (ör. Excel'den gelen ya da proje değişince listeden düşen) boşalmasın: "(listede yok)" diye eklenir, indirmede hata verir */
@@ -1433,28 +1609,31 @@ function setVals(tr,o){
 const isEmpty=tr=>!Object.values(getVals(tr)).some(x=>String(x).trim()!=="");
 function copyLast(t){const r=[...tb(t).rows].reverse().find(x=>!isEmpty(x));if(!r){addRow(t);return;}
  const v=getVals(r);T[t].clear.forEach(k=>v[k]="");
- const focSel=t==="p8"?'[data-k="UOM"]':(t==="p9"||t==="p6")?'[data-k="ARTICLE_CODE"]':(t==="bm3"||t==="bm4")?'[data-k="URUN_KODU"]':"input";
+ const focSel=t==="p8"?'[data-k="UOM"]':(t==="p9"||t==="p6")?'[data-k="ARTICLE_CODE"]':(t==="bm3"||t==="bm4"||t==="bl3")?'[data-k="URUN_KODU"]':t==="bl4"?'[data-k="MALZEME"]':"input";
  const n=addRow(t,v);(n.querySelector(focSel)).focus();}
 function renum(t){
  const rows=[...tb(t).rows];
  rows.forEach((r,i)=>r.cells[0].textContent=i+1);
  const cntEl=$("cnt_"+t);
- if(t==="p9"||t==="p6"||t==="bm3"||t==="bm4"){
-  const ordKey=(t==="p9"||t==="bm3")?(t==="bm3"?"ASN":"ASN_NO"):(t==="bm4"?"SIPARIS_NO":"WORK_ORDER_NO");
-  const qtyKey=(t==="bm3"||t==="bm4")?"MIKTAR":(t==="p9"?"QTY":"QUANTITY");
+ if(t==="p9"||t==="p6"||t==="bm3"||t==="bm4"||t==="bl3"||t==="bl4"){
+  const ordKey=t==="bl3"?"":(t==="bl4"?"TESLIMAT":((t==="p9"||t==="bm3")?(t==="bm3"?"ASN":"ASN_NO"):(t==="bm4"?"SIPARIS_NO":"WORK_ORDER_NO")));
+  const qtyKey=t==="bl3"?"QUANTITY":(t==="bl4"?"TESLIMAT_MIKTARI":((t==="bm3"||t==="bm4")?"MIKTAR":(t==="p9"?"QTY":"QUANTITY")));
   const ords=new Set();
   let totalQty=0, filledRows=0;
   rows.forEach(r=>{
    if(isEmpty(r))return;
    filledRows++;
-   const ov=(r.querySelector(`[data-k="${ordKey}"]`)?.value||"").trim();
-   if(ov)ords.add(ov);
+   if(ordKey){
+    const ov=(r.querySelector(`[data-k="${ordKey}"]`)?.value||"").trim();
+    if(ov)ords.add(ov);
+   }
    const qRaw=(r.querySelector(`[data-k="${qtyKey}"]`)?.value||"").trim().replace(",",".");
    const qNum=parseFloat(qRaw);
    if(!isNaN(qNum)&&isFinite(qNum))totalQty+=qNum;
   });
   const qtyStr=totalQty.toLocaleString("tr-TR",{maximumFractionDigits:4});
-  cntEl.innerHTML=`<span class="sum-bar"><span class="sum-badge">${rows.length} satır</span><span class="sum-badge">${ords.size} farklı sipariş</span><span class="sum-badge">Toplam Miktar: ${qtyStr}</span></span>`;
+  const ordBadge=ordKey?`<span class="sum-badge">${ords.size} farklı sipariş</span>`:"";
+  cntEl.innerHTML=`<span class="sum-bar"><span class="sum-badge">${rows.length} satır</span>${ordBadge}<span class="sum-badge">Toplam Miktar: ${qtyStr}</span></span>`;
  }else{
   cntEl.textContent=rows.length+" satır";
  }
@@ -1462,7 +1641,7 @@ function renum(t){
  if(g){
   const grp=new Map();
   rows.forEach(r=>{
-   const posInp=r.querySelector('[data-k="POS_NO"]');
+   const posInp=r.querySelector('[data-k="POS_NO"],[data-k="POSNO"]');
    if(!posInp)return;
    if(isEmpty(r)){posInp.value="";return;}
    const key=g.map(k=>(r.querySelector(`[data-k="${k}"]`)?.value||"").trim()).join("||");
@@ -1491,11 +1670,13 @@ function lkInput(inp){const isCmp=inp.getAttribute("list")==="dl_COMPANY";
 function p5Codes(){
  const s=new Set([...tb("p5").rows].map(tr=>normArt(getVals(tr).ARTICLE_CODE)).filter(x=>x));
  if(tb("bm1"))[...tb("bm1").rows].forEach(tr=>{const c=normArt(getVals(tr).ARTICLE_CODE);if(c)s.add(c);});
+ if(tb("bl1"))[...tb("bl1").rows].forEach(tr=>{const c=normArt(getVals(tr).MATERIAL_NUMBER);if(c)s.add(c);});
  return s;
 }
 function p7Codes(){
  const s=new Set([...tb("p7").rows].map(tr=>getVals(tr).COMPANY_CODE.trim()).filter(x=>x));
  if(tb("bm2"))[...tb("bm2").rows].forEach(tr=>{const c=getVals(tr).COMPANY_CODE.trim();if(c)s.add(c);});
+ if(tb("bl2"))[...tb("bl2").rows].forEach(tr=>{const c=getVals(tr).FIRMA_KODU.trim();if(c)s.add(c);});
  return s;
 }
 function lkShow(inp){if(!inp)return;const sp=inp.nextElementSibling,v=inp.value.trim();sp.className="ds";sp.textContent="";sp.title="";
@@ -1592,12 +1773,11 @@ function checkBm3Dates(el,notify){
  const tr=el&&el.closest?el.closest("tr"):el;
  if(!tr)return;
  const today=todayStart();
- const sktInp=tr.querySelector('[data-k="SKT"]');
- const uretInp=tr.querySelector('[data-k="URETIM_TARIHI"]');
+ const sktInp=tr.querySelector('[data-k="SKT"],[data-k="EXPIRY_DATE"]');
+ const uretInp=tr.querySelector('[data-k="URETIM_TARIHI"],[data-k="MFG_DATE"]');
  let alertMsg="";
  if(sktInp){
   sktInp.classList.remove("err");delete sktInp.dataset.errMsg;
-  sktInp.title=tip(T.bm3.cols.find(c=>c.k==="SKT"),"bm3");
   const s=sktInp.value.trim();
   if(s.length===10){
    const d=parseDate(s);
@@ -1611,7 +1791,6 @@ function checkBm3Dates(el,notify){
  }
  if(uretInp){
   uretInp.classList.remove("err");delete uretInp.dataset.errMsg;
-  uretInp.title=tip(T.bm3.cols.find(c=>c.k==="URETIM_TARIHI"),"bm3");
   const s=uretInp.value.trim();
   if(s.length===10){
    const d=parseDate(s);
@@ -1627,11 +1806,15 @@ function checkBm3Dates(el,notify){
 }
 function markRow(t,tr){
  if(t==="p5"||t==="bm1")p5Mark(tr.querySelector('[data-k="ARTICLE_CODE"]'));
+ else if(t==="bl1")p5Mark(tr.querySelector('[data-k="MATERIAL_NUMBER"]'));
  else if(t==="p8")lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));
  else if(t==="p9"){lkShow(tr.querySelector('[data-k="COMPANY_CODE"]'));lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));checkP9Dates(tr);}
  else if(t==="p6"){lkShow(tr.querySelector('[data-k="COMPANY_CODE"]'));lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));checkP6Date(tr);}
  else if(t==="bm3"){lkShow(tr.querySelector('[data-k="FIRMA_KODU"]'));lkShow(tr.querySelector('[data-k="URUN_KODU"]'));checkBm3Dates(tr);}
  else if(t==="bm4"){lkShow(tr.querySelector('[data-k="FIRMA_KODU"]'));lkShow(tr.querySelector('[data-k="URUN_KODU"]'));}
+ else if(t==="bl3"){lkShow(tr.querySelector('[data-k="URUN_KODU"]'));checkBm3Dates(tr);}
+ else if(t==="bl4"){lkShow(tr.querySelector('[data-k="TESLIM_ALAN"]'));lkShow(tr.querySelector('[data-k="MALZEME"]'));}
+ else if(t==="bl2")p7Mark(tr.querySelector('[data-k="FIRMA_KODU"]'));
  else p7Mark(tr.querySelector('[data-k="COMPANY_CODE"]'));}
 function refreshLk(){TABS.forEach(t=>[...tb(t).rows].forEach(tr=>markRow(t,tr)));}
 
@@ -1661,7 +1844,7 @@ function refreshOrg(){
  TABS.forEach(t=>[...tb(t).rows].forEach(tr=>{const v=getVals(tr);
  tr.querySelectorAll("select[data-k]").forEach(s=>{
   const col=activeCols(t).find(x=>x.k===s.dataset.k)||T[t].cols.find(x=>x.k===s.dataset.k);
-  if(col&&col.l==="TR_DIST")s.innerHTML=distOptsHtml(v.CITY,v.DISTRICT);
+  if(col&&col.l==="TR_DIST")s.innerHTML=distOptsHtml(t==="bl2"?(TR_CITY_BY_CODE.get(v.IL_PLAKA_KODU)||""):v.CITY,t==="bl2"?v.ILCE:v.DISTRICT);
   else if(col)s.innerHTML=opts(col);
  });setVals(tr,v);}));
  refreshLk();}
@@ -1750,8 +1933,8 @@ function validate(t){
  const asnCmp=new Map();
  const woHdr=new Map();
  const emptyLists=new Set();
- const isBmed=!!T[t].bmed;
- const badChar=isBmed?";":"|";
+ const isSemi=!!(T[t].bmed||T[t].semi);
+ const badChar=isSemi?";":"|";
  [...tb(t).rows].forEach((tr,i)=>{tr.querySelectorAll(".err").forEach(e=>e.classList.remove("err"));
   if(isEmpty(tr))return;
   const v=getVals(tr),n=i+1,bad=(k,msg)=>{errs.push({row:i,key:k,msg:`Satır ${n}: ${msg}`});const e=tr.querySelector(`[data-k="${k}"]`);if(e)e.classList.add("err");};
@@ -1786,6 +1969,43 @@ function validate(t){
   }else if(t==="bm2"){
    const code=v.COMPANY_CODE.trim();
    if(code&&CMPOK&&cm.has(code))warns.push(`Satır ${n}: ${code} firma kodu sistemde zaten var`);
+  }else if(t==="bl1"){
+   const code=v.MATERIAL_NUMBER.trim();
+   if(code&&ARTOK&&(m.has(code)||m.has(normArt(code))))bad("MATERIAL_NUMBER",`${code} sistemde zaten var – BALL001 mevcut ürünü güncelleyemez, satırı reddeder`);
+   ["QTY_IN_BUNDLE","QTY_IN_BOX","QTY_IN_PALLET","BOX_WIDTH","BOX_LENGTH","BOX_HEIGHT"].forEach(uk=>{
+    const uv=String(v[uk]??"").trim();
+    if(uv&&Number(uv)<=0)bad(uk,`${uk} sıfırdan büyük (> 0) olmalı`);
+   });
+  }else if(t==="bl2"){
+   const code=v.FIRMA_KODU.trim();
+   if(code&&CMPOK&&cm.has(code))warns.push(`Satır ${n}: ${code} firma kodu sistemde zaten var`);
+  }else if(t==="bl3"){
+   const code=v.URUN_KODU.trim(),p5=p5Codes();
+   const qVal=parseFloat(String(v.QUANTITY??"").trim());
+   if(String(v.QUANTITY??"").trim()&&(!isFinite(qVal)||qVal<=0))bad("QUANTITY","QUANTITY sıfırdan büyük (> 0) olmalı");
+   if(code&&ARTOK&&!m.has(code)&&!m.has(normArt(code))&&!p5.has(normArt(code)))bad("URUN_KODU",`${code} ürün listesinde ve Ürün Kartı (BALL) sekmesinde yok`);
+   const today=todayStart();
+   const sktD=parseDate(String(v.EXPIRY_DATE??"").trim());
+   if(sktD&&sktD<today)bad("EXPIRY_DATE",`EXPIRY_DATE (${v.EXPIRY_DATE}) bugünden küçük olamaz`);
+   const mfgRaw=String(v.MFG_DATE??"").trim();
+   if(mfgRaw){
+    const mfgD=parseDate(mfgRaw);
+    if(!mfgD)bad("MFG_DATE",`MFG_DATE (${mfgRaw}) GG.AA.YYYY biçiminde olmalı; hatalı olursa kalem sessizce düşer`);
+    else if(mfgD>today)bad("MFG_DATE",`MFG_DATE (${mfgRaw}) bugünden büyük olamaz`);
+   }
+  }else if(t==="bl4"){
+   const code=v.MALZEME.trim(),wo=v.TESLIMAT.trim(),cmp=v.TESLIM_ALAN.trim(),p7=p7Codes();
+   const qVal=parseFloat(String(v.TESLIMAT_MIKTARI??"").trim());
+   if(String(v.TESLIMAT_MIKTARI??"").trim()&&(!isFinite(qVal)||qVal<=0))bad("TESLIMAT_MIKTARI","TESLIMAT_MIKTARI sıfırdan büyük (> 0) olmalı");
+   if(cmp&&CMPOK&&!cm.has(cmp)&&!p7.has(cmp))bad("TESLIM_ALAN",`${cmp} firma listesinde ve Firma Kartı (BALL) sekmesinde yok`);
+   if(wo){
+    if(!woHdr.has(wo))woHdr.set(wo,{v,n});
+    else{const h=woHdr.get(wo);
+     T.bl4.hdrSame.forEach(k=>{const a=String(h.v[k]??"").trim(),b=String(v[k]??"").trim();
+      if(a!==b)bad(k,`${wo} teslimatında ${k} farklı (satır ${h.n}: ${a||"(boş)"}) – aynı teslimatta bütün satırlarda aynı olmalı`);});
+    }
+   }
+   if(code&&ARTOK&&!m.has(code)&&!m.has(normArt(code))&&!p5.has(normArt(code)))bad("MALZEME",`${code} ürün listesinde ve Ürün Kartı (BALL) sekmesinde yok`);
   }else if(t==="bm3"){
    const code=v.URUN_KODU.trim(),asn=v.ASN.trim(),cmp=v.FIRMA_KODU.trim(),p7=p7Codes();
    const qVal=parseFloat(String(v.MIKTAR??"").trim());
@@ -1865,16 +2085,22 @@ function validate(t){
  if(t==="p6"&&curOrg()){
   if(emptyLists.has("FROM_ACCOUNT_NO"))warns.push(`${curOrg()} projesi için lookup dosyasında depo kodu listesi (STOCK_LOCATION) yok.`);
  }
- if((t==="p8"||t==="p9"||t==="p6"||t==="bm3"||t==="bm4")&&!ARTOK)warns.push("Ürün listesi yüklü değil: ürün kodları sistemle karşılaştırılmadı.");
- if((t==="p7"||t==="p9"||t==="p6"||t==="bm2"||t==="bm3"||t==="bm4")&&!CMPOK)warns.push("Firma listesi yüklü değil: firma kodları sistemle karşılaştırılmadı.");
+ if((t==="p8"||t==="p9"||t==="p6"||t==="bm3"||t==="bm4"||t==="bl1"||t==="bl3"||t==="bl4")&&!ARTOK)warns.push("Ürün listesi yüklü değil: ürün kodları sistemle karşılaştırılmadı.");
+ if((t==="p7"||t==="p9"||t==="p6"||t==="bm2"||t==="bm3"||t==="bm4"||t==="bl2"||t==="bl4")&&!CMPOK)warns.push("Firma listesi yüklü değil: firma kodları sistemle karşılaştırılmadı.");
+ if(t==="bl1"&&rows.length)warns.push("BALL001 ile mevcut ürün güncellenmez (sistemde zaten olan ürün reddedilir).");
+ if(t==="bl3"&&rows.length)warns.push("BALL003'te üretim tarihi (MFG_DATE) GG.AA.YYYY biçiminde olmalı; hatalı biçimde girilirse kalem hata vermeden sessizce düşer.");
  if((t==="p9"||t==="bm3")&&rows.length){
   if(useAppmFormat()&&t==="p9")warns.push("APPM003 sistemde zaten olan ASN numarasını reddetmez: aynı ASN ile ikinci kez yükleme yapmamaya dikkat edin.");
   else warns.push(isCustomerMode()
    ?"Bu yüklemede sistemde zaten olan sipariş no kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin."
    :"Sistemde zaten olan sipariş no ile gelen satırlar yüklemede reddedilir: sipariş no yeni olmalı.");
  }
- if((t==="p6"||t==="bm4")&&rows.length)warns.push("Sistemde zaten olan çıkış emri no bu ekranda kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin.");
+ if((t==="p6"||t==="bm4"||t==="bl4")&&rows.length)warns.push("Sistemde zaten olan çıkış emri no bu ekranda kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin.");
  if(t==="bm4"&&rows.length)warns.push("BMED004 hata view'ı firmanın sistemde teslim noktası (VC_FLAG 4) olarak tanımlı olmasını şart koşar.");
+ if(t==="bl4"&&rows.length){
+  warns.push("BALL004 hata view'ı teslim alan firmanın sistemde teslim noktası (VC_FLAG 4) olarak tanımlı olmasını şart koşar.");
+  warns.push("Dikkat: BALL004'te yalnız son 3 günde yüklenen dosyalar işlenir; hazırlanan dosya 3 gün içinde Quadronet'ten yüklenmelidir.");
+ }
  return {errs,warns,rows};}
 
 function download(t,fmt){const m=$("msg_"+t),ok=$("ok_"+t),wm=$("wm_"+t);m.textContent="";ok.textContent="";wm.textContent="";
@@ -1885,9 +2111,9 @@ function download(t,fmt){const m=$("msg_"+t),ok=$("ok_"+t),wm=$("wm_"+t);m.textC
    errs.map(e=>`<div class="err-item" onclick="focusErr('${t}',${e.row},'${esc(e.key)}')">• ${esc(e.msg)}</div>`).join("")+`</div>`;
   return;
  }
- const isBmed=!!T[t].bmed;
+ const isSemi=!!(T[t].bmed||T[t].semi);
  const cfg=curProjCfg();
- const noOrgCol=isBmed||!!(cfg&&cfg.noOrgCol);
+ const noOrgCol=isSemi||!!(cfg&&cfg.noOrgCol);
  const cols=activeCols(t);
  const dtrCode=activeDtrCode(t);
  const head=noOrgCol?cols.map(c=>c.k):["IORG_CODE",...cols.map(c=>c.k)];
@@ -1897,7 +2123,7 @@ function download(t,fmt){const m=$("msg_"+t),ok=$("ok_"+t),wm=$("wm_"+t);m.textC
  const dt=new Date();
  const stamp=""+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+pad(dt.getHours())+pad(dt.getMinutes())+pad(dt.getSeconds());
  const base=noOrgCol?`${dtrCode}_${stamp}`:`${curOrg()}_${dtrCode}_${stamp}`;
- const sep=isBmed?";":"|";
+ const sep=isSemi?";":"|";
  if(fmt==="txt"){
   const lines=(HEADER_ROW?[head]:[]).concat(data).map(r=>r.join(sep));
   saveBlob(new Blob([lines.join("\r\n")+"\r\n"],{type:"text/plain;charset=utf-8"}),base+".txt");
@@ -1909,29 +2135,31 @@ function download(t,fmt){const m=$("msg_"+t),ok=$("ok_"+t),wm=$("wm_"+t);m.textC
  }
  ok.textContent=`${rows.length} satır indirildi (${NM[t]}, proje ${curOrg()}).`;
  scheduleDraftSave();
- if(t==="p5"||t==="p7"||t==="bm1"||t==="bm2"){
+ if(t==="p5"||t==="p7"||t==="bm1"||t==="bm2"||t==="bl1"||t==="bl2"){
   syncNewLookupToDrive(t,rows);
  }}
 
 async function syncNewLookupToDrive(t,rows){
  const org=curOrg();
  if(!org)return;
- const isArt=(t==="p5"||t==="bm1");
+ const isArt=(t==="p5"||t==="bm1"||t==="bl1");
  const kind=isArt?"ARTICLE":"COMPANY";
  const mapObj=isArt?ART:CMP;
  const curMap=mapObj[org]||(mapObj[org]=new Map());
  const items=[];
  rows.forEach(v=>{
   if(isArt){
-   const code=normArt(v.ARTICLE_CODE);
-   const desc=String(v.ARTICLE_DESCRIPTION??"").trim();
+   const rawCode=t==="bl1"?v.MATERIAL_NUMBER:v.ARTICLE_CODE;
+   const code=normArt(rawCode);
+   const desc=String(t==="bl1"?(v.MATERIAL_DESCRIPTION??""):(v.ARTICLE_DESCRIPTION??"")).trim();
    if(!code)return;
-   if(curMap.has(code)||curMap.has(String(v.ARTICLE_CODE??"").trim()))return;
+   if(curMap.has(code)||curMap.has(String(rawCode??"").trim()))return;
    curMap.set(code,desc);
    items.push({org,code,desc});
   }else{
-   const code=String(v.COMPANY_CODE??"").trim();
-   const desc=String(v.DISPLAY_NAME||v.COMPANY_NAME_1||"").trim();
+   const rawCode=t==="bl2"?v.FIRMA_KODU:v.COMPANY_CODE;
+   const code=String(rawCode??"").trim();
+   const desc=String(t==="bl2"?(v.FIRMA_UNVANI??""):(v.DISPLAY_NAME||v.COMPANY_NAME_1||"")).trim();
    if(!code)return;
    if(curMap.has(code))return;
    curMap.set(code,desc);
