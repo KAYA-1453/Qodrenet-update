@@ -276,6 +276,16 @@ select{max-width:210px}
  <button id="tab_sf3" style="display:none" onclick="showTab('sf3')">📥 Giriş Siparişi – İş Emri (SFAR)</button>
  <button id="tab_sf4" style="display:none" onclick="showTab('sf4')">📤 Çıkış Emri (SFAR)</button>
  <button id="tab_sf5" style="display:none" onclick="showTab('sf5')">📥 Giriş Siparişi – PO (SFAR)</button>
+ <button id="tab_sm2" style="display:none" onclick="showTab('sm2')">🏢 Firma Kartı (SMEX002)</button>
+ <button id="tab_sm3" style="display:none" onclick="showTab('sm3')">📦 Ürün Kartı (SMEX003)</button>
+ <button id="tab_sm4" style="display:none" onclick="showTab('sm4')">📤 Çıkış Emri (SMEX004)</button>
+ <button id="tab_sm5" style="display:none" onclick="showTab('sm5')">📥 Giriş Siparişi (SMEX005)</button>
+ <button id="tab_sm7" style="display:none" onclick="showTab('sm7')">📤 Çıkış Adresli (SMEX007)</button>
+ <button id="tab_sm8" style="display:none" onclick="showTab('sm8')">📥 Giriş Seri/Beyan. (SMEX008)</button>
+ <button id="tab_sm9" style="display:none" onclick="showTab('sm9')">📤 Çıkış Adres+Seri (SMEX009)</button>
+ <button id="tab_sm10" style="display:none" onclick="showTab('sm10')">🔄 Ürün Güncelle (SMEX010)</button>
+ <button id="tab_sm11" style="display:none" onclick="showTab('sm11')">🔄 Firma PTS Güncelle (SMEX011)</button>
+ <button id="tab_sm52" style="display:none" onclick="showTab('sm52')">📥 Giriş ASN/Kalem (SMEX052)</button>
  <button id="tab_adm" class="adm" style="display:none" onclick="showTab('adm')">👥 Kullanıcı Yönetimi</button>
 </div>
 
@@ -722,6 +732,176 @@ select{max-width:210px}
  <div class="msg" id="msg_sf5"></div>
 </div>
 
+<div class="pane" id="pane_sm2">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: CUSTOMER, NAME1, NAME2, CITY, POSTAL_CODE, STREET, TELEPHONE1, TAX_NUMBER1, TAX_NUMBER2, PT_SHIPTO">Excel'den firma yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('sm2',this)"></label>
+  <button onclick="applyFirst('sm2')" title="İl ve PT_SHIPTO; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('sm2')">+ Satır ekle</button>
+  <button onclick="copyLast('sm2')">Son satırı kopyala</button>
+  <button class="p" onclick="download('sm2','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('sm2','xlsx')">Excel indir</button>
+  <span id="cnt_sm2"></span>
+ </div>
+ <div class="leg">SMEX002 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>SMEX002_&lt;zaman&gt;.txt</b> olarak iner). Her satırdan müşteri (VC_FLAG 4, PTS teslim noktası PT_SHIPTO) ve tedarikçi (VC_FLAG 1, PTS teslim noktası sabit PT) açılır. TAX_NUMBER1 vergi dairesine, TAX_NUMBER2 vergi numarasına yazılır. Dosyada aynı firma kodu iki kez geçerse bütün dosya reddedilir.</div>
+ <div class="wrap"><table><thead><tr id="hd_sm2"></tr></thead><tbody id="tb_sm2"></tbody></table></div>
+ <div class="ok" id="ok_sm2"></div>
+ <div class="wm" id="wm_sm2"></div>
+ <div class="msg" id="msg_sm2"></div>
+</div>
+
+<div class="pane" id="pane_sm3">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: ITEM_CODE, ITEM_DESC, BUSINESS_UNIT_CODE, BUSSINESS_UNIT_DESC, PROD_HIERARCY, PROD_HIR_DESC, PRODUCT_TYPE_CODE, PROD_TYPE_DESC, SERIALIZED, BATCH_HANDLING">Excel'den ürün yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('sm3',this)"></label>
+  <button onclick="applyFirst('sm3')" title="BUSINESS_UNIT_CODE, PROD_HIERARCY ve PRODUCT_TYPE_CODE; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('sm3')">+ Satır ekle</button>
+  <button onclick="copyLast('sm3')">Son satırı kopyala</button>
+  <button class="p" onclick="download('sm3','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('sm3','xlsx')">Excel indir</button>
+  <span id="cnt_sm3"></span>
+ </div>
+ <div class="leg">SMEX003 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>SMEX003_&lt;zaman&gt;.txt</b> olarak iner). Sabitler: birim AD, VAS 182, yıl 2015, paketleme grubu yeni üründe XX. BUSINESS_UNIT_CODE (ürün grubu), PROD_HIERARCY ilk 2 karakteri (kategori) ve PRODUCT_TYPE_CODE (ürün tipi) projede tanımlı olmalıdır; *_DESC, SERIALIZED ve BATCH_HANDLING kartta kullanılmaz. Dosyada mükerrer ürün kodu varsa bütün dosya reddedilir.</div>
+ <div class="wrap"><table><thead><tr id="hd_sm3"></tr></thead><tbody id="tb_sm3"></tbody></table></div>
+ <div class="ok" id="ok_sm3"></div>
+ <div class="wm" id="wm_sm3"></div>
+ <div class="msg" id="msg_sm3"></div>
+</div>
+
+<div class="pane" id="pane_sm4">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: DELIVERY, DELIV_DATE, MATERIAL, DESCRIPTION, BATCH, DELIV_QTY, SHIP_TO_PARTY, SOLD_TO_PARTY, FLAG, ACCOUNT_NO">Excel'den kalem yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('sm4',this)"></label>
+  <button onclick="applyFirst('sm4')" title="DELIVERY, DELIV_DATE, SHIP_TO_PARTY, SOLD_TO_PARTY, FLAG ve ACCOUNT_NO; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('sm4')">+ Satır ekle</button>
+  <button onclick="copyLast('sm4')">Son satırı kopyala</button>
+  <button class="p" onclick="download('sm4','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('sm4','xlsx')">Excel indir</button>
+  <span id="cnt_sm4"></span>
+ </div>
+ <div class="leg">SMEX004 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>SMEX004_&lt;zaman&gt;.txt</b> olarak iner). Kayıtlı müşteri (VC_FLAG 4) için GOUT açar; FLAG önceliğe yazılır (1, 2 veya 3), BATCH boşsa '*' olur, SOLD_TO_PARTY ve DESCRIPTION kullanılmaz. Aynı teslimatın satırlarında tarih, firma, hesap ve FLAG aynı olmalıdır.</div>
+ <div class="wrap"><table><thead><tr id="hd_sm4"></tr></thead><tbody id="tb_sm4"></tbody></table></div>
+ <div class="ok" id="ok_sm4"></div>
+ <div class="wm" id="wm_sm4"></div>
+ <div class="msg" id="msg_sm4"></div>
+</div>
+
+<div class="pane" id="pane_sm5">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: PO_NUMBER, MATERIAL, MATERIAL_DESC, LOT, EXP_DATE, QTY, UOM, ORDER_TYPE">Excel'den kalem yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('sm5',this)"></label>
+  <button onclick="applyFirst('sm5')" title="PO_NUMBER ve ORDER_TYPE; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('sm5')">+ Satır ekle</button>
+  <button onclick="copyLast('sm5')">Son satırı kopyala</button>
+  <button class="p" onclick="download('sm5','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('sm5','xlsx')">Excel indir</button>
+  <span id="cnt_sm5"></span>
+ </div>
+ <div class="leg">SMEX005 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>SMEX005_&lt;zaman&gt;.txt</b> olarak iner). Firma sabittir (<b>SMEX46</b>); ORDER_TYPE 'CAN' ise hedef stok yeri S003, değilse S001 olur. Birim ürün kartındaki satın alma biriminden alınır (dosyadaki UOM ve MATERIAL_DESC kullanılmaz), LOT boşsa '*' yazılır ve EXP_DATE otomatik <b>GG.AA.YYYY 00:00:00</b> olarak üretilir.</div>
+ <div class="wrap"><table><thead><tr id="hd_sm5"></tr></thead><tbody id="tb_sm5"></tbody></table></div>
+ <div class="ok" id="ok_sm5"></div>
+ <div class="wm" id="wm_sm5"></div>
+ <div class="msg" id="msg_sm5"></div>
+</div>
+
+<div class="pane" id="pane_sm7">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: DELIVERY, DELIV_DATE, MATERIAL, DESCRIPTION, BATCH, DELIV_QTY, COMPANY_NAME, COMPANY_ADDRESS, CITY, PRIORITY, ACCOUNT">Excel'den kalem yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('sm7',this)"></label>
+  <button onclick="applyFirst('sm7')" title="DELIVERY, DELIV_DATE, COMPANY_NAME, COMPANY_ADDRESS, CITY, PRIORITY ve ACCOUNT; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('sm7')">+ Satır ekle</button>
+  <button onclick="copyLast('sm7')">Son satırı kopyala</button>
+  <button class="p" onclick="download('sm7','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('sm7','xlsx')">Excel indir</button>
+  <span id="cnt_sm7"></span>
+ </div>
+ <div class="leg">SMEX007 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>SMEX007_&lt;zaman&gt;.txt</b> olarak iner). Her teslimat için <b>TESLİMAT_1</b> kodlu VC_FLAG 4 firma kendiliğinden açılır (ECZA DEPOSU; PRIORITY 1→90, 2→184, 3→16, 4→83, 5→35 bölge). Aynı teslimatta tarih, öncelik, hesap ve adres bilgileri tutarlı olmalıdır.</div>
+ <div class="wrap"><table><thead><tr id="hd_sm7"></tr></thead><tbody id="tb_sm7"></tbody></table></div>
+ <div class="ok" id="ok_sm7"></div>
+ <div class="wm" id="wm_sm7"></div>
+ <div class="msg" id="msg_sm7"></div>
+</div>
+
+<div class="pane" id="pane_sm8">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: CUST_DECL_NUM, IMPORT_DATE, PO_NUMBER, MATERIAL, MATERIAL_DESC, LOT, SERIAL_NUM, EXP_DATE, QTY, UOM, ORDER_TYPE">Excel'den kalem yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('sm8',this)"></label>
+  <button onclick="applyFirst('sm8')" title="CUST_DECL_NUM, IMPORT_DATE, PO_NUMBER ve ORDER_TYPE; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('sm8')">+ Satır ekle</button>
+  <button onclick="copyLast('sm8')">Son satırı kopyala</button>
+  <button class="p" onclick="download('sm8','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('sm8','xlsx')">Excel indir</button>
+  <span id="cnt_sm8"></span>
+ </div>
+ <div class="leg">SMEX008 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>SMEX008_&lt;zaman&gt;.txt</b> olarak iner). Beyannameli ve serili giriş siparişi (firma sabit <b>SMEX46</b>): CUST_DECL_NUM BOL no'ya, SERIAL_NUM lot2'ye yazılır. IMPORT_DATE ve EXP_DATE otomatik <b>GG.AA.YYYY 00:00:00</b> biçiminde üretilir.</div>
+ <div class="wrap"><table><thead><tr id="hd_sm8"></tr></thead><tbody id="tb_sm8"></tbody></table></div>
+ <div class="ok" id="ok_sm8"></div>
+ <div class="wm" id="wm_sm8"></div>
+ <div class="msg" id="msg_sm8"></div>
+</div>
+
+<div class="pane" id="pane_sm9">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: DELIVERY, DELIV_DATE, MATERIAL, DESCRIPTION, BATCH, DELIV_QTY, SERIAL_NUM, COMPANY_CODE, COMPANY_NAME, COMPANY_ADDRESS, CITY, PRIORITY, ACCOUNT">Excel'den kalem yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('sm9',this)"></label>
+  <button onclick="applyFirst('sm9')" title="DELIVERY, DELIV_DATE, COMPANY_CODE, COMPANY_NAME, COMPANY_ADDRESS, CITY, PRIORITY ve ACCOUNT; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('sm9')">+ Satır ekle</button>
+  <button onclick="copyLast('sm9')">Son satırı kopyala</button>
+  <button class="p" onclick="download('sm9','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('sm9','xlsx')">Excel indir</button>
+  <span id="cnt_sm9"></span>
+ </div>
+ <div class="leg">SMEX009 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>SMEX009_&lt;zaman&gt;.txt</b> olarak iner). Adresli + serili çıkış emri: SERIAL_NUM lot2'ye yazılır, COMPANY_CODE zorunludur ve başlıkta firma <b>FIRMA_KODU-TESLİMAT</b> olarak açılır (yalnız son 2 günde yüklenen dosyalar işlenir).</div>
+ <div class="wrap"><table><thead><tr id="hd_sm9"></tr></thead><tbody id="tb_sm9"></tbody></table></div>
+ <div class="ok" id="ok_sm9"></div>
+ <div class="wm" id="wm_sm9"></div>
+ <div class="msg" id="msg_sm9"></div>
+</div>
+
+<div class="pane" id="pane_sm10">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: ARTICLE_CODE, GTIN, PTS_TYPE, BARCODE">Excel'den ürün yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('sm10',this)"></label>
+  <button onclick="applyFirst('sm10')" title="PTS_TYPE; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('sm10')">+ Satır ekle</button>
+  <button onclick="copyLast('sm10')">Son satırı kopyala</button>
+  <button class="p" onclick="download('sm10','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('sm10','xlsx')">Excel indir</button>
+  <span id="cnt_sm10"></span>
+ </div>
+ <div class="leg">SMEX010 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>SMEX010_&lt;zaman&gt;.txt</b> olarak iner). Mevcut ürünün GTIN ve PTS_TYPE bilgilerini günceller, BARCODE değerini ürün barkoduna ekler (ürün sistemde tanımlı olmalıdır).</div>
+ <div class="wrap"><table><thead><tr id="hd_sm10"></tr></thead><tbody id="tb_sm10"></tbody></table></div>
+ <div class="ok" id="ok_sm10"></div>
+ <div class="wm" id="wm_sm10"></div>
+ <div class="msg" id="msg_sm10"></div>
+</div>
+
+<div class="pane" id="pane_sm11">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: COMPANY_CODE, PTS_SHIP_TO">Excel'den firma yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('sm11',this)"></label>
+  <button onclick="applyFirst('sm11')" title="PTS_SHIP_TO; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('sm11')">+ Satır ekle</button>
+  <button onclick="copyLast('sm11')">Son satırı kopyala</button>
+  <button class="p" onclick="download('sm11','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('sm11','xlsx')">Excel indir</button>
+  <span id="cnt_sm11"></span>
+ </div>
+ <div class="leg">SMEX011 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>SMEX011_&lt;zaman&gt;.txt</b> olarak iner). Sistemde VC_FLAG 4 olarak tanımlı firmanın PTS teslim noktası (PTS_SHIP_TO) bilgisini günceller.</div>
+ <div class="wrap"><table><thead><tr id="hd_sm11"></tr></thead><tbody id="tb_sm11"></tbody></table></div>
+ <div class="ok" id="ok_sm11"></div>
+ <div class="wm" id="wm_sm11"></div>
+ <div class="msg" id="msg_sm11"></div>
+</div>
+
+<div class="pane" id="pane_sm52">
+ <div class="bar">
+  <label class="file x" title="Başlıklı Excel/CSV: ASNNO, BEYANNAME_NO, ORDERTYPE, COMPANYCODE, ARTICLECODE, POSNO, LOTT, SERI, SKT, QTY, UOM">Excel'den kalem yükle<input type="file" accept=".xlsx,.xls,.csv,.txt" onchange="importExcel('sm52',this)"></label>
+  <button onclick="applyFirst('sm52')" title="ASNNO, BEYANNAME_NO, ORDERTYPE, COMPANYCODE ve UOM; yalnız boş hücrelere kopyalanır">İlk satırı tüm satırlara uygula</button>
+  <button onclick="addRow('sm52')">+ Satır ekle</button>
+  <button onclick="copyLast('sm52')">Son satırı kopyala</button>
+  <button class="p" onclick="download('sm52','txt')">Dosya indir (.txt)</button>
+  <button class="p" onclick="download('sm52','xlsx')">Excel indir</button>
+  <span id="cnt_sm52"></span>
+ </div>
+ <div class="leg">SMEX052 formatı (<b>;</b> ayraçlı, proje kolonu olmadan <b>SMEX052_&lt;zaman&gt;.txt</b> olarak iner). Firma kodu (COMPANYCODE), kalem no (POSNO) ve birim (UOM) dosyadan alınır; ORDERTYPE 'CAN' ise stok yeri S003, değilse S001 olur. BEYANNAME_NO ve SERI view'da kullanılmaz, SKT otomatik <b>GG.AA.YYYY 00:00:00</b> yazılır.</div>
+ <div class="wrap"><table><thead><tr id="hd_sm52"></tr></thead><tbody id="tb_sm52"></tbody></table></div>
+ <div class="ok" id="ok_sm52"></div>
+ <div class="wm" id="wm_sm52"></div>
+ <div class="msg" id="msg_sm52"></div>
+</div>
+
 <div class="pane" id="pane_adm">
  <div class="adm-add">
   <h4>+ Yeni Kullanıcı Ekle</h4>
@@ -790,13 +970,17 @@ const APPM_PRIO=[["0","Normal"],["1","Normal"],["2","Elden Teslim"],["3","Kargo"
 /* ===================================================================== */
 
 const IS_C=MOD==="ALLC";
-const DTR={p5:"URUNKARTI",p8:"URUNOLCUKARTI",p7:"FIRMAKARTI",p9:"GIRISSIPARISI",p6:"CIKISEMRI",bm1:"BMED001",bm2:"BMED002",bm3:"BMED003",bm4:"BMED004",bl1:"BALL001",bl2:"BALL002",bl3:"BALL003",bl4:"BALL004",bc1:"BCRH001",bc2:"BCRH002",bc3:"BCRH003",bc4:"BCRH004",rt1:"RTNM001",rt2:"RTNM002",rt3:"RTNM003",rt4:"RTNM004",sf1:"SFAR001",sf2:"SFAR002",sf3:"SFAR003",sf4:"SFAR004",sf5:"SFAR005"};   // dosya adında kullanılır
-const NM={p5:"Ürün Kartı",p8:"Ürün Ölçü Kartı",p7:"Firma Kartı",p9:"Giriş Siparişi",p6:"Çıkış Emri",bm1:"Ürün Kartı (BMED)",bm2:"Firma Kartı (BMED)",bm3:"Giriş Siparişi (BMED)",bm4:"Çıkış Emri (BMED)",bl1:"Ürün Kartı (BALL)",bl2:"Firma Kartı (BALL)",bl3:"Giriş Siparişi (BALL)",bl4:"Çıkış Emri (BALL)",bc1:"Firma Kartı (BCRH)",bc2:"Ürün Kartı (BCRH)",bc3:"Giriş Siparişi (BCRH)",bc4:"Çıkış Emri (BCRH)",rt1:"Ürün Kartı (RTNM)",rt2:"Firma Kartı (RTNM)",rt3:"Giriş Siparişi (RTNM)",rt4:"Çıkış Emri (RTNM)",sf1:"Ürün Kartı (SFAR)",sf2:"Firma Kartı (SFAR)",sf3:"Giriş Siparişi – İş Emri (SFAR)",sf4:"Çıkış Emri (SFAR)",sf5:"Giriş Siparişi – PO (SFAR)"};
+const DTR={p5:"URUNKARTI",p8:"URUNOLCUKARTI",p7:"FIRMAKARTI",p9:"GIRISSIPARISI",p6:"CIKISEMRI",bm1:"BMED001",bm2:"BMED002",bm3:"BMED003",bm4:"BMED004",bl1:"BALL001",bl2:"BALL002",bl3:"BALL003",bl4:"BALL004",bc1:"BCRH001",bc2:"BCRH002",bc3:"BCRH003",bc4:"BCRH004",rt1:"RTNM001",rt2:"RTNM002",rt3:"RTNM003",rt4:"RTNM004",sf1:"SFAR001",sf2:"SFAR002",sf3:"SFAR003",sf4:"SFAR004",sf5:"SFAR005",sm2:"SMEX002",sm3:"SMEX003",sm4:"SMEX004",sm5:"SMEX005",sm7:"SMEX007",sm8:"SMEX008",sm9:"SMEX009",sm10:"SMEX010",sm11:"SMEX011",sm52:"SMEX052"};   // dosya adında kullanılır
+const NM={p5:"Ürün Kartı",p8:"Ürün Ölçü Kartı",p7:"Firma Kartı",p9:"Giriş Siparişi",p6:"Çıkış Emri",bm1:"Ürün Kartı (BMED)",bm2:"Firma Kartı (BMED)",bm3:"Giriş Siparişi (BMED)",bm4:"Çıkış Emri (BMED)",bl1:"Ürün Kartı (BALL)",bl2:"Firma Kartı (BALL)",bl3:"Giriş Siparişi (BALL)",bl4:"Çıkış Emri (BALL)",bc1:"Firma Kartı (BCRH)",bc2:"Ürün Kartı (BCRH)",bc3:"Giriş Siparişi (BCRH)",bc4:"Çıkış Emri (BCRH)",rt1:"Ürün Kartı (RTNM)",rt2:"Firma Kartı (RTNM)",rt3:"Giriş Siparişi (RTNM)",rt4:"Çıkış Emri (RTNM)",sf1:"Ürün Kartı (SFAR)",sf2:"Firma Kartı (SFAR)",sf3:"Giriş Siparişi – İş Emri (SFAR)",sf4:"Çıkış Emri (SFAR)",sf5:"Giriş Siparişi – PO (SFAR)",sm2:"Firma Kartı (SMEX002)",sm3:"Ürün Kartı (SMEX003)",sm4:"Çıkış Emri (SMEX004)",sm5:"Giriş Siparişi (SMEX005)",sm7:"Çıkış Adresli (SMEX007)",sm8:"Giriş Seri/Beyan. (SMEX008)",sm9:"Çıkış Adres+Seri (SMEX009)",sm10:"Ürün Güncelle (SMEX010)",sm11:"Firma PTS Güncelle (SMEX011)",sm52:"Giriş ASN/Kalem (SMEX052)"};
 const BMED_TABS=["bm1","bm2","bm3","bm4"];
 const BALL_TABS=["bl1","bl2","bl3","bl4"];
 const BCRH_TABS=["bc1","bc2","bc3","bc4"];
 const RTNM_TABS=["rt1","rt2","rt3","rt4"];
 const SFAR_TABS=["sf1","sf2","sf3","sf4","sf5"];
+const SMEX_TABS=["sm2","sm3","sm4","sm5","sm7","sm8","sm9","sm10","sm11","sm52"];
+const SMEX_FLAGS=[["1","1 – Öncelik 1"],["2","2 – Öncelik 2"],["3","3 – Öncelik 3"]];
+const SMEX_PRIOS=[["1","1 – Bölge 90"],["2","2 – Bölge 184"],["3","3 – Bölge 16"],["4","4 – Bölge 83"],["5","5 – Bölge 35"]];
+const SMEX_ORDER_TYPES=[["GIN","GIN – Standart Giriş (S001)"],["CAN","CAN – İptal / İade Giriş (S003)"]];
 const RTNM_LOT_FLAG=[["0","0 – Lotsuz"],["1","1 – Lot Takipli"]];
 const RTNM_VCF=[["1","1 – Tedarikçi / Gönderici"],["4","4 – Müşteri / Alıcı"]];
 const BALL_AVAIL=[["1","0002 Hesabı (1)"],["2","0001 Hesabı (2)"]];
@@ -1211,7 +1395,152 @@ const T={
   {k:"LOT",tr:"Lot No",t:"text",c:"s",max:30,df:"*",note:"Boş bırakılırsa sistem '*' yazar"},
   {k:"EXP_DATE",tr:"Son Kullanma Tarihi",t:"date",c:"dt",note:"GG.AA.YYYY girilir; dosyaya otomatik 'GG.AA.YYYY 00:00:00' yazılır"},
   {k:"QTY",tr:"Miktar",t:"dec",c:"n",req:1,max:13,note:"Zorunlu; sıfırdan büyük (> 0) olmalı"},
-  {k:"UOM",tr:"Birim (Kullanılmaz)",t:"text",c:"s",max:4,note:"SFAR005 view bu alanı kullanmaz; birimi ürün kartındaki satınalma biriminden alır"}]}
+  {k:"UOM",tr:"Birim (Kullanılmaz)",t:"text",c:"s",max:4,note:"SFAR005 view bu alanı kullanmaz; birimi ürün kartındaki satınalma biriminden alır"}]},
+ /* SMEX002 – Firma Kartı (; ayraçlı, proje kolonu yok; 10 alan) */
+ sm2:{uniq:["CUSTOMER"],semi:1,
+  clear:["CUSTOMER","NAME1","NAME2","POSTAL_CODE","STREET","TELEPHONE1","TAX_NUMBER1","TAX_NUMBER2","PT_SHIPTO"],
+  apply:["CITY","PT_SHIPTO"],
+  xl:null,cols:[
+  {k:"CUSTOMER",tr:"Firma Kodu",t:"text",c:"t",req:1,max:20,note:"Zorunlu; dosyada iki kez geçerse bütün dosya reddedilir"},
+  {k:"NAME1",tr:"Unvan 1",t:"text",c:"d",req:1,max:100,note:"Zorunlu"},
+  {k:"NAME2",tr:"Unvan 2",t:"text",c:"t",max:100},
+  {k:"CITY",tr:"İl",t:"sel",l:"TR_CITY",req:1,max:40,note:"Zorunlu"},
+  {k:"POSTAL_CODE",tr:"Posta Kodu",t:"text",c:"s",max:21},
+  {k:"STREET",tr:"Adres",t:"text",c:"d",req:1,max:200,note:"Zorunlu"},
+  {k:"TELEPHONE1",tr:"Telefon",t:"text",c:"t",max:30},
+  {k:"TAX_NUMBER1",tr:"Vergi Dairesi",t:"text",c:"t",max:30,note:"Sistemde TAX_ADDRESS alanına yazılır"},
+  {k:"TAX_NUMBER2",tr:"Vergi No",t:"text",c:"t",max:20,note:"Sistemde TAX_NUMBER alanına yazılır"},
+  {k:"PT_SHIPTO",tr:"PTS Teslim Noktası (VC_FLAG 4)",t:"text",c:"t",max:40,note:"VC_FLAG 4 kaydına yazılır; VC_FLAG 1 kaydına sabit PT gider"}]},
+ /* SMEX003 – Ürün Kartı (; ayraçlı, proje kolonu yok; 10 alan) */
+ sm3:{uniq:["ITEM_CODE"],semi:1,
+  clear:["ITEM_CODE","ITEM_DESC","BUSSINESS_UNIT_DESC","PROD_HIR_DESC","PROD_TYPE_DESC"],
+  apply:["BUSINESS_UNIT_CODE","PROD_HIERARCY","PRODUCT_TYPE_CODE","SERIALIZED","BATCH_HANDLING"],
+  xl:null,cols:[
+  {k:"ITEM_CODE",tr:"Ürün Kodu",t:"text",c:"t",req:1,max:40,note:"Zorunlu; aynı dosyada mükerrer olursa bütün dosya reddedilir"},
+  {k:"ITEM_DESC",tr:"Ürün Tanımı",t:"text",c:"d",req:1,max:60,note:"Zorunlu"},
+  {k:"BUSINESS_UNIT_CODE",tr:"Ürün Grubu",t:"sel",l:"ARTICLE_GROUP",req:1,max:20,note:"Zorunlu; LOOKUP_ARTICLE_GROUP içinde tanımlı olmalı"},
+  {k:"BUSSINESS_UNIT_DESC",tr:"Ürün Grubu Açıklaması (Kullanılmaz)",t:"text",c:"t",max:60,note:"View ürün kartına yazmaz"},
+  {k:"PROD_HIERARCY",tr:"Ürün Kategorisi (İlk 2 Hane)",t:"sel",l:"ARTICLE_CATEGORY",req:1,max:20,note:"Zorunlu; ilk 2 karakteri LOOKUP_ARTICLE_CATEGORY içinde tanımlı olmalı"},
+  {k:"PROD_HIR_DESC",tr:"Kategori Açıklaması (Kullanılmaz)",t:"text",c:"t",max:60,note:"View ürün kartına yazmaz"},
+  {k:"PRODUCT_TYPE_CODE",tr:"Ürün Tipi",t:"sel",l:"ARTICLE_TYPE",req:1,max:10,note:"Zorunlu; LOOKUP_ARTICLE_TYPE içinde tanımlı olmalı"},
+  {k:"PROD_TYPE_DESC",tr:"Ürün Tipi Açıklaması (Kullanılmaz)",t:"text",c:"t",max:60,note:"View ürün kartına yazmaz"},
+  {k:"SERIALIZED",tr:"Seri Takibi (Kullanılmaz)",t:"text",c:"s",max:10,note:"View ürün kartına yazmaz"},
+  {k:"BATCH_HANDLING",tr:"Lot Takibi (Kullanılmaz)",t:"text",c:"s",max:10,note:"View ürün kartına yazmaz"}]},
+ /* SMEX004 – Çıkış Emri (kayıtlı firma; 10 alan) */
+ sm4:{uniq:["DELIVERY","MATERIAL","BATCH"],key:"MATERIAL",multi:1,semi:1,
+  clear:["MATERIAL","DESCRIPTION","BATCH","DELIV_QTY"],
+  apply:["DELIVERY","DELIV_DATE","SHIP_TO_PARTY","SOLD_TO_PARTY","FLAG","ACCOUNT_NO"],
+  hdrSame:["DELIV_DATE","SHIP_TO_PARTY","FLAG","ACCOUNT_NO"],
+  xl:null,cols:[
+  {k:"DELIVERY",tr:"Teslimat / Sipariş No",t:"text",c:"t",req:1,max:20,hdr:1,note:"Zorunlu; sistemde olmayan yeni teslimat no olmalı"},
+  {k:"DELIV_DATE",tr:"Teslimat Tarihi / Mesaj",t:"text",c:"dt",hdr:1,note:"Mesaj alanına metin olarak yazılır; aynı teslimatta sabit olmalı"},
+  {k:"MATERIAL",tr:"Ürün Kodu",t:"lk",l:"ARTICLE",c:"t",req:1,max:40,note:"Zorunlu; ürün listesinde tanımlı olmalı"},
+  {k:"DESCRIPTION",tr:"Ürün Tanımı (Kullanılmaz)",t:"text",c:"d",max:60,note:"Ürün seçilince otomatik dolar; view kullanmaz"},
+  {k:"BATCH",tr:"Lot / Parti No",t:"text",c:"s",max:30,df:"*",note:"Boş bırakılırsa sistem '*' yazar"},
+  {k:"DELIV_QTY",tr:"Miktar",t:"dec",c:"n",req:1,max:13,note:"Zorunlu; sıfırdan büyük (> 0) olmalı"},
+  {k:"SHIP_TO_PARTY",tr:"Teslim Alan Firma (Tip 4)",t:"lk",l:"COMPANY",c:"t",req:1,max:20,hdr:1,note:"Zorunlu; VC_FLAG 4 olarak tanımlı olmalı ve teslimatta tek firma olmalı"},
+  {k:"SOLD_TO_PARTY",tr:"Sipariş Veren (Kullanılmaz)",t:"text",c:"t",max:20,note:"View kullanmaz"},
+  {k:"FLAG",tr:"Öncelik (1–3)",t:"sel",fix:SMEX_FLAGS,req:1,max:1,hdr:1,note:"Zorunlu; yalnız 1, 2 veya 3 olabilir ve teslimatta sabit olmalı"},
+  {k:"ACCOUNT_NO",tr:"Çıkış Stok Hesabı",t:"sel",l:"STOCK_LOCATION",req:1,max:20,hdr:1,note:"Zorunlu; çıkış hesabına yazılır"}]},
+ /* SMEX005 – Giriş Siparişi (8 alan; firma sabit SMEX46) */
+ sm5:{uniq:["PO_NUMBER","MATERIAL","LOT","EXP_DATE"],key:"MATERIAL",multi:1,semi:1,
+  clear:["MATERIAL","MATERIAL_DESC","LOT","EXP_DATE","QTY","UOM"],
+  apply:["PO_NUMBER","ORDER_TYPE"],
+  hdrSame:["ORDER_TYPE"],
+  xl:null,cols:[
+  {k:"PO_NUMBER",tr:"Sipariş No (PO / ASN)",t:"text",c:"t",req:1,max:20,hdr:1,note:"Zorunlu; firma sabit SMEX46 atanır"},
+  {k:"MATERIAL",tr:"Ürün Kodu",t:"lk",l:"ARTICLE",c:"t",req:1,max:40,note:"Zorunlu; ürün listesinde tanımlı olmalı"},
+  {k:"MATERIAL_DESC",tr:"Ürün Tanımı (Kullanılmaz)",t:"text",c:"d",max:60,note:"Ürün seçilince otomatik dolar; view kullanmaz"},
+  {k:"LOT",tr:"Lot No",t:"text",c:"s",max:30,df:"*",note:"Boş bırakılırsa sistem '*' yazar"},
+  {k:"EXP_DATE",tr:"Son Kullanma Tarihi",t:"date",c:"dt",note:"GG.AA.YYYY girilir; dosyaya otomatik 'GG.AA.YYYY 00:00:00' yazılır"},
+  {k:"QTY",tr:"Miktar",t:"dec",c:"n",req:1,max:13,note:"Zorunlu; sıfırdan büyük (> 0) olmalı"},
+  {k:"UOM",tr:"Birim (Kullanılmaz)",t:"text",c:"s",max:4,note:"Birim ürün kartındaki satın alma biriminden alınır"},
+  {k:"ORDER_TYPE",tr:"Sipariş Tipi",t:"sel",l:"ORDER_TYPE",fixFb:SMEX_ORDER_TYPES,max:10,hdr:1,df:"GIN (S001)",note:"CAN ise stok yeri S003, değilse S001 olur; aynı PO'da sabit olmalı"}]},
+ /* SMEX007 – Çıkış Emri (adresli, firma TESLİMAT_1 kendiliğinden açılır; 11 alan) */
+ sm7:{uniq:["DELIVERY","MATERIAL","BATCH"],key:"MATERIAL",multi:1,semi:1,
+  clear:["MATERIAL","DESCRIPTION","BATCH","DELIV_QTY"],
+  apply:["DELIVERY","DELIV_DATE","COMPANY_NAME","COMPANY_ADDRESS","CITY","PRIORITY","ACCOUNT"],
+  hdrSame:["DELIV_DATE","COMPANY_NAME","COMPANY_ADDRESS","CITY","PRIORITY","ACCOUNT"],
+  xl:null,cols:[
+  {k:"DELIVERY",tr:"Teslimat / Sipariş No",t:"text",c:"t",req:1,max:20,hdr:1,note:"Zorunlu; TESLİMAT_1 kodlu VC_FLAG 4 firma kendiliğinden açılır"},
+  {k:"DELIV_DATE",tr:"Teslimat Tarihi",t:"date",c:"dt",hdr:1,note:"Aynı teslimatta sabit olmalı"},
+  {k:"MATERIAL",tr:"Ürün Kodu",t:"lk",l:"ARTICLE",c:"t",req:1,max:40,note:"Zorunlu; ürün listesinde tanımlı olmalı"},
+  {k:"DESCRIPTION",tr:"Ürün Tanımı",t:"text",c:"d",max:60},
+  {k:"BATCH",tr:"Lot / Parti No",t:"text",c:"s",max:30},
+  {k:"DELIV_QTY",tr:"Miktar",t:"dec",c:"n",req:1,max:13,note:"Zorunlu; sıfırdan büyük (> 0) olmalı"},
+  {k:"COMPANY_NAME",tr:"Firma Unvanı",t:"text",c:"d",max:100,hdr:1},
+  {k:"COMPANY_ADDRESS",tr:"Adres (En çok 400 krk)",t:"text",c:"d",max:400,hdr:1,note:"400 karaktere kadar alınır ve iki satıra bölünür"},
+  {k:"CITY",tr:"İl",t:"sel",l:"TR_CITY",max:40,hdr:1},
+  {k:"PRIORITY",tr:"Öncelik (1–5)",t:"sel",fix:SMEX_PRIOS,req:1,max:1,hdr:1,note:"Zorunlu; 1→90, 2→184, 3→16, 4→83, 5→35 bölge belirler"},
+  {k:"ACCOUNT",tr:"Çıkış Stok Hesabı",t:"sel",l:"STOCK_LOCATION",req:1,max:20,hdr:1,note:"Zorunlu; boşsa satır reddedilir"}]},
+ /* SMEX008 – Giriş Siparişi (beyanname + seri; 11 alan; firma sabit SMEX46) */
+ sm8:{uniq:["PO_NUMBER","MATERIAL","LOT","SERIAL_NUM"],key:"MATERIAL",multi:1,semi:1,
+  clear:["MATERIAL","MATERIAL_DESC","LOT","SERIAL_NUM","EXP_DATE","QTY","UOM"],
+  apply:["CUST_DECL_NUM","IMPORT_DATE","PO_NUMBER","ORDER_TYPE"],
+  hdrSame:["CUST_DECL_NUM","IMPORT_DATE","ORDER_TYPE"],
+  xl:null,cols:[
+  {k:"CUST_DECL_NUM",tr:"Beyanname No (BOL)",t:"text",c:"t",max:30,hdr:1,note:"BOL numarasına yazılır"},
+  {k:"IMPORT_DATE",tr:"İthalat / Ek Teslim Tarihi",t:"date",c:"dt",hdr:1,note:"GG.AA.YYYY girilir; dosyaya otomatik 'GG.AA.YYYY 00:00:00' yazılır"},
+  {k:"PO_NUMBER",tr:"Sipariş No (PO / ASN)",t:"text",c:"t",req:1,max:20,hdr:1,note:"Zorunlu; firma sabit SMEX46 atanır"},
+  {k:"MATERIAL",tr:"Ürün Kodu",t:"lk",l:"ARTICLE",c:"t",req:1,max:40,note:"Zorunlu; ürün listesinde tanımlı olmalı"},
+  {k:"MATERIAL_DESC",tr:"Ürün Tanımı (Kullanılmaz)",t:"text",c:"d",max:60},
+  {k:"LOT",tr:"Lot No",t:"text",c:"s",max:30,df:"*"},
+  {k:"SERIAL_NUM",tr:"Seri No (LOT2)",t:"text",c:"s",max:30,note:"Sistemde LOT2 alanına yazılır"},
+  {k:"EXP_DATE",tr:"Son Kullanma Tarihi",t:"date",c:"dt",note:"GG.AA.YYYY girilir; dosyaya otomatik 'GG.AA.YYYY 00:00:00' yazılır"},
+  {k:"QTY",tr:"Miktar",t:"dec",c:"n",req:1,max:13,note:"Zorunlu; sıfırdan büyük (> 0) olmalı"},
+  {k:"UOM",tr:"Birim (Kullanılmaz)",t:"text",c:"s",max:4},
+  {k:"ORDER_TYPE",tr:"Sipariş Tipi",t:"sel",l:"ORDER_TYPE",fixFb:SMEX_ORDER_TYPES,max:10,hdr:1,df:"GIN (S001)",note:"CAN ise S003, değilse S001 olur"}]},
+ /* SMEX009 – Çıkış Emri (adresli + seri + firma kodu; 13 alan) */
+ sm9:{uniq:["DELIVERY","MATERIAL","BATCH","SERIAL_NUM"],key:"MATERIAL",multi:1,semi:1,
+  clear:["MATERIAL","DESCRIPTION","BATCH","DELIV_QTY","SERIAL_NUM"],
+  apply:["DELIVERY","DELIV_DATE","COMPANY_CODE","COMPANY_NAME","COMPANY_ADDRESS","CITY","PRIORITY","ACCOUNT"],
+  hdrSame:["DELIV_DATE","COMPANY_CODE","COMPANY_NAME","COMPANY_ADDRESS","CITY","PRIORITY","ACCOUNT"],
+  xl:null,cols:[
+  {k:"DELIVERY",tr:"Teslimat / Sipariş No",t:"text",c:"t",req:1,max:20,hdr:1,note:"Zorunlu; başlıkta firma FIRMA_KODU-TESLİMAT olarak açılır"},
+  {k:"DELIV_DATE",tr:"Teslimat Tarihi",t:"date",c:"dt",hdr:1,note:"Aynı teslimatta sabit olmalı"},
+  {k:"MATERIAL",tr:"Ürün Kodu",t:"lk",l:"ARTICLE",c:"t",req:1,max:40,note:"Zorunlu; ürün listesinde tanımlı olmalı"},
+  {k:"DESCRIPTION",tr:"Ürün Tanımı",t:"text",c:"d",max:60},
+  {k:"BATCH",tr:"Lot / Parti No",t:"text",c:"s",max:30},
+  {k:"DELIV_QTY",tr:"Miktar",t:"dec",c:"n",req:1,max:13,note:"Zorunlu; sıfırdan büyük (> 0) olmalı"},
+  {k:"SERIAL_NUM",tr:"Seri No (LOT2)",t:"text",c:"s",max:30,note:"Sistemde LOT2 alanına yazılır"},
+  {k:"COMPANY_CODE",tr:"Ana Firma Kodu",t:"lk",l:"COMPANY",c:"t",req:1,max:20,hdr:1,note:"Zorunlu; başlıktaki firma FIRMA_KODU-TESLİMAT olur"},
+  {k:"COMPANY_NAME",tr:"Firma Unvanı",t:"text",c:"d",max:100,hdr:1},
+  {k:"COMPANY_ADDRESS",tr:"Adres (En çok 400 krk)",t:"text",c:"d",max:400,hdr:1},
+  {k:"CITY",tr:"İl",t:"sel",l:"TR_CITY",max:40,hdr:1},
+  {k:"PRIORITY",tr:"Öncelik (1–5)",t:"sel",fix:SMEX_PRIOS,req:1,max:1,hdr:1,note:"Zorunlu; 1–5 arası seçilir"},
+  {k:"ACCOUNT",tr:"Çıkış Stok Hesabı",t:"sel",l:"STOCK_LOCATION",req:1,max:20,hdr:1,note:"Zorunlu"}]},
+ /* SMEX010 – Ürün GTIN / PTS tipi / barkod güncelleme (4 alan) */
+ sm10:{uniq:["ARTICLE_CODE"],semi:1,
+  clear:["ARTICLE_CODE","GTIN","BARCODE"],
+  apply:["PTS_TYPE"],
+  xl:null,cols:[
+  {k:"ARTICLE_CODE",tr:"Ürün Kodu",t:"lk",l:"ARTICLE",c:"t",req:1,max:40,note:"Zorunlu; sistemde tanımlı olmalı"},
+  {k:"GTIN",tr:"Ürün Barkodu (GTIN)",t:"text",c:"t",max:40},
+  {k:"PTS_TYPE",tr:"ÜTS Dışı / Lotlu / Serili",t:"sel",fix:PTS,max:1},
+  {k:"BARCODE",tr:"Ek Birim Barkodu",t:"text",c:"t",max:40}]},
+ /* SMEX011 – Firma PTS teslim noktası güncelleme (2 alan) */
+ sm11:{uniq:["COMPANY_CODE"],semi:1,
+  clear:["COMPANY_CODE","PTS_SHIP_TO"],
+  apply:["PTS_SHIP_TO"],
+  xl:null,cols:[
+  {k:"COMPANY_CODE",tr:"Firma Kodu (Tip 4)",t:"lk",l:"COMPANY",c:"t",req:1,max:20,note:"Zorunlu; VC_FLAG 4 olarak tanımlı olmalı"},
+  {k:"PTS_SHIP_TO",tr:"PTS Teslim Noktası",t:"text",c:"t",max:40}]},
+ /* SMEX052 – Giriş Siparişi (firma ve kalem no dosyadan; 11 alan) */
+ sm52:{uniq:["ASNNO","POSNO"],key:"ARTICLECODE",multi:1,semi:1,
+  clear:["ARTICLECODE","POSNO","LOTT","SERI","SKT","QTY"],
+  apply:["ASNNO","BEYANNAME_NO","ORDERTYPE","COMPANYCODE","UOM"],
+  xl:null,cols:[
+  {k:"ASNNO",tr:"Sipariş No (ASN)",t:"text",c:"t",req:1,max:20,hdr:1,note:"Zorunlu"},
+  {k:"BEYANNAME_NO",tr:"Beyanname No (Kullanılmaz)",t:"text",c:"t",max:30,note:"View başlık ve kalemde kullanmaz"},
+  {k:"ORDERTYPE",tr:"Sipariş Tipi",t:"sel",l:"ORDER_TYPE",fixFb:SMEX_ORDER_TYPES,max:10,hdr:1,df:"GIN (S001)",note:"CAN ise stok yeri S003, değilse S001 olur"},
+  {k:"COMPANYCODE",tr:"Tedarikçi Firma Kodu",t:"lk",l:"COMPANY",c:"t",max:20,hdr:1,note:"View firma kontrolü yapmaz, doğrudan başlığa yazar"},
+  {k:"ARTICLECODE",tr:"Ürün Kodu",t:"lk",l:"ARTICLE",c:"t",req:1,max:40,note:"Zorunlu; ürün listesinde tanımlı olmalı"},
+  {k:"POSNO",tr:"Kalem No",t:"text",c:"s",max:6,note:"Dosyadan alınır; boşsa satır sırasından üretilebilir"},
+  {k:"LOTT",tr:"Lot No (LOT1)",t:"text",c:"s",max:30},
+  {k:"SERI",tr:"Seri No (Kullanılmaz)",t:"text",c:"s",max:30,note:"View başlık ve kalemde kullanmaz"},
+  {k:"SKT",tr:"Son Kullanma Tarihi",t:"date",c:"dt",note:"GG.AA.YYYY girilir; dosyaya otomatik 'GG.AA.YYYY 00:00:00' yazılır"},
+  {k:"QTY",tr:"Miktar",t:"dec",c:"n",req:1,max:13,note:"Zorunlu; sıfırdan büyük (> 0) olmalı"},
+  {k:"UOM",tr:"Ölçü Birimi",t:"sel",l:"UOM",max:4,df:"AD",note:"Dosyadan alınır"}]}
 };
 Object.assign(T.p5.xl,{DD_OPER:"DD_OPER",VAS_OPER:"VAS_OPER",BUNDLE_QTY:"BUNDLE_QTY",BOX_QTY:"BOX_QTY",PALLET_QTY:"PALLET_QTY",BUNDLE_BRC:"BUNDLE_BRC",BOX_BRC:"BOX_BRC",PALLET_BRC:"PALLET_BRC",UOM:"UOM",MODEL_TYPE:"MODEL_TYPE"});
 T.p7.xl=Object.fromEntries(T.p7.cols.map(c=>[c.k,c.k]));
@@ -1222,8 +1551,9 @@ BALL_TABS.forEach(k=>{T[k].xl=Object.fromEntries(T[k].cols.map(c=>[c.k,c.k]));})
 BCRH_TABS.forEach(k=>{T[k].xl=Object.fromEntries(T[k].cols.map(c=>[c.k,c.k]));});
 RTNM_TABS.forEach(k=>{T[k].xl=Object.fromEntries(T[k].cols.map(c=>[c.k,c.k]));});
 SFAR_TABS.forEach(k=>{T[k].xl=Object.fromEntries(T[k].cols.map(c=>[c.k,c.k]));});
-const TABS=["p5","p8","p7","p9","p6","bm1","bm2","bm3","bm4","bl1","bl2","bl3","bl4","bc1","bc2","bc3","bc4","rt1","rt2","rt3","rt4","sf1","sf2","sf3","sf4","sf5"];
-const TAB_LABELS={p5:"📦 Ürün Kartı",p8:"📏 Ürün Ölçü Kartı",p7:"🏢 Firma Kartı",p9:"📥 Giriş Siparişi",p6:"📤 Çıkış Emri",bm1:"📦 Ürün Kartı (BMED)",bm2:"🏢 Firma Kartı (BMED)",bm3:"📥 Giriş Siparişi (BMED)",bm4:"📤 Çıkış Emri (BMED)",bl1:"📦 Ürün Kartı (BALL)",bl2:"🏢 Firma Kartı (BALL)",bl3:"📥 Giriş Siparişi (BALL)",bl4:"📤 Çıkış Emri (BALL)",bc1:"🏢 Firma Kartı (BCRH)",bc2:"📦 Ürün Kartı (BCRH)",bc3:"📥 Giriş Siparişi (BCRH)",bc4:"📤 Çıkış Emri (BCRH)",rt1:"📦 Ürün Kartı (RTNM)",rt2:"🏢 Firma Kartı (RTNM)",rt3:"📥 Giriş Siparişi (RTNM)",rt4:"📤 Çıkış Emri (RTNM)",sf1:"📦 Ürün Kartı (SFAR)",sf2:"🏢 Firma Kartı (SFAR)",sf3:"📥 Giriş Siparişi – İş Emri (SFAR)",sf4:"📤 Çıkış Emri (SFAR)",sf5:"📥 Giriş Siparişi – PO (SFAR)"};
+SMEX_TABS.forEach(k=>{T[k].xl=Object.fromEntries(T[k].cols.map(c=>[c.k,c.k]));});
+const TABS=["p5","p8","p7","p9","p6","bm1","bm2","bm3","bm4","bl1","bl2","bl3","bl4","bc1","bc2","bc3","bc4","rt1","rt2","rt3","rt4","sf1","sf2","sf3","sf4","sf5","sm2","sm3","sm4","sm5","sm7","sm8","sm9","sm10","sm11","sm52"];
+const TAB_LABELS={p5:"📦 Ürün Kartı",p8:"📏 Ürün Ölçü Kartı",p7:"🏢 Firma Kartı",p9:"📥 Giriş Siparişi",p6:"📤 Çıkış Emri",bm1:"📦 Ürün Kartı (BMED)",bm2:"🏢 Firma Kartı (BMED)",bm3:"📥 Giriş Siparişi (BMED)",bm4:"📤 Çıkış Emri (BMED)",bl1:"📦 Ürün Kartı (BALL)",bl2:"🏢 Firma Kartı (BALL)",bl3:"📥 Giriş Siparişi (BALL)",bl4:"📤 Çıkış Emri (BALL)",bc1:"🏢 Firma Kartı (BCRH)",bc2:"📦 Ürün Kartı (BCRH)",bc3:"📥 Giriş Siparişi (BCRH)",bc4:"📤 Çıkış Emri (BCRH)",rt1:"📦 Ürün Kartı (RTNM)",rt2:"🏢 Firma Kartı (RTNM)",rt3:"📥 Giriş Siparişi (RTNM)",rt4:"📤 Çıkış Emri (RTNM)",sf1:"📦 Ürün Kartı (SFAR)",sf2:"🏢 Firma Kartı (SFAR)",sf3:"📥 Giriş Siparişi – İş Emri (SFAR)",sf4:"📤 Çıkış Emri (SFAR)",sf5:"📥 Giriş Siparişi – PO (SFAR)",sm2:"🏢 Firma Kartı (SMEX002)",sm3:"📦 Ürün Kartı (SMEX003)",sm4:"📤 Çıkış Emri (SMEX004)",sm5:"📥 Giriş Siparişi (SMEX005)",sm7:"📤 Çıkış Adresli (SMEX007)",sm8:"📥 Giriş Seri/Beyan. (SMEX008)",sm9:"📤 Çıkış Adres+Seri (SMEX009)",sm10:"🔄 Ürün Güncelle (SMEX010)",sm11:"🔄 Firma PTS Güncelle (SMEX011)",sm52:"📥 Giriş ASN/Kalem (SMEX052)"};
 /* Kalem no gruplama alanları: aynı gruptaki satırlar 000001'den numaralanır */
 const POSGRP={p9:["ASN_NO","COMPANY_CODE"],p6:["WORK_ORDER_NO"],bl4:["TESLIMAT"]};
 const esc=s=>String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -1281,6 +1611,7 @@ const isAppmOrg=()=>String(curOrg()||"").trim().toUpperCase()==="APPM";
 const isPgebOrg=()=>String(curOrg()||"").trim().toUpperCase()==="PGEB";
 const isRtnmOrg=()=>String(curOrg()||"").trim().toUpperCase()==="RTNM";
 const isSfarOrg=()=>String(curOrg()||"").trim().toUpperCase()==="SFAR";
+const isSmexOrg=()=>String(curOrg()||"").trim().toUpperCase()==="SMEX";
 const useBmedFormat=()=>isBmedOrg()&&($("dtrFmt")?$("dtrFmt").value==="BMED":true);
 const useBallFormat=()=>isBallOrg()&&($("dtrFmt")?$("dtrFmt").value==="BALL":true);
 const useBcrhFormat=()=>isBcrhOrg()&&($("dtrFmt")?$("dtrFmt").value==="BCRH":true);
@@ -1288,6 +1619,7 @@ const useAppmFormat=()=>isAppmOrg()&&($("dtrFmt")?$("dtrFmt").value==="APPM":tru
 const usePgebFormat=()=>isPgebOrg()&&($("dtrFmt")?$("dtrFmt").value==="PGEB":true);
 const useRtnmFormat=()=>isRtnmOrg()&&($("dtrFmt")?$("dtrFmt").value==="RTNM":true);
 const useSfarFormat=()=>isSfarOrg()&&($("dtrFmt")?$("dtrFmt").value==="SFAR":true);
+const useSmexFormat=()=>isSmexOrg()&&($("dtrFmt")?$("dtrFmt").value==="SMEX":true);
 const curProjCfg=()=>useAppmFormat()?PROJ_CFG.APPM:(usePgebFormat()?PROJ_CFG.PGEB:null);
 
 function activeCols(t){
@@ -1327,11 +1659,11 @@ function syncFmtBox(){
  const box=$("fmtBox"),sel=$("dtrFmt");
  if(!box||!sel)return;
  const org=String(curOrg()||"").trim().toUpperCase();
- if(org==="BMED"||org==="BALL"||org==="BCRH"||org==="APPM"||org==="PGEB"||org==="RTNM"||org==="SFAR"){
+ if(org==="BMED"||org==="BALL"||org==="BCRH"||org==="APPM"||org==="PGEB"||org==="RTNM"||org==="SFAR"||org==="SMEX"){
   box.style.display="";
   if(LAST_FMT_ORG!==org){
    LAST_FMT_ORG=org;
-   const lbl=org==="BMED"?"BMED Özel DTR (BMED001–004)":(org==="BALL"?"BALL Özel DTR (BALL001–004)":(org==="BCRH"?"BCRH Özel DTR (BCRH001–004)":(org==="PGEB"?"PGEB Özel DTR (PGEB001–004)":(org==="RTNM"?"RTNM Özel DTR (RTNM001–004)":(org==="SFAR"?"SFAR Özel DTR (SFAR001–005)":"APPM Özel DTR (APPM001–004)")))));
+   const lbl=org==="BMED"?"BMED Özel DTR (BMED001–004)":(org==="BALL"?"BALL Özel DTR (BALL001–004)":(org==="BCRH"?"BCRH Özel DTR (BCRH001–004)":(org==="PGEB"?"PGEB Özel DTR (PGEB001–004)":(org==="RTNM"?"RTNM Özel DTR (RTNM001–004)":(org==="SFAR"?"SFAR Özel DTR (SFAR001–005)":(org==="SMEX"?"SMEX Özel DTR (SMEX002–052)":"APPM Özel DTR (APPM001–004)"))))));
    sel.innerHTML=`<option value="${org}">${lbl}</option><option value="ALLP">Genel Format (ALLP / ALLC)</option>`;
    sel.value=org;
   }
@@ -1365,6 +1697,7 @@ const isTabAllowed=t=>{
  const bcrh=useBcrhFormat();
  const rtnm=useRtnmFormat();
  const sfar=useSfarFormat();
+ const smex=useSmexFormat();
  if(bmed&&!BMED_TABS.includes(t))return false;
  if(!bmed&&BMED_TABS.includes(t))return false;
  if(ball&&!BALL_TABS.includes(t))return false;
@@ -1375,6 +1708,8 @@ const isTabAllowed=t=>{
  if(!rtnm&&RTNM_TABS.includes(t))return false;
  if(sfar&&!SFAR_TABS.includes(t))return false;
  if(!sfar&&SFAR_TABS.includes(t))return false;
+ if(smex&&!SMEX_TABS.includes(t))return false;
+ if(!smex&&SMEX_TABS.includes(t))return false;
  return !ALLOWED_TABS||ALLOWED_TABS.includes(t);
 };
 const artMap=()=>{const o=curOrg();return (o&&isOrgAllowed(o)&&ART[o])||new Map();};
@@ -1970,7 +2305,7 @@ function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
   return `<select data-k="${c.k}"${ti}${ev}>${opts(c)}</select>`;
  }
  if(c.t==="lk"){
-  const isOrdTab=(t==="p9"||t==="p6"||t==="bm3"||t==="bm4"||t==="bl4"||t==="bc3"||t==="bc4"||t==="rt3"||t==="rt4"||t==="sf3"||t==="sf4"||t==="sf5");
+  const isOrdTab=(t==="p9"||t==="p6"||t==="bm3"||t==="bm4"||t==="bl4"||t==="bc3"||t==="bc4"||t==="rt3"||t==="rt4"||t==="sf3"||t==="sf4"||t==="sf5"||t==="sm4"||t==="sm5"||t==="sm7"||t==="sm8"||t==="sm9"||t==="sm52");
   const isCmpCol=(c.l==="COMPANY");
   const extra=isOrdTab&&isCmpCol
    ?` oninput="lkInput(this);renum('${t}')" onchange="lkShow(this);renum('${t}')"`
@@ -1978,15 +2313,17 @@ function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
   return `<input class="${c.c}" data-k="${c.k}" list="dl_${c.l}" autocomplete="off"${ti} placeholder="${esc(c.tr)}"${extra}><span class="ds"></span>`;
  }
  if(c.t==="date"){
-  const chk=(t==="p6"||t==="bl4")?"checkP6Date":((t==="bm3"||t==="bl3"||t==="bc3"||t==="rt3"||t==="sf3"||t==="sf5")?"checkBm3Dates":"checkP9Dates");
+  const chk=(t==="p6"||t==="bl4"||t==="sm7"||t==="sm9")?"checkP6Date":((t==="bm3"||t==="bl3"||t==="bc3"||t==="rt3"||t==="sf3"||t==="sf5"||t==="sm5"||t==="sm8"||t==="sm52")?"checkBm3Dates":"checkP9Dates");
   return `<input class="${c.c}" data-k="${c.k}"${ti} placeholder="GG.AA.YYYY" maxlength="10" oninput="maskDate(this);${chk}(this,false)" onchange="this.value=normDate(this.value);${chk}(this,true)" onblur="this.value=normDate(this.value);${chk}(this,false)">`;
  }
  let ev="";
  if((t==="p5"||t==="bm1"||t==="rt1")&&c.k==="ARTICLE_CODE")ev=' onchange="p5Mark(this)"';
  else if((t==="bl1"||t==="bc2")&&c.k==="MATERIAL_NUMBER")ev=' onchange="p5Mark(this)"';
  else if(t==="sf1"&&c.k==="URUN_KODU")ev=' onchange="p5Mark(this)"';
+ else if(t==="sm3"&&c.k==="ITEM_CODE")ev=' onchange="p5Mark(this)"';
  else if((t==="p7"||t==="bm2"||t==="rt2")&&c.k==="COMPANY_CODE")ev=' onchange="p7Mark(this)"';
  else if((t==="bl2"||t==="bc1"||t==="sf2")&&c.k==="FIRMA_KODU")ev=' onchange="p7Mark(this)"';
+ else if(t==="sm2"&&c.k==="CUSTOMER")ev=' onchange="p7Mark(this)"';
  else if(t==="p7"&&c.k==="CITY_CODE")ev=' onchange="onCityCodeChange(this)"';
  else if((t==="p7"||t==="rt2"||t==="sf2")&&c.k==="POSTAL_CODE")ev=' oninput="onPostalInput(this)" onchange="onPostalInput(this)"';
  else if(t==="p9"&&c.k==="ASN_NO")ev=' oninput="renum(\'p9\')" onchange="renum(\'p9\')"';
@@ -1995,7 +2332,9 @@ function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
  else if(t==="bc3"&&c.k==="ASN_NO")ev=' oninput="renum(\'bc3\')" onchange="renum(\'bc3\')"';
  else if(t==="rt3"&&c.k==="ASN_NO")ev=' oninput="renum(\'rt3\')" onchange="renum(\'rt3\')"';
  else if(t==="sf3"&&c.k==="IS_EMRI")ev=' oninput="renum(\'sf3\')" onchange="renum(\'sf3\')"';
- else if(t==="sf5"&&c.k==="PO_NUMBER")ev=' oninput="renum(\'sf5\')" onchange="renum(\'sf5\')"';
+ else if((t==="sf5"||t==="sm5"||t==="sm8")&&c.k==="PO_NUMBER")ev=` oninput="renum('${t}')" onchange="renum('${t}')"`;
+ else if(t==="sm52"&&c.k==="ASNNO")ev=' oninput="renum(\'sm52\')" onchange="renum(\'sm52\')"';
+ else if((t==="sm4"||t==="sm7"||t==="sm9")&&c.k==="DELIVERY")ev=` oninput="renum('${t}')" onchange="renum('${t}')"`;
  else if(t==="bm4"&&c.k==="SIPARIS_NO")ev=' oninput="renum(\'bm4\')" onchange="renum(\'bm4\')"';
  else if(t==="bc4"&&c.k==="SIPARIS_NO")ev=' oninput="renum(\'bc4\')" onchange="renum(\'bc4\')"';
  else if(t==="sf4"&&c.k==="SIPARIS_NO")ev=' oninput="renum(\'sf4\')" onchange="renum(\'sf4\')"';
@@ -2073,15 +2412,15 @@ function setVals(tr,o){
 const isEmpty=tr=>!Object.values(getVals(tr)).some(x=>String(x).trim()!=="");
 function copyLast(t){const r=[...tb(t).rows].reverse().find(x=>!isEmpty(x));if(!r){addRow(t);return;}
  const v=getVals(r);T[t].clear.forEach(k=>v[k]="");
- const focSel=t==="p8"?'[data-k="UOM"]':(t==="p9"||t==="p6"||t==="bc3"||t==="rt3"||t==="rt4")?'[data-k="ARTICLE_CODE"]':(t==="bm3"||t==="bm4"||t==="bl3"||t==="bc4"||t==="sf3"||t==="sf4")?'[data-k="URUN_KODU"]':t==="bl4"?'[data-k="MALZEME"]':t==="sf5"?'[data-k="MATERIAL"]':"input";
+ const focSel=t==="p8"?'[data-k="UOM"]':(t==="p9"||t==="p6"||t==="bc3"||t==="rt3"||t==="rt4")?'[data-k="ARTICLE_CODE"]':(t==="bm3"||t==="bm4"||t==="bl3"||t==="bc4"||t==="sf3"||t==="sf4")?'[data-k="URUN_KODU"]':t==="bl4"?'[data-k="MALZEME"]':(t==="sf5"||t==="sm4"||t==="sm5"||t==="sm7"||t==="sm8"||t==="sm9")?'[data-k="MATERIAL"]':t==="sm52"?'[data-k="ARTICLECODE"]':"input";
  const n=addRow(t,v);(n.querySelector(focSel)).focus();}
 function renum(t){
  const rows=[...tb(t).rows];
  rows.forEach((r,i)=>r.cells[0].textContent=i+1);
  const cntEl=$("cnt_"+t);
- if(t==="p9"||t==="p6"||t==="bm3"||t==="bm4"||t==="bl3"||t==="bl4"||t==="bc3"||t==="bc4"||t==="rt3"||t==="rt4"||t==="sf3"||t==="sf4"||t==="sf5"){
-  const ordKey=t==="bl3"?"":(t==="bl4"?"TESLIMAT":(t==="sf3"?"IS_EMRI":(t==="sf5"?"PO_NUMBER":((t==="p9"||t==="bm3"||t==="bc3"||t==="rt3")?(t==="bm3"?"ASN":"ASN_NO"):((t==="bm4"||t==="bc4"||t==="sf4")?"SIPARIS_NO":"WORK_ORDER_NO")))));
-  const qtyKey=(t==="bl3"||t==="bc4")?"QUANTITY":(t==="sf5"?"QTY":((t==="bc3"||t==="rt3"||t==="rt4")?"EXPECTED_QUANTITY":(t==="bl4"?"TESLIMAT_MIKTARI":((t==="bm3"||t==="bm4"||t==="sf3"||t==="sf4")?"MIKTAR":(t==="p9"?"QTY":"QUANTITY")))));
+ if(t==="p9"||t==="p6"||t==="bm3"||t==="bm4"||t==="bl3"||t==="bl4"||t==="bc3"||t==="bc4"||t==="rt3"||t==="rt4"||t==="sf3"||t==="sf4"||t==="sf5"||t==="sm4"||t==="sm5"||t==="sm7"||t==="sm8"||t==="sm9"||t==="sm52"){
+  const ordKey=t==="bl3"?"":(t==="bl4"?"TESLIMAT":(t==="sf3"?"IS_EMRI":((t==="sf5"||t==="sm5"||t==="sm8")?"PO_NUMBER":(t==="sm52"?"ASNNO":((t==="sm4"||t==="sm7"||t==="sm9")?"DELIVERY":((t==="p9"||t==="bm3"||t==="bc3"||t==="rt3")?(t==="bm3"?"ASN":"ASN_NO"):((t==="bm4"||t==="bc4"||t==="sf4")?"SIPARIS_NO":"WORK_ORDER_NO")))))));
+  const qtyKey=(t==="bl3"||t==="bc4")?"QUANTITY":((t==="sf5"||t==="sm5"||t==="sm8"||t==="sm52")?"QTY":((t==="sm4"||t==="sm7"||t==="sm9")?"DELIV_QTY":((t==="bc3"||t==="rt3"||t==="rt4")?"EXPECTED_QUANTITY":(t==="bl4"?"TESLIMAT_MIKTARI":((t==="bm3"||t==="bm4"||t==="sf3"||t==="sf4")?"MIKTAR":(t==="p9"?"QTY":"QUANTITY"))))));
   const ords=new Set();
   let totalQty=0, filledRows=0;
   rows.forEach(r=>{
@@ -2136,12 +2475,14 @@ function p5Codes(){
  ["bm1","rt1"].forEach(k=>{if(tb(k))[...tb(k).rows].forEach(tr=>{const c=normArt(getVals(tr).ARTICLE_CODE);if(c)s.add(c);});});
  ["bl1","bc2"].forEach(k=>{if(tb(k))[...tb(k).rows].forEach(tr=>{const c=normArt(getVals(tr).MATERIAL_NUMBER);if(c)s.add(c);});});
  if(tb("sf1"))[...tb("sf1").rows].forEach(tr=>{const c=normArt(getVals(tr).URUN_KODU);if(c)s.add(c);});
+ if(tb("sm3"))[...tb("sm3").rows].forEach(tr=>{const c=normArt(getVals(tr).ITEM_CODE);if(c)s.add(c);});
  return s;
 }
 function p7Codes(){
  const s=new Set([...tb("p7").rows].map(tr=>getVals(tr).COMPANY_CODE.trim()).filter(x=>x));
  ["bm2","rt2"].forEach(k=>{if(tb(k))[...tb(k).rows].forEach(tr=>{const c=getVals(tr).COMPANY_CODE.trim();if(c)s.add(c);});});
  ["bl2","bc1","sf2"].forEach(k=>{if(tb(k))[...tb(k).rows].forEach(tr=>{const c=getVals(tr).FIRMA_KODU.trim();if(c)s.add(c);});});
+ if(tb("sm2"))[...tb("sm2").rows].forEach(tr=>{const c=getVals(tr).CUSTOMER.trim();if(c)s.add(c);});
  return s;
 }
 function lkShow(inp){if(!inp)return;const sp=inp.nextElementSibling,v=inp.value.trim();sp.className="ds";sp.textContent="";sp.title="";
@@ -2158,7 +2499,7 @@ function lkShow(inp){if(!inp)return;const sp=inp.nextElementSibling,v=inp.value.
  const tr=inp.closest("tr");
  const autoFillName=desc=>{
   if(!tr)return;
-  const nmInp=tr.querySelector('[data-k="URUN_ADI"],[data-k="MATERIAL_DESC"]');
+  const nmInp=tr.querySelector('[data-k="URUN_ADI"],[data-k="MATERIAL_DESC"],[data-k="DESCRIPTION"]');
   if(nmInp&&!nmInp.value.trim()&&desc)nmInp.value=desc;
  };
  if(m.has(v)){const d=m.get(v)||"";sp.textContent=d||"✓ (açıklama yok)";sp.title=sp.textContent;autoFillName(d);return;}
@@ -2223,7 +2564,7 @@ function checkP9Dates(el,notify){
 function checkP6Date(el,notify){
  const tr=el&&el.closest?el.closest("tr"):el;
  if(!tr)return;
- const inp=tr.querySelector('[data-k="EXPECTEDDATE"]');
+ const inp=tr.querySelector('[data-k="EXPECTEDDATE"],[data-k="DELIV_DATE"]');
  if(!inp)return;
  inp.classList.remove("err");
  inp.title=tip(T.p6.cols.find(c=>c.k==="EXPECTEDDATE"),"p6");
@@ -2238,7 +2579,7 @@ function checkBm3Dates(el,notify){
  const tr=el&&el.closest?el.closest("tr"):el;
  if(!tr)return;
  const today=todayStart();
- const sktInp=tr.querySelector('[data-k="SKT"],[data-k="EXPIRY_DATE"],[data-k="LOT4"],[data-k="EXP_DATE"]');
+ const sktInp=tr.querySelector('[data-k="SKT"],[data-k="EXPIRY_DATE"],[data-k="LOT4"],[data-k="EXP_DATE"],[data-k="IMPORT_DATE"]');
  const uretInp=tr.querySelector('[data-k="URETIM_TARIHI"],[data-k="MFG_DATE"],[data-k="LOT5"]');
  let alertMsg="";
  if(sktInp){
@@ -2273,13 +2614,20 @@ function markRow(t,tr){
  if(t==="p5"||t==="bm1"||t==="rt1")p5Mark(tr.querySelector('[data-k="ARTICLE_CODE"]'));
  else if(t==="bl1"||t==="bc2")p5Mark(tr.querySelector('[data-k="MATERIAL_NUMBER"]'));
  else if(t==="sf1")p5Mark(tr.querySelector('[data-k="URUN_KODU"]'));
- else if(t==="p8")lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));
+ else if(t==="sm3")p5Mark(tr.querySelector('[data-k="ITEM_CODE"]'));
+ else if(t==="p8"||t==="sm10")lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));
  else if(t==="p9"||t==="rt3"){lkShow(tr.querySelector('[data-k="COMPANY_CODE"]'));lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));if(t==="p9")checkP9Dates(tr);else checkBm3Dates(tr);}
  else if(t==="p6"||t==="rt4"){lkShow(tr.querySelector('[data-k="COMPANY_CODE"]'));lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));if(t==="p6")checkP6Date(tr);}
  else if(t==="bm3"){lkShow(tr.querySelector('[data-k="FIRMA_KODU"]'));lkShow(tr.querySelector('[data-k="URUN_KODU"]'));checkBm3Dates(tr);}
  else if(t==="bm4"||t==="bc4"||t==="sf4"){lkShow(tr.querySelector('[data-k="FIRMA_KODU"]'));lkShow(tr.querySelector('[data-k="URUN_KODU"]'));}
  else if(t==="bl3"||t==="sf3"){lkShow(tr.querySelector('[data-k="URUN_KODU"]'));checkBm3Dates(tr);}
- else if(t==="sf5"){lkShow(tr.querySelector('[data-k="MATERIAL"]'));checkBm3Dates(tr);}
+ else if(t==="sf5"||t==="sm5"||t==="sm8"){lkShow(tr.querySelector('[data-k="MATERIAL"]'));checkBm3Dates(tr);}
+ else if(t==="sm4"){lkShow(tr.querySelector('[data-k="SHIP_TO_PARTY"]'));lkShow(tr.querySelector('[data-k="MATERIAL"]'));}
+ else if(t==="sm7"){lkShow(tr.querySelector('[data-k="MATERIAL"]'));checkP6Date(tr);}
+ else if(t==="sm9"){lkShow(tr.querySelector('[data-k="COMPANY_CODE"]'));lkShow(tr.querySelector('[data-k="MATERIAL"]'));checkP6Date(tr);}
+ else if(t==="sm52"){lkShow(tr.querySelector('[data-k="COMPANYCODE"]'));lkShow(tr.querySelector('[data-k="ARTICLECODE"]'));checkBm3Dates(tr);}
+ else if(t==="sm2")p7Mark(tr.querySelector('[data-k="CUSTOMER"]'));
+ else if(t==="sm11")lkShow(tr.querySelector('[data-k="COMPANY_CODE"]'));
  else if(t==="bc3"){lkShow(tr.querySelector('[data-k="ARTICLE_CODE"]'));checkBm3Dates(tr);}
  else if(t==="bl4"){lkShow(tr.querySelector('[data-k="TESLIM_ALAN"]'));lkShow(tr.querySelector('[data-k="MALZEME"]'));}
  else if(t==="bl2"||t==="bc1"||t==="sf2")p7Mark(tr.querySelector('[data-k="FIRMA_KODU"]'));
@@ -2589,6 +2937,80 @@ function validate(t){
     if(!sktD)bad("SKT",`SKT (${sktRaw}) GG.AA.YYYY biçiminde olmalı`);
     else if(sktD<todayStart())bad("SKT",`SKT (${sktRaw}) bugünden küçük olamaz`);
    }
+  }else if(t==="sm2"){
+   const code=v.CUSTOMER.trim();
+   if(code&&CMPOK&&cm.has(code))warns.push(`Satır ${n}: ${code} firma kodu sistemde zaten var`);
+  }else if(t==="sm3"){
+   const code=v.ITEM_CODE.trim();
+   if(code&&ARTOK&&(m.has(code)||m.has(normArt(code))))warns.push(`Satır ${n}: ${code} sistemde zaten var – paketleme grubunda mevcut değer korunur`);
+  }else if(t==="sm4"){
+   const code=v.MATERIAL.trim(),wo=v.DELIVERY.trim(),cmp=v.SHIP_TO_PARTY.trim(),p7=p7Codes();
+   const qVal=parseFloat(String(v.DELIV_QTY??"").trim());
+   if(String(v.DELIV_QTY??"").trim()&&(!isFinite(qVal)||qVal<=0))bad("DELIV_QTY","DELIV_QTY sıfırdan büyük (> 0) olmalı");
+   if(cmp&&CMPOK&&!cm.has(cmp)&&!p7.has(cmp))bad("SHIP_TO_PARTY",`${cmp} firma listesinde ve Firma Kartı (SMEX002) sekmesinde yok`);
+   if(code&&ARTOK&&!m.has(code)&&!m.has(normArt(code))&&!p5.has(normArt(code)))bad("MATERIAL",`${code} ürün listesinde ve Ürün Kartı (SMEX003) sekmesinde yok`);
+   if(wo){
+    if(!woHdr.has(wo))woHdr.set(wo,{v,n});
+    else{const h=woHdr.get(wo);
+     T.sm4.hdrSame.forEach(k=>{const a=String(h.v[k]??"").trim(),b=String(v[k]??"").trim();
+      if(a!==b)bad(k,`${wo} teslimatında ${k} farklı (satır ${h.n}: ${a||"(boş)"}) – aynı teslimatta bütün satırlarda aynı olmalı`);});
+    }
+   }
+  }else if(t==="sm5"||t==="sm8"){
+   const code=v.MATERIAL.trim(),po=v.PO_NUMBER.trim();
+   const qVal=parseFloat(String(v.QTY??"").trim());
+   if(String(v.QTY??"").trim()&&(!isFinite(qVal)||qVal<=0))bad("QTY","QTY sıfırdan büyük (> 0) olmalı");
+   if(code&&ARTOK&&!m.has(code)&&!m.has(normArt(code))&&!p5.has(normArt(code)))bad("MATERIAL",`${code} ürün listesinde ve Ürün Kartı (SMEX003) sekmesinde yok`);
+   if(po){
+    if(!woHdr.has(po))woHdr.set(po,{v,n});
+    else{const h=woHdr.get(po);
+     T[t].hdrSame.forEach(k=>{const a=String(h.v[k]??"").trim(),b=String(v[k]??"").trim();
+      if(a!==b)bad(k,`${po} siparişinde ${k} farklı (satır ${h.n}: ${a||"(boş)"}) – aynı PO'nun satırlarında aynı olmalı`);});
+    }
+   }
+   const expRaw=String(v.EXP_DATE??"").trim();
+   if(expRaw){
+    const expD=parseDate(expRaw);
+    if(!expD)bad("EXP_DATE",`EXP_DATE (${expRaw}) GG.AA.YYYY biçiminde olmalı`);
+    else if(expD<todayStart())bad("EXP_DATE",`EXP_DATE (${expRaw}) bugünden küçük olamaz`);
+   }
+   if(t==="sm8"){
+    const impRaw=String(v.IMPORT_DATE??"").trim();
+    if(impRaw&&!parseDate(impRaw))bad("IMPORT_DATE",`IMPORT_DATE (${impRaw}) GG.AA.YYYY biçiminde olmalı; uygun değilse başlık yazılmaz`);
+   }
+  }else if(t==="sm7"||t==="sm9"){
+   const code=v.MATERIAL.trim(),wo=v.DELIVERY.trim();
+   const qVal=parseFloat(String(v.DELIV_QTY??"").trim());
+   if(String(v.DELIV_QTY??"").trim()&&(!isFinite(qVal)||qVal<=0))bad("DELIV_QTY","DELIV_QTY sıfırdan büyük (> 0) olmalı");
+   if(code&&ARTOK&&!m.has(code)&&!m.has(normArt(code))&&!p5.has(normArt(code)))bad("MATERIAL",`${code} ürün listesinde ve Ürün Kartı (SMEX003) sekmesinde yok`);
+   if(t==="sm9"){
+    const cmp=v.COMPANY_CODE.trim(),p7=p7Codes();
+    if(cmp&&CMPOK&&!cm.has(cmp)&&!p7.has(cmp))bad("COMPANY_CODE",`${cmp} firma listesinde ve Firma Kartı (SMEX002) sekmesinde yok`);
+   }
+   if(wo){
+    if(!woHdr.has(wo))woHdr.set(wo,{v,n});
+    else{const h=woHdr.get(wo);
+     T[t].hdrSame.forEach(k=>{const a=String(h.v[k]??"").trim(),b=String(v[k]??"").trim();
+      if(a!==b)bad(k,`${wo} teslimatında ${k} farklı (satır ${h.n}: ${a||"(boş)"}) – aynı teslimatta sabit olmalı`);});
+    }
+   }
+  }else if(t==="sm10"){
+   const code=v.ARTICLE_CODE.trim();
+   if(code&&ARTOK&&!m.has(code)&&!m.has(normArt(code))&&!p5.has(normArt(code)))bad("ARTICLE_CODE",`${code} ürün listesinde yok – SMEX010 güncellemesi için ürün sistemde tanımlı olmalı`);
+  }else if(t==="sm11"){
+   const cmp=v.COMPANY_CODE.trim(),p7=p7Codes();
+   if(cmp&&CMPOK&&!cm.has(cmp)&&!p7.has(cmp))bad("COMPANY_CODE",`${cmp} firma listesinde yok – SMEX011 güncellemesi için firma VC_FLAG 4 olarak tanımlı olmalı`);
+  }else if(t==="sm52"){
+   const code=v.ARTICLECODE.trim();
+   const qVal=parseFloat(String(v.QTY??"").trim());
+   if(String(v.QTY??"").trim()&&(!isFinite(qVal)||qVal<=0))bad("QTY","QTY sıfırdan büyük (> 0) olmalı");
+   if(code&&ARTOK&&!m.has(code)&&!m.has(normArt(code))&&!p5.has(normArt(code)))bad("ARTICLECODE",`${code} ürün listesinde ve Ürün Kartı (SMEX003) sekmesinde yok`);
+   const sktRaw=String(v.SKT??"").trim();
+   if(sktRaw){
+    const sktD=parseDate(sktRaw);
+    if(!sktD)bad("SKT",`SKT (${sktRaw}) GG.AA.YYYY biçiminde olmalı`);
+    else if(sktD<todayStart())bad("SKT",`SKT (${sktRaw}) bugünden küçük olamaz`);
+   }
   }else if(t==="rt4"){
    const code=v.ARTICLE_CODE.trim(),wo=v.WORK_ORDER_NO.trim(),cmp=v.COMPANY_CODE.trim(),p7=p7Codes();
    if(wo&&/\s/.test(wo))bad("WORK_ORDER_NO","WORK_ORDER_NO içinde boşluk olamaz");
@@ -2692,8 +3114,11 @@ function validate(t){
    errs.push({row:0,key:"IS_EMRI",msg:`Dosyada ${distinctWo.size} farklı iş emri numarası (${[...distinctWo].join(", ")}) var — SFAR003'te birden fazla iş emri varsa BÜTÜN SATIRLAR reddedilir; her dosya tek iş emri içermelidir!`});
   }
  }
- if((t==="p8"||t==="p9"||t==="p6"||t==="bm3"||t==="bm4"||t==="bl1"||t==="bl3"||t==="bl4"||t==="bc2"||t==="bc3"||t==="bc4"||t==="rt3"||t==="rt4"||t==="sf3"||t==="sf4"||t==="sf5")&&!ARTOK)warns.push("Ürün listesi yüklü değil: ürün kodları sistemle karşılaştırılmadı.");
- if((t==="p7"||t==="p9"||t==="p6"||t==="bm2"||t==="bm3"||t==="bm4"||t==="bl2"||t==="bl4"||t==="bc1"||t==="bc4"||t==="rt3"||t==="rt4"||t==="sf2"||t==="sf4")&&!CMPOK)warns.push("Firma listesi yüklü değil: firma kodları sistemle karşılaştırılmadı.");
+ if((t==="p8"||t==="p9"||t==="p6"||t==="bm3"||t==="bm4"||t==="bl1"||t==="bl3"||t==="bl4"||t==="bc2"||t==="bc3"||t==="bc4"||t==="rt3"||t==="rt4"||t==="sf3"||t==="sf4"||t==="sf5"||t==="sm4"||t==="sm5"||t==="sm7"||t==="sm8"||t==="sm9"||t==="sm10"||t==="sm52")&&!ARTOK)warns.push("Ürün listesi yüklü değil: ürün kodları sistemle karşılaştırılmadı.");
+ if((t==="p7"||t==="p9"||t==="p6"||t==="bm2"||t==="bm3"||t==="bm4"||t==="bl2"||t==="bl4"||t==="bc1"||t==="bc4"||t==="rt3"||t==="rt4"||t==="sf2"||t==="sf4"||t==="sm4"||t==="sm9"||t==="sm11")&&!CMPOK)warns.push("Firma listesi yüklü değil: firma kodları sistemle karşılaştırılmadı.");
+ if((t==="sm4"||t==="sm7"||t==="sm9")&&rows.length)warns.push("Sistemde zaten olan teslimat numarası bu ekranda kontrol edilmez: teslimat numarasının projede yeni olduğundan emin olun.");
+ if((t==="sm5"||t==="sm8")&&rows.length)warns.push("Sistemde zaten olan PO numarası bu ekranda kontrol edilmez: PO numarasının yeni olduğundan ve firma SMEX46 olarak açılacağına dikkat edin.");
+ if(t==="sm9"&&rows.length)warns.push("Dikkat: SMEX009 firma view'ları yalnız son 2 günde yüklenen dosyalara bakar; hazırlanan dosya 2 gün içinde Quadronet'ten yüklenmelidir.");
  if(t==="sf1"&&rows.length)warns.push("SFAR001 ölçü (AMS) kaydı açmaz; URUN_GRUBU paketleme grubuna yazılır.");
  if(t==="sf3"&&rows.length)warns.push("SFAR003'te firma sabittir (SIFAR01), ASN projede yeni olmalıdır; SKT ve URETIM_TARIHI dosyaya 'GG.AA.YYYY 00:00:00' olarak yazılır.");
  if(t==="sf4"&&rows.length)warns.push("SFAR004 hata view'ı firmanın teslim noktası (VC_FLAG 4) olarak tanımlı olmasını ve sipariş numarasının projede yeni olmasını şart koşar.");
@@ -2741,7 +3166,7 @@ function download(t,fmt){const m=$("msg_"+t),ok=$("ok_"+t),wm=$("wm_"+t);m.textC
  const dtrCode=activeDtrCode(t);
  const fmtCell=(v,k)=>{
   const raw=String(v[k]??"").trim();
-  const isDt00=(t==="rt3"&&k==="SKT")||(t==="sf3"&&(k==="SKT"||k==="URETIM_TARIHI"))||(t==="sf5"&&k==="EXP_DATE");
+  const isDt00=(t==="rt3"&&k==="SKT")||(t==="sf3"&&(k==="SKT"||k==="URETIM_TARIHI"))||(t==="sf5"&&k==="EXP_DATE")||((t==="sm5"||t==="sm8")&&k==="EXP_DATE")||(t==="sm8"&&k==="IMPORT_DATE")||(t==="sm52"&&k==="SKT");
   if(isDt00&&raw&&/^\d{2}\.\d{2}\.\d{4}$/.test(raw))return raw+" 00:00:00";
   return raw;
  };
@@ -2764,31 +3189,31 @@ function download(t,fmt){const m=$("msg_"+t),ok=$("ok_"+t),wm=$("wm_"+t);m.textC
  }
  ok.textContent=`${rows.length} satır indirildi (${NM[t]}, proje ${curOrg()}).`;
  scheduleDraftSave();
- if(t==="p5"||t==="p7"||t==="bm1"||t==="bm2"||t==="bl1"||t==="bl2"||t==="bc1"||t==="bc2"||t==="rt1"||t==="rt2"||t==="sf1"||t==="sf2"){
+ if(t==="p5"||t==="p7"||t==="bm1"||t==="bm2"||t==="bl1"||t==="bl2"||t==="bc1"||t==="bc2"||t==="rt1"||t==="rt2"||t==="sf1"||t==="sf2"||t==="sm2"||t==="sm3"){
   syncNewLookupToDrive(t,rows);
  }}
 
 async function syncNewLookupToDrive(t,rows){
  const org=curOrg();
  if(!org)return;
- const isArt=(t==="p5"||t==="bm1"||t==="bl1"||t==="bc2"||t==="rt1"||t==="sf1");
+ const isArt=(t==="p5"||t==="bm1"||t==="bl1"||t==="bc2"||t==="rt1"||t==="sf1"||t==="sm3");
  const kind=isArt?"ARTICLE":"COMPANY";
  const mapObj=isArt?ART:CMP;
  const curMap=mapObj[org]||(mapObj[org]=new Map());
  const items=[];
  rows.forEach(v=>{
   if(isArt){
-   const rawCode=(t==="bl1"||t==="bc2")?v.MATERIAL_NUMBER:(t==="sf1"?v.URUN_KODU:v.ARTICLE_CODE);
+   const rawCode=(t==="bl1"||t==="bc2")?v.MATERIAL_NUMBER:(t==="sf1"?v.URUN_KODU:(t==="sm3"?v.ITEM_CODE:v.ARTICLE_CODE));
    const code=normArt(rawCode);
-   const desc=String(t==="bl1"?(v.MATERIAL_DESCRIPTION??""):(t==="bc2"?(v.MATERIAL_DESC??""):(t==="rt1"?(v.DESCRIPTION??""):(t==="sf1"?(v.URUN_ADI??""):(v.ARTICLE_DESCRIPTION??""))))).trim();
+   const desc=String(t==="bl1"?(v.MATERIAL_DESCRIPTION??""):(t==="bc2"?(v.MATERIAL_DESC??""):(t==="rt1"?(v.DESCRIPTION??""):(t==="sf1"?(v.URUN_ADI??""):(t==="sm3"?(v.ITEM_DESC??""):(v.ARTICLE_DESCRIPTION??"")))))).trim();
    if(!code)return;
    if(curMap.has(code)||curMap.has(String(rawCode??"").trim()))return;
    curMap.set(code,desc);
    items.push({org,code,desc});
   }else{
-   const rawCode=(t==="bl2"||t==="bc1"||t==="sf2")?v.FIRMA_KODU:v.COMPANY_CODE;
+   const rawCode=(t==="bl2"||t==="bc1"||t==="sf2")?v.FIRMA_KODU:(t==="sm2"?v.CUSTOMER:v.COMPANY_CODE);
    const code=String(rawCode??"").trim();
-   const desc=String((t==="bl2"||t==="bc1"||t==="sf2")?(v.FIRMA_UNVANI??""):(t==="rt2"?(v.DESCRIPTION??""):(v.DISPLAY_NAME||v.COMPANY_NAME_1||""))).trim();
+   const desc=String((t==="bl2"||t==="bc1"||t==="sf2")?(v.FIRMA_UNVANI??""):(t==="rt2"?(v.DESCRIPTION??""):(t==="sm2"?(v.NAME1??""):(v.DISPLAY_NAME||v.COMPANY_NAME_1||"")))).trim();
    if(!code)return;
    if(curMap.has(code))return;
    curMap.set(code,desc);
