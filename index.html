@@ -909,7 +909,7 @@ select{max-width:210px}
    <label>Kullanıcı Adı *<input id="au_u" type="text" style="width:110px" placeholder="ahmet.yilmaz" required></label>
    <label>Ad Soyad *<input id="au_n" type="text" style="width:145px" placeholder="Ahmet Yılmaz" required></label>
    <label>E-Posta *<input id="au_e" type="email" style="width:175px" placeholder="ahmet@sirket.com" required></label>
-   <label>Yetkili Projeler<span style="display:flex;gap:4px"><input id="au_o" type="text" style="width:95px" value="*" placeholder="* veya ALCO"><button type="button" onclick="openOrgPicker('au_o','Yeni Kullanıcı')">Seç</button></span></label>
+   <label>Yetkili Projeler<span style="display:flex;gap:4px"><input id="au_o" type="text" style="width:95px" value="*" placeholder="* veya ALCO" oninput="onUserOrgsChanged(this)"><button type="button" onclick="openOrgPicker('au_o','Yeni Kullanıcı')">Seç</button></span></label>
    <label>Kullanıcı Tipi<select id="au_t"><option value="0">Operasyon</option><option value="1">Müşteri</option></select></label>
    <label>Yetkili Sekmeler<span style="display:flex;gap:4px"><input id="au_s" type="text" style="width:90px" value="*" placeholder="* veya p9,p6"><button type="button" onclick="openTabPicker('au_s','Yeni Kullanıcı')">Seç</button></span></label>
    <label>Yetki Seviyesi<select id="au_a"><option value="0">Standart</option><option value="1">Yönetici</option><option value="2" class="opt-admin">Admin</option></select></label>
@@ -3664,7 +3664,7 @@ function renderAdminUsers(){
    <td><input type="text" data-f="name" style="width:140px" value="${esc(r.name)}" title="${!curIsAdmin?"Ad Soyad bilgisini yalnız Admin düzenleyebilir":""}"${disIdentity}></td>
    <td><input type="email" data-f="email" style="width:170px" value="${esc(r.email)}" title="${!curIsAdmin?"E-Posta bilgisini yalnız Admin düzenleyebilir":""}"${disIdentity}></td>
    <td>
-    <input type="text" id="${safeOrgId}" data-f="orgs" style="width:95px" value="${esc(r.orgs||"*")}"${disPerm}>
+    <input type="text" id="${safeOrgId}" data-f="orgs" style="width:95px" value="${esc(r.orgs||"*")}" oninput="onUserOrgsChanged(this)"${disPerm}>
     <button type="button" style="padding:3px 7px;font-size:11px" onclick="openOrgPicker('${safeOrgId}','${esc(r.u)}')"${disPerm}>Projeler</button>
    </td>
    <td>
@@ -3697,7 +3697,14 @@ async function adminAddUser(e){
  const email=$("au_e").value.trim();
  const orgs=$("au_o").value.trim()||"*";
  const userType=$("au_t").value;
- const tabs=$("au_s").value.trim()||"*";
+ let tabs=$("au_s").value.trim()||"*";
+ const addScope=getScopedTabsForOrgs(orgs);
+ if(addScope.isStar)tabs="*";
+ else if(tabs!=="*"){
+  const vSet=new Set(addScope.codes);
+  const fTabs=tabs.split(/[,|]+/).map(x=>x.trim().toLowerCase()).filter(c=>vSet.has(c));
+  tabs=fTabs.length?fTabs.join(","):"*";
+ }
  const admin=$("au_a").value;
  const password=$("au_p").value.trim();
  const sendMail=$("au_m").checked;
@@ -3729,7 +3736,14 @@ async function adminSaveRow(btn){
  const email=isAdminRole()?tr.querySelector('[data-f="email"]').value.trim():(prevRec?prevRec.email:tr.querySelector('[data-f="email"]').value.trim());
  const orgs=tr.querySelector('[data-f="orgs"]').value.trim()||"*";
  const userType=tr.querySelector('[data-f="userType"]').value;
- const tabs=tr.querySelector('[data-f="tabs"]').value.trim()||"*";
+ let tabs=tr.querySelector('[data-f="tabs"]').value.trim()||"*";
+ const rowScope=getScopedTabsForOrgs(orgs);
+ if(rowScope.isStar)tabs="*";
+ else if(tabs!=="*"){
+  const vSet=new Set(rowScope.codes);
+  const fTabs=tabs.split(/[,|]+/).map(x=>x.trim().toLowerCase()).filter(c=>vSet.has(c));
+  tabs=fTabs.length?fTabs.join(","):"*";
+ }
  const admin=tr.querySelector('[data-f="admin"]').value;
  if(admin==="2"&&!isAdminRole()){
   $("msg_adm").textContent="Admin yetki seviyesini yalnızca Admin verebilir.";
@@ -3794,6 +3808,54 @@ function openOrgPicker(inputId,userLabel){
 function toggleAllOrgsPick(checked){
  document.querySelectorAll(".org-chk").forEach(cb=>{cb.disabled=checked;if(checked)cb.checked=false;});
 }
+const ORG_SPECIAL_TABS={
+ BMED:BMED_TABS,
+ BALL:BALL_TABS,
+ BCRH:BCRH_TABS,
+ RTNM:RTNM_TABS,
+ SFAR:SFAR_TABS,
+ SMEX:SMEX_TABS
+};
+function getScopedTabsForOrgs(orgsRaw){
+ const s=String(orgsRaw??"").trim().toUpperCase();
+ if(!s||s==="*"||s==="ALL"||s==="HEPSI")return {isStar:true,orgs:[],codes:[...TABS]};
+ if(s==="ONAY_BEKLIYOR"||s==="PENDING"||s==="NONE"||s==="YOK")return {isStar:false,orgs:[],codes:[...STD_TABS]};
+ const orgList=s.split(/[,|]+/).map(x=>x.trim()).filter(Boolean);
+ const allowed=new Set(STD_TABS);
+ orgList.forEach(o=>{
+  const spec=ORG_SPECIAL_TABS[o];
+  if(spec)spec.forEach(t=>allowed.add(t));
+ });
+ return {isStar:false,orgs:orgList,codes:TABS.filter(c=>allowed.has(c))};
+}
+function findPairedTabInput(orgInp){
+ if(!orgInp)return null;
+ if(orgInp.id==="au_o")return $("au_s");
+ const tr=orgInp.closest("tr");
+ return tr?tr.querySelector('[data-f="tabs"]'):null;
+}
+function findPairedOrgInput(tabInp){
+ if(!tabInp)return null;
+ if(tabInp.id==="au_s")return $("au_o");
+ const tr=tabInp.closest("tr");
+ return tr?tr.querySelector('[data-f="orgs"]'):null;
+}
+function onUserOrgsChanged(orgInp){
+ const tabInp=findPairedTabInput(orgInp);
+ if(!tabInp)return;
+ const scope=getScopedTabsForOrgs(orgInp.value);
+ if(scope.isStar){
+  tabInp.value="*";
+  tabInp.title=formatTabsShort("*");
+  return;
+ }
+ const curTabs=String(tabInp.value??"").trim();
+ if(!curTabs||curTabs==="*")return;
+ const validSet=new Set(scope.codes);
+ const kept=curTabs.split(/[,|]+/).map(x=>x.trim().toLowerCase()).filter(c=>validSet.has(c));
+ tabInp.value=kept.length?kept.join(","):"*";
+ tabInp.title=formatTabsShort(tabInp.value);
+}
 function applyOrgPicker(){
  const inp=$(ORG_PICK_TARGET_ID);
  if(inp){
@@ -3803,6 +3865,7 @@ function applyOrgPicker(){
    const picked=[...document.querySelectorAll(".org-chk:checked")].map(cb=>cb.value);
    inp.value=picked.length?picked.join(","):"*";
   }
+  onUserOrgsChanged(inp);
  }
  closeOrgPicker();
 }
@@ -3813,12 +3876,35 @@ function closeOrgPicker(){
 function openTabPicker(inputId,userLabel){
  const inp=$(inputId);if(!inp)return;
  TAB_PICK_TARGET_ID=inputId;
- TAB_PICK_INITIAL=inp.value.trim();
- $("tabPickUserLbl").textContent="Kullanıcı: "+userLabel;
+ const orgInp=findPairedOrgInput(inp);
+ const orgsRaw=orgInp?orgInp.value.trim():"*";
+ const scope=getScopedTabsForOrgs(orgsRaw);
+ TAB_PICK_INITIAL=scope.isStar?"*":inp.value.trim();
+ $("tabPickUserLbl").textContent="Kullanıcı: "+userLabel+(scope.isStar?" (Proje: * — Tüm Ekranlar)":` (Proje: ${scope.orgs.join(", ")||"Yok"})`);
+ const allChk=$("tabPickAll");
+ if(scope.isStar){
+  allChk.checked=true;
+  allChk.disabled=true;
+  $("tabPickList").innerHTML='<div style="color:#1f5fa8;font-size:12px;padding:6px 2px">ℹ️ Yetkili Proje <b>*</b> olarak tanımlı olduğu için Yetkili Sekmeler otomatik olarak <b>* (Tüm Ekranlar)</b> olur.</div>';
+  $("tabPickModal").style.display="flex";
+  return;
+ }
+ allChk.disabled=false;
  const isAll=!TAB_PICK_INITIAL||TAB_PICK_INITIAL==="*";
  const selectedSet=new Set(isAll?[]:TAB_PICK_INITIAL.split(/[,|]+/).map(x=>x.trim().toLowerCase()).filter(Boolean));
- $("tabPickAll").checked=isAll;
- $("tabPickList").innerHTML=TABS.map(c=>`<label class="org-item"><input type="checkbox" class="tab-chk" value="${esc(c)}" ${!isAll&&selectedSet.has(c)?"checked":""} ${isAll?"disabled":""}> <b>${esc(TAB_LABELS[c])}</b> <span style="color:#64748b;font-size:11px">(${esc(c)})</span></label>`).join("");
+ allChk.checked=isAll;
+ const hasSpecial=scope.codes.some(c=>!STD_TABS.includes(c));
+ const scopeNote=hasSpecial
+  ?`<div style="color:#1f5fa8;font-size:11px;margin-bottom:6px;padding-bottom:4px;border-bottom:1px dashed #cbd5e1">Genel format sekmeleri + <b>${esc(scope.orgs.join(", "))}</b> özel sekmeleri listeleniyor:</div>`
+  :`<div style="color:#64748b;font-size:11px;margin-bottom:6px;padding-bottom:4px;border-bottom:1px dashed #cbd5e1">Seçili projede özel DTR formatı bulunmadığı için yalnız genel format sekmeleri listeleniyor:</div>`;
+ $("tabPickList").innerHTML=scopeNote+scope.codes.map(c=>{
+  let lbl=TAB_LABELS[c];
+  if(scope.orgs.length===1){
+   const single=scope.orgs[0];
+   if((single==="APPM"||single==="PGEB")&&["p5","p7","p9","p6"].includes(c))lbl+=` (${single})`;
+  }
+  return `<label class="org-item"><input type="checkbox" class="tab-chk" value="${esc(c)}" ${!isAll&&selectedSet.has(c)?"checked":""} ${isAll?"disabled":""}> <b>${esc(lbl)}</b> <span style="color:#64748b;font-size:11px">(${esc(c)})</span></label>`;
+ }).join("");
  $("tabPickModal").style.display="flex";
 }
 function toggleAllTabsPick(checked){
@@ -3827,12 +3913,15 @@ function toggleAllTabsPick(checked){
 function applyTabPicker(){
  const inp=$(TAB_PICK_TARGET_ID);
  if(inp){
-  if($("tabPickAll").checked){
+  const orgInp=findPairedOrgInput(inp);
+  const scope=getScopedTabsForOrgs(orgInp?orgInp.value.trim():"*");
+  if(scope.isStar||$("tabPickAll").checked){
    inp.value="*";
   }else{
    const picked=[...document.querySelectorAll(".tab-chk:checked")].map(cb=>cb.value);
    inp.value=picked.length?picked.join(","):"*";
   }
+  inp.title=formatTabsShort(inp.value);
  }
  closeTabPicker();
 }
