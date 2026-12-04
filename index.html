@@ -910,9 +910,9 @@ select{max-width:210px}
    <label>Ad Soyad *<input id="au_n" type="text" style="width:145px" placeholder="Ahmet Yılmaz" required></label>
    <label>E-Posta *<input id="au_e" type="email" style="width:175px" placeholder="ahmet@sirket.com" required></label>
    <label>Yetkili Projeler<span style="display:flex;gap:4px"><input id="au_o" type="text" style="width:95px" value="*" placeholder="* veya ALCO"><button type="button" onclick="openOrgPicker('au_o','Yeni Kullanıcı')">Seç</button></span></label>
-   <label>Kullanıcı Tipi<select id="au_t"><option value="0">Operasyon (0)</option><option value="1">Müşteri (1)</option></select></label>
+   <label>Kullanıcı Tipi<select id="au_t"><option value="0">Operasyon</option><option value="1">Müşteri</option></select></label>
    <label>Yetkili Sekmeler<span style="display:flex;gap:4px"><input id="au_s" type="text" style="width:90px" value="*" placeholder="* veya p9,p6"><button type="button" onclick="openTabPicker('au_s','Yeni Kullanıcı')">Seç</button></span></label>
-   <label>Yetki Seviyesi<select id="au_a"><option value="0">Standart (0)</option><option value="1">Yönetici (1)</option></select></label>
+   <label>Yetki Seviyesi<select id="au_a"><option value="0">Standart</option><option value="1">Yönetici</option><option value="2" class="opt-admin">Admin</option></select></label>
    <label>Şifre (boşsa otomatik)<input id="au_p" type="text" style="width:100px" placeholder="Otomatik"></label>
    <label style="flex-direction:row;align-items:center;gap:5px;padding-bottom:5px"><input id="au_m" type="checkbox" checked> Giriş maili gönder</label>
    <button type="submit" class="p">Kullanıcı Ekle</button>
@@ -1898,6 +1898,7 @@ function applyData(D,stamp,state){
  if(roleEl){
   if(isPending){roleEl.textContent="Onay Bekliyor";roleEl.style.display="inline-block";}
   else if(isCustomerMode()){roleEl.textContent="Müşteri Portalı";roleEl.style.display="inline-block";}
+  else if(isAdminRole()){roleEl.textContent="Admin";roleEl.style.display="inline-block";}
   else if(CAN_MANAGE_LK){roleEl.textContent="Operasyon Yöneticisi";roleEl.style.display="inline-block";}
   else{roleEl.textContent="Operasyon";roleEl.style.display="inline-block";}
  }
@@ -3306,11 +3307,19 @@ function parseUserType(raw,orgsRaw){
  return "0";
 }
 const isCustomerMode=()=>IS_C||CUR_USER_TYPE==="1";
-function parseManagePerm(raw){
+let CUR_ROLE_LEVEL="0";
+const isAdminRole=()=>CUR_ROLE_LEVEL==="2"||String(CUR_USER||"").trim().toLowerCase()==="admin";
+function parseRoleLevel(raw,username){
+ const u=String(username??"").trim().toLowerCase();
+ if(u==="admin")return "2";
  const s=String(raw??"").trim().toUpperCase();
- if(["1","EVET","YES","TRUE","ADMIN","YETKILI","Y"].includes(s))return true;
- if(["0","HAYIR","NO","FALSE","N",""].includes(s))return false;
- return false;
+ if(["2","ADMIN","SUPERADMIN","SYSADMIN","SISTEM YONETICISI","SİSTEM YÖNETİCİSİ"].includes(s))return "2";
+ if(["1","EVET","YES","TRUE","YONETICI","YÖNETİCİ","YETKILI","Y"].includes(s))return "1";
+ return "0";
+}
+function parseManagePerm(raw,username){
+ const lvl=parseRoleLevel(raw,username);
+ return lvl==="1"||lvl==="2";
 }
 function applyPerms(){
  const disp=CAN_MANAGE_LK?"":"none";
@@ -3324,6 +3333,12 @@ function applyPerms(){
  });
  const tabAdm=$("tab_adm");
  if(tabAdm)tabAdm.style.display=CAN_MANAGE_LK?"":"none";
+ const auA=$("au_a");
+ if(auA){
+  const optAdm=auA.querySelector('option[value="2"]');
+  if(optAdm)optAdm.style.display=isAdminRole()?"":"none";
+  if(!isAdminRole()&&auA.value==="2")auA.value="0";
+ }
 }
 function resetWorkspace(){
  TABS.forEach(t=>{
@@ -3357,7 +3372,8 @@ function startApp(auth){
  CUR_TABS_RAW=(auth.tabs||"*").trim();
  ALLOWED_ORGS=parseOrgs(auth.orgs);
  ALLOWED_TABS=parseTabs(auth.tabs);
- CAN_MANAGE_LK=!!auth.admin;
+ CUR_ROLE_LEVEL=parseRoleLevel(auth.roleLevel!==undefined?auth.roleLevel:(auth.admin?"1":"0"),auth.u);
+ CAN_MANAGE_LK=CUR_ROLE_LEVEL==="1"||CUR_ROLE_LEVEL==="2";
  updateUserTag();
  applyPerms();
  resetWorkspace();
@@ -3415,7 +3431,8 @@ async function fetchUsersList(){
   if(i===0&&["KULLANICI_ADI","USER","USERNAME","KOD"].includes(k.toUpperCase()))return;
   const userType=parseUserType(rawType,orgs);
   const tabs=rawTabs||"*";
-  const rec={u:k,p:rawP,orgs,perm,admin:parseManagePerm(perm),name,email,userType,tabs};
+  const roleLevel=parseRoleLevel(perm,k);
+  const rec={u:k,p:rawP,orgs,perm,roleLevel,admin:roleLevel==="1"||roleLevel==="2",name,email,userType,tabs};
   list.push(rec);
   map.set(k,rec);
  });
@@ -3546,17 +3563,24 @@ async function copyUserPwd(pwd,uName){
 }
 function exportAdminUsers(){
  if(!ADMIN_USERS.length){$("msg_adm").textContent="İndirilecek kullanıcı yok.";return;}
- const head=["KULLANICI_ADI","AD_SOYAD","E_POSTA","YETKILI_PROJELER","KULLANICI_TIPI","YETKILI_SEKMELER","YETKI_SEVIYESI","SIFRE"];
- const data=ADMIN_USERS.map(r=>[
-  r.u,
-  r.name,
-  r.email,
-  r.orgs||"*",
-  r.userType==="1"?"Müşteri (1)":"Operasyon (0)",
-  r.tabs||"*",
-  r.admin?"Yönetici (1)":"Standart (0)",
-  (r.u.toLowerCase()==="admin"&&CUR_USER.toLowerCase()!=="admin")?"***":r.p
- ]);
+ const canSeePwd=isAdminRole();
+ const head=canSeePwd
+  ?["KULLANICI_ADI","AD_SOYAD","E_POSTA","YETKILI_PROJELER","KULLANICI_TIPI","YETKILI_SEKMELER","YETKI_SEVIYESI","SIFRE"]
+  :["KULLANICI_ADI","AD_SOYAD","E_POSTA","YETKILI_PROJELER","KULLANICI_TIPI","YETKILI_SEKMELER","YETKI_SEVIYESI"];
+ const roleLabel=lvl=>lvl==="2"?"Admin":(lvl==="1"?"Yönetici":"Standart");
+ const data=ADMIN_USERS.map(r=>{
+  const base=[
+   r.u,
+   r.name,
+   r.email,
+   r.orgs||"*",
+   r.userType==="1"?"Müşteri":"Operasyon",
+   r.tabs||"*",
+   roleLabel(r.roleLevel)
+  ];
+  if(canSeePwd)base.push(r.p);
+  return base;
+ });
  const dt=new Date();
  const stamp=""+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+"_"+pad(dt.getHours())+pad(dt.getMinutes());
  if(typeof XLSX!=="undefined"){
@@ -3602,37 +3626,51 @@ function renderAdminUsers(){
    (r.orgs||"*").toLowerCase().includes(q);
  });
  $("admCnt").textContent=filtered.length+" / "+ADMIN_USERS.length+" kullanıcı";
+ const curIsAdmin=isAdminRole();
  $("tb_adm").innerHTML=filtered.map((r,idx)=>{
   const safeOrgId="adm_o_"+idx;
   const safeTabId="adm_s_"+idx;
   const isSelf=r.u===CUR_USER;
-  const isSuperAdmin=r.u.toLowerCase()==="admin";
-  const isCurSuperAdmin=CUR_USER.toLowerCase()==="admin";
-  const lockRow=isSuperAdmin&&!isCurSuperAdmin;
-  const lockPerm=isSuperAdmin;
+  const isRootAdmin=r.u.toLowerCase()==="admin";
+  const targetIsAdmin=r.roleLevel==="2";
+  // Admin olmayan (Yönetici) hiçbir Admin kullanıcısını düzenleyemez; hiç kimse başka Admin'e Admin yetkisi veremez
+  const lockRow=targetIsAdmin&&!curIsAdmin;
+  const lockPerm=isRootAdmin||(targetIsAdmin&&!curIsAdmin);
+  // Ad Soyad ve E-Posta: yalnızca Admin düzenleyebilir; Yönetici düzenleyemez!
+  const lockIdentity=!curIsAdmin||lockRow;
   const disRow=lockRow?" disabled":"";
+  const disIdentity=lockIdentity?" disabled":"";
   const disPerm=lockPerm?" disabled":"";
   const isPendingRow=String(r.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR";
-  const pwdCell=lockRow
-   ?'<span style="font-size:11px;color:#64748b">🔒 Korumalı</span>'
+  const pwdCell=!curIsAdmin
+   ?'<span style="font-size:11px;color:#64748b" title="Şifreleri yalnızca Admin görebilir">🔒 Yalnız Admin</span>'
    :`<span style="display:inline-flex;align-items:center;gap:4px">
       <code data-pwd="${esc(r.p)}" data-shown="0" style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:12px;min-width:56px;display:inline-block">••••••</code>
       <button type="button" style="padding:2px 6px;font-size:11px" title="Şifreyi göster" onclick="togglePwdReveal(this)">👁</button>
       <button type="button" style="padding:2px 6px;font-size:11px" title="Şifreyi kopyala" onclick="copyUserPwd('${esc(r.p)}','${esc(r.u)}')">📋</button>
      </span>`;
-  return `<tr data-u="${esc(r.u)}"${isPendingRow?' style="background:#fffbeb"':isSuperAdmin?' style="background:#f8fafc"':''}>
+  const roleOptions=curIsAdmin
+   ?`<option value="0"${r.roleLevel==="0"?" selected":""}>Standart</option>
+     <option value="1"${r.roleLevel==="1"?" selected":""}>Yönetici</option>
+     <option value="2"${r.roleLevel==="2"?" selected":""}>Admin</option>`
+   :`<option value="0"${r.roleLevel==="0"?" selected":""}>Standart</option>
+     <option value="1"${r.roleLevel==="1"?" selected":""}>Yönetici</option>${r.roleLevel==="2"?'<option value="2" selected>Admin</option>':''}`;
+  const delBtn=(!curIsAdmin||isRootAdmin)
+   ?''
+   :(isSelf?'<span style="font-size:11px;color:#777;margin-left:4px">(Aktif)</span>':`<button type="button" class="rm" style="padding:4px 8px;font-size:11px;margin-left:4px" onclick="adminDeleteRow('${esc(r.u)}')">Sil</button>`);
+  return `<tr data-u="${esc(r.u)}"${isPendingRow?' style="background:#fffbeb"':targetIsAdmin?' style="background:#f8fafc"':''}>
    <td>${idx+1}</td>
-   <td style="font-weight:600;padding:0 8px">${esc(r.u)}${isSuperAdmin?' <span style="display:inline-block;background:#1f5fa8;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">🔒 Sistem Yöneticisi</span>':''}${isPendingRow?' <span style="display:inline-block;background:#f59e0b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">Onay Bekliyor</span>':''}</td>
-   <td><input type="text" data-f="name" style="width:140px" value="${esc(r.name)}"${disRow}></td>
-   <td><input type="email" data-f="email" style="width:170px" value="${esc(r.email)}"${disRow}></td>
+   <td style="font-weight:600;padding:0 8px">${esc(r.u)}${targetIsAdmin?' <span style="display:inline-block;background:#1f5fa8;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">🛡️ Admin</span>':''}${isPendingRow?' <span style="display:inline-block;background:#f59e0b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">Onay Bekliyor</span>':''}</td>
+   <td><input type="text" data-f="name" style="width:140px" value="${esc(r.name)}" title="${!curIsAdmin?"Ad Soyad bilgisini yalnız Admin düzenleyebilir":""}"${disIdentity}></td>
+   <td><input type="email" data-f="email" style="width:170px" value="${esc(r.email)}" title="${!curIsAdmin?"E-Posta bilgisini yalnız Admin düzenleyebilir":""}"${disIdentity}></td>
    <td>
     <input type="text" id="${safeOrgId}" data-f="orgs" style="width:95px" value="${esc(r.orgs||"*")}"${disPerm}>
     <button type="button" style="padding:3px 7px;font-size:11px" onclick="openOrgPicker('${safeOrgId}','${esc(r.u)}')"${disPerm}>Projeler</button>
    </td>
    <td>
     <select data-f="userType"${disPerm}>
-     <option value="0"${r.userType!=="1"?" selected":""}>Operasyon (0)</option>
-     <option value="1"${r.userType==="1"?" selected":""}>Müşteri (1)</option>
+     <option value="0"${r.userType!=="1"?" selected":""}>Operasyon</option>
+     <option value="1"${r.userType==="1"?" selected":""}>Müşteri</option>
     </select>
    </td>
    <td>
@@ -3640,16 +3678,13 @@ function renderAdminUsers(){
     <button type="button" style="padding:3px 7px;font-size:11px" onclick="openTabPicker('${safeTabId}','${esc(r.u)}')"${disPerm}>Sekmeler</button>
    </td>
    <td>
-    <select data-f="admin"${disPerm}>
-     <option value="0"${!r.admin?" selected":""}>Standart (0)</option>
-     <option value="1"${r.admin?" selected":""}>Yönetici (1)</option>
-    </select>
+    <select data-f="admin"${disPerm}>${roleOptions}</select>
    </td>
    <td>${pwdCell}</td>
    <td><input type="text" data-f="pwd" style="width:95px" placeholder="${lockRow?"Korumalı":"Değişmeyecek"}"${disRow}></td>
    <td>
     ${lockRow?'<span style="font-size:11px;color:#64748b">🔒 Korumalı</span>':`<button type="button" class="p" style="padding:4px 9px;font-size:11px" onclick="adminSaveRow(this)">${isPendingRow?"Onayla & Kaydet":"Kaydet"}</button>`}
-    ${isSuperAdmin?'':(isSelf?'<span style="font-size:11px;color:#777;margin-left:4px">(Aktif)</span>':`<button type="button" class="rm" style="padding:4px 8px;font-size:11px;margin-left:4px" onclick="adminDeleteRow('${esc(r.u)}')">Sil</button>`)}
+    ${delBtn}
    </td>
   </tr>`;
  }).join("");
@@ -3668,6 +3703,7 @@ async function adminAddUser(e){
  const sendMail=$("au_m").checked;
  const btn=e.target.querySelector('button[type="submit"]');
  if(username.includes(" ")||username.includes(",")){$("msg_adm").textContent="Kullanıcı adında boşluk veya virgül olamaz.";return;}
+ if(admin==="2"&&!isAdminRole()){$("msg_adm").textContent="Admin yetki seviyesini yalnızca Admin tanımlayabilir.";return;}
  btn.disabled=true;btn.textContent="Ekleniyor...";
  try{
   const data=await callAuthApi({action:"register",username,name,email,orgs,userType,tabs,admin,password,sendMail});
@@ -3683,18 +3719,23 @@ async function adminAddUser(e){
 async function adminSaveRow(btn){
  const tr=btn.closest("tr");
  const username=tr.dataset.u;
- if(username.toLowerCase()==="admin"&&CUR_USER.toLowerCase()!=="admin"){
-  $("msg_adm").textContent="Sistem yöneticisi (admin) hesabı korumalıdır; değişiklik yapılamaz.";
+ const prevRec=ADMIN_USERS.find(x=>x.u===username);
+ const targetIsAdmin=prevRec&&prevRec.roleLevel==="2";
+ if((username.toLowerCase()==="admin"||targetIsAdmin)&&!isAdminRole()){
+  $("msg_adm").textContent="Admin yetkisindeki hesapları yalnızca Admin düzenleyebilir.";
   return;
  }
- const name=tr.querySelector('[data-f="name"]').value.trim();
- const email=tr.querySelector('[data-f="email"]').value.trim();
+ const name=isAdminRole()?tr.querySelector('[data-f="name"]').value.trim():(prevRec?prevRec.name:tr.querySelector('[data-f="name"]').value.trim());
+ const email=isAdminRole()?tr.querySelector('[data-f="email"]').value.trim():(prevRec?prevRec.email:tr.querySelector('[data-f="email"]').value.trim());
  const orgs=tr.querySelector('[data-f="orgs"]').value.trim()||"*";
  const userType=tr.querySelector('[data-f="userType"]').value;
  const tabs=tr.querySelector('[data-f="tabs"]').value.trim()||"*";
  const admin=tr.querySelector('[data-f="admin"]').value;
+ if(admin==="2"&&!isAdminRole()){
+  $("msg_adm").textContent="Admin yetki seviyesini yalnızca Admin verebilir.";
+  return;
+ }
  const newPassword=tr.querySelector('[data-f="pwd"]').value.trim();
- const prevRec=ADMIN_USERS.find(x=>x.u===username);
  const wasPending=prevRec&&String(prevRec.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR";
  const nowApproved=wasPending&&orgs.trim().toUpperCase()!=="ONAY_BEKLIYOR";
  $("msg_adm").textContent="";$("ok_adm").textContent="";
@@ -3705,6 +3746,8 @@ async function adminSaveRow(btn){
   $("ok_adm").textContent=data.message||"Kullanıcı güncellendi.";
   if(username===CUR_USER){
    CUR_NAME=name;CUR_EMAIL=email;CUR_ORGS_RAW=orgs;CUR_USER_TYPE=userType;CUR_TABS_RAW=tabs;
+   CUR_ROLE_LEVEL=parseRoleLevel(admin,username);
+   CAN_MANAGE_LK=CUR_ROLE_LEVEL==="1"||CUR_ROLE_LEVEL==="2";
    ALLOWED_ORGS=parseOrgs(orgs);ALLOWED_TABS=parseTabs(tabs);
    updateUserTag();applyPerms();applyData(DATA,"");
   }
@@ -3716,8 +3759,12 @@ async function adminSaveRow(btn){
  }
 }
 async function adminDeleteRow(username){
+ if(!isAdminRole()){
+  $("msg_adm").textContent="Kullanıcı silme işlemini yalnızca Admin yapabilir.";
+  return;
+ }
  if(String(username||"").trim().toLowerCase()==="admin"){
-  $("msg_adm").textContent="Sistem yöneticisi (admin) hesabı hiç kimse tarafından silinemez.";
+  $("msg_adm").textContent="Ana sistem yöneticisi (admin) hesabı silinemez.";
   return;
  }
  if(!confirm(`"${username}" kullanıcısını kalıcı olarak silmek istediğinize emin misiniz?`))return;
@@ -3803,7 +3850,7 @@ async function doLogin(e){
   const {map}=await fetchUsersList();
   if(map.has(u)&&map.get(u).p===p){
    const infoU=map.get(u);
-   const auth={u,orgs:infoU.orgs,admin:infoU.admin,name:infoU.name,email:infoU.email,userType:infoU.userType,tabs:infoU.tabs};
+   const auth={u,orgs:infoU.orgs,roleLevel:infoU.roleLevel,admin:infoU.admin,name:infoU.name,email:infoU.email,userType:infoU.userType,tabs:infoU.tabs};
    sessionStorage.setItem(AUTH_KEY,JSON.stringify(auth));
    $("lp").value="";
    startApp(auth);
@@ -3818,7 +3865,7 @@ async function doLogin(e){
 }
 function doLogout(){
  sessionStorage.removeItem(AUTH_KEY);
- CUR_USER="";CUR_NAME="";CUR_EMAIL="";CUR_ORGS_RAW="";CUR_USER_TYPE="0";CUR_TABS_RAW="*";ALLOWED_ORGS=null;ALLOWED_TABS=null;CAN_MANAGE_LK=false;
+ CUR_USER="";CUR_NAME="";CUR_EMAIL="";CUR_ORGS_RAW="";CUR_USER_TYPE="0";CUR_TABS_RAW="*";CUR_ROLE_LEVEL="0";ALLOWED_ORGS=null;ALLOWED_TABS=null;CAN_MANAGE_LK=false;
  updateUserTag();
  applyPerms();
  resetWorkspace();
