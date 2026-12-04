@@ -674,12 +674,12 @@ const T={
   {k:"COUNTRY_PURCHASE",tr:"Satın Alındığı Ülke",t:"sel",l:"COUNTRY",max:3},
   {k:"COUNTRY_IMPORT",tr:"Üretildiği Ülke (Menşei)",t:"sel",l:"COUNTRY",df:"TR"},
   {k:"DD_OPER",tr:"Karekod Durumu",t:"sel",fix:DDO,df:"1"},
-  {k:"BUNDLE_QTY",tr:"Demet İçi Adet",t:"dec",c:"n",max:13,proj:"APPM",note:"APPM001'de sistem ölçü kartına aktarmaz; boş bırakılabilir"},
-  {k:"BOX_QTY",tr:"Koli İçi Adet",t:"dec",c:"n",max:13,proj:"APPM",note:"APPM001'de sistem ölçü kartına aktarmaz; boş bırakılabilir"},
-  {k:"PALLET_QTY",tr:"Palet İçi Adet",t:"dec",c:"n",max:13,proj:"APPM",note:"APPM001'de sistem ölçü kartına aktarmaz; boş bırakılabilir"},
-  {k:"BUNDLE_BRC",tr:"Demet Barkodu",t:"text",c:"t",max:40,proj:"APPM",note:"APPM001'de boş bırakılabilir"},
-  {k:"BOX_BRC",tr:"Koli Barkodu",t:"text",c:"t",max:40,proj:"APPM",note:"APPM001'de boş bırakılabilir"},
-  {k:"PALLET_BRC",tr:"Palet Barkodu",t:"text",c:"t",max:40,proj:"APPM",note:"APPM001'de boş bırakılabilir"},
+  {k:"BUNDLE_QTY",tr:"Demet İçi Adet",t:"dec",c:"n",max:13,proj:["APPM","PGEB"],note:"Dolu ise BUND ölçü kartı açılır"},
+  {k:"BOX_QTY",tr:"Koli İçi Adet",t:"dec",c:"n",max:13,proj:["APPM","PGEB"],note:"Dolu ise BOX ölçü kartı açılır"},
+  {k:"PALLET_QTY",tr:"Palet İçi Adet",t:"dec",c:"n",max:13,proj:["APPM","PGEB"],note:"Dolu ise PAL ölçü kartı açılır"},
+  {k:"BUNDLE_BRC",tr:"Demet Barkodu",t:"text",c:"t",max:40,proj:["APPM","PGEB"],note:"BUND ölçüsü için barkod"},
+  {k:"BOX_BRC",tr:"Koli Barkodu",t:"text",c:"t",max:40,proj:["APPM","PGEB"],note:"BOX ölçüsü için barkod"},
+  {k:"PALLET_BRC",tr:"Palet Barkodu",t:"text",c:"t",max:40,proj:["APPM","PGEB"],note:"PAL ölçüsü için barkod"},
   {k:"UOM",tr:"Temel Birim",t:"sel",max:4,df:"PCE"},
   {k:"MODEL_TYPE",tr:"Model Tipi",t:"sel"}]},
  p8:{uniq:["ARTICLE_CODE","UOM"],
@@ -985,17 +985,31 @@ const PROJ_CFG={
   apply:{
    p6:["WORK_ORDER_NO","COMPANY_CODE","FROM_ACCOUNT_NO","EXPECTEDDATE","PONR","PRIORITY"]
   }
+ },
+ PGEB:{
+  label:"PGEB Özel DTR (PGEB001–004)",
+  noOrgCol:true,
+  dtr:{p5:"PGEB001",p6:"PGEB002",p7:"PGEB003",p9:"PGEB004"},
+  order:{
+   p5:["ARTICLE_CODE","ARTICLE_DESCRIPTION","OLD_ARTICLE_CODE","GTIN","SEVKONCELIK","ARTICLE_GROUP","ARTICLE_TYPE","ARTICLE_CATEGORY","PACKAGING_GROUP","MIAD_CHECK","SHELF_LIFE","DD_OPER","VAS_OPER","BUNDLE_QTY","BOX_QTY","PALLET_QTY","BUNDLE_BRC","BOX_BRC","PALLET_BRC","UOM","MODEL_TYPE"]
+  },
+  hide:{
+   p5:["PTS_TYPE","PROJ_ID","COUNTRY_PURCHASE","COUNTRY_IMPORT"],
+   p7:["DISTRICT"]
+  }
  }
 };
 const isBmedOrg=()=>String(curOrg()||"").trim().toUpperCase()==="BMED";
 const isBallOrg=()=>String(curOrg()||"").trim().toUpperCase()==="BALL";
 const isBcrhOrg=()=>String(curOrg()||"").trim().toUpperCase()==="BCRH";
 const isAppmOrg=()=>String(curOrg()||"").trim().toUpperCase()==="APPM";
+const isPgebOrg=()=>String(curOrg()||"").trim().toUpperCase()==="PGEB";
 const useBmedFormat=()=>isBmedOrg()&&($("dtrFmt")?$("dtrFmt").value==="BMED":true);
 const useBallFormat=()=>isBallOrg()&&($("dtrFmt")?$("dtrFmt").value==="BALL":true);
 const useBcrhFormat=()=>isBcrhOrg()&&($("dtrFmt")?$("dtrFmt").value==="BCRH":true);
 const useAppmFormat=()=>isAppmOrg()&&($("dtrFmt")?$("dtrFmt").value==="APPM":true);
-const curProjCfg=()=>useAppmFormat()?PROJ_CFG.APPM:null;
+const usePgebFormat=()=>isPgebOrg()&&($("dtrFmt")?$("dtrFmt").value==="PGEB":true);
+const curProjCfg=()=>useAppmFormat()?PROJ_CFG.APPM:(usePgebFormat()?PROJ_CFG.PGEB:null);
 
 function activeCols(t){
  const cfg=curProjCfg();
@@ -1005,7 +1019,7 @@ function activeCols(t){
  }
  const orgCode=String(curOrg()||"").trim().toUpperCase();
  const hideSet=new Set((cfg.hide&&cfg.hide[t])||[]);
- let cols=base.filter(c=>(!c.proj||c.proj===orgCode)&&!hideSet.has(c.k));
+ let cols=base.filter(c=>(!c.proj||(Array.isArray(c.proj)?c.proj.includes(orgCode):c.proj===orgCode))&&!hideSet.has(c.k));
  const ord=(cfg.order&&cfg.order[t])||null;
  if(ord){
   const byK=new Map(cols.map(c=>[c.k,c]));
@@ -1034,11 +1048,11 @@ function syncFmtBox(){
  const box=$("fmtBox"),sel=$("dtrFmt");
  if(!box||!sel)return;
  const org=String(curOrg()||"").trim().toUpperCase();
- if(org==="BMED"||org==="BALL"||org==="BCRH"||org==="APPM"){
+ if(org==="BMED"||org==="BALL"||org==="BCRH"||org==="APPM"||org==="PGEB"){
   box.style.display="";
   if(LAST_FMT_ORG!==org){
    LAST_FMT_ORG=org;
-   const lbl=org==="BMED"?"BMED Özel DTR (BMED001–004)":(org==="BALL"?"BALL Özel DTR (BALL001–004)":(org==="BCRH"?"BCRH Özel DTR (BCRH001–004)":"APPM Özel DTR (APPM001–004)"));
+   const lbl=org==="BMED"?"BMED Özel DTR (BMED001–004)":(org==="BALL"?"BALL Özel DTR (BALL001–004)":(org==="BCRH"?"BCRH Özel DTR (BCRH001–004)":(org==="PGEB"?"PGEB Özel DTR (PGEB001–004)":"APPM Özel DTR (APPM001–004)")));
    sel.innerHTML=`<option value="${org}">${lbl}</option><option value="ALLP">Genel Format (ALLP / ALLC)</option>`;
    sel.value=org;
   }
@@ -2294,13 +2308,20 @@ function validate(t){
  if(t==="bc2"&&rows.length)warns.push("BCRH002'de mevcut ürün varsa güncellenmez (tip, kategori ve paketleme grubu korunur); yalnızca yeni ölçü birimleri eklenir.");
  if(t==="bl3"&&rows.length)warns.push("BALL003'te üretim tarihi (MFG_DATE) GG.AA.YYYY biçiminde olmalı; hatalı biçimde girilirse kalem hata vermeden sessizce düşer.");
  if(t==="bc3"&&rows.length)warns.push("BCRH003 hata view'ı pasif olduğundan ASN tekrarı ve lot tipi kuralları bu ekranda kontrol edildi; aynı ASN ile ikinci kez yüklemeyin.");
+ if(usePgebFormat()&&t==="p5"&&rows.length){
+  warns.push("PGEB001'de miktarı boş olan BOX / BUND / PAL birimleri ölçü kartına -999999 yazılmaması için boş gönderilir; sıfırla başlayan ürün kodlarında ürün kartı sıfırları silerken ölçü kartları sıfırlı yazar.");
+ }
  if((t==="p9"||t==="bm3")&&rows.length){
   if(useAppmFormat()&&t==="p9")warns.push("APPM003 sistemde zaten olan ASN numarasını reddetmez: aynı ASN ile ikinci kez yükleme yapmamaya dikkat edin.");
+  else if(usePgebFormat()&&t==="p9")warns.push("PGEB004 sistemde zaten olan ASN numarasını reddetmez: aynı ASN ile ikinci kez yükleme yapmamaya dikkat edin.");
   else warns.push(isCustomerMode()
    ?"Bu yüklemede sistemde zaten olan sipariş no kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin."
    :"Sistemde zaten olan sipariş no ile gelen satırlar yüklemede reddedilir: sipariş no yeni olmalı.");
  }
- if((t==="p6"||t==="bm4"||t==="bl4"||t==="bc4")&&rows.length)warns.push("Sistemde zaten olan çıkış emri no bu ekranda kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin.");
+ if((t==="p6"||t==="bm4"||t==="bl4"||t==="bc4")&&rows.length){
+  if(usePgebFormat()&&t==="p6")warns.push("PGEB002'de LOT1 boşsa ya da sistemde eşleşen lot kaydı yoksa çıkış emri lotsuz olarak açılır; mükerrer sipariş no sistem tarafından reddedilmez.");
+  else warns.push("Sistemde zaten olan çıkış emri no bu ekranda kontrol edilmez: aynı sipariş no ile ikinci kez yüklemeyin.");
+ }
  if(t==="bm4"&&rows.length)warns.push("BMED004 hata view'ı firmanın sistemde teslim noktası (VC_FLAG 4) olarak tanımlı olmasını şart koşar.");
  if(t==="bc4"&&rows.length)warns.push("BCRH004 hata view'ı firmanın sistemde teslim noktası (VC_FLAG 4) olarak tanımlı olmasını şart koşar.");
  if(t==="bl4"&&rows.length){
