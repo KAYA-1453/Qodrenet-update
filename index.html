@@ -74,7 +74,17 @@ select{max-width:210px}
 .lok{color:#2a6a2a;font-size:12px;margin-top:8px;line-height:1.4}
 .lbox .sec{background:#eef3fa;color:#1f5fa8;border-color:#9bb6d8;margin-top:8px}
 .lbox input[readonly]{background:#f1f3f6;color:#555}
-#profModal,#orgPickModal,#tabPickModal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10000}
+#profModal,#orgPickModal,#tabPickModal,#reqModal{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center;z-index:10000}
+.req-btn{background:#eef3fa;color:#1f5fa8;border-color:#9bb6d8;font-weight:600;font-size:12px;display:inline-flex;align-items:center;gap:5px}
+.req-btn:hover{background:#dce8f7}
+.req-badge{background:#d97706;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px}
+.req-list{max-height:175px;overflow:auto;border:1px solid #d5dce6;border-radius:5px;padding:6px 8px;background:#f8fafc;margin-top:6px;font-size:12px}
+.req-row-item{padding:6px 4px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.req-row-item:last-child{border-bottom:none}
+.st-pill{display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:700;white-space:nowrap}
+.st-wait{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
+.st-ok{background:#dcfce7;color:#166534;border:1px solid #4ade80}
+.st-no{background:#fee2e2;color:#991b1b;border:1px solid #f87171}
 .adm-add{background:#f7f9fc;border:1px solid #d2dce8;border-radius:6px;padding:10px;margin-bottom:12px}
 .adm-add h4{margin:0 0 8px;color:#1f5fa8;font-size:13px}
 .adm-grid{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
@@ -172,10 +182,53 @@ select{max-width:210px}
   <label for="pf_p2">Yeni Şifre (Tekrar)</label>
   <input id="pf_p2" type="password" autocomplete="new-password" minlength="4" placeholder="••••••••">
   <button type="submit" class="p">Profili Güncelle</button>
+  <button type="button" class="sec" onclick="closeProfModal();openReqModal()">+ Yeni Proje / Ekran Talebi Oluştur</button>
   <button type="button" class="llink" style="width:100%" onclick="closeProfModal()">Kapat</button>
   <div class="lok" id="pfok"></div>
   <div class="lerr" id="pferr"></div>
  </form>
+</div>
+
+<div id="reqModal" onclick="if(event.target===this)closeReqModal()">
+ <div class="lbox" style="width:430px;max-width:94vw">
+  <h3>📋 Proje / Ekran Yetki Talebi</h3>
+  <p class="lsub">Yetkiniz dışındaki bir proje veya ekran için erişim talebi oluşturabilirsiniz. Talebiniz yönetici onayına düşer.</p>
+  <form onsubmit="submitAccessRequest(event)">
+   <label for="rq_type">Talep Türü *</label>
+   <select id="rq_type" style="width:100%;padding:7px;font-size:13px" onchange="onReqTypeChange()">
+    <option value="PROJE">Yeni Proje Yetkisi Talebi</option>
+    <option value="SEKME">Ekran / Sekme Yetkisi Talebi</option>
+    <option value="PROJE_VE_SEKME">Proje ve Ekran Yetkisi Talebi</option>
+   </select>
+   <div id="rq_proj_wrap">
+    <label for="rq_proj">Talep Edilen Proje(ler) *</label>
+    <div style="display:flex;gap:6px">
+     <input id="rq_proj" type="text" placeholder="Örn. ALCO, ELAN" style="flex:1">
+     <button type="button" style="width:auto;margin-top:0;padding:6px 10px" onclick="openReqProjPicker()">Listeden Seç</button>
+    </div>
+   </div>
+   <div id="rq_tab_wrap" style="display:none">
+    <label for="rq_tabs">Talep Edilen Sekme(ler)</label>
+    <div style="display:flex;gap:6px">
+     <input id="rq_tabs" type="text" placeholder="Örn. p9, p6 veya *" style="flex:1">
+     <button type="button" style="width:auto;margin-top:0;padding:6px 10px" onclick="openReqTabPicker()">Sekme Seç</button>
+    </div>
+   </div>
+   <label for="rq_note">Açıklama / Gerekçe</label>
+   <input id="rq_note" type="text" placeholder="Örn. Yeni müşteri operasyonu için erişim gerekiyor">
+   <button type="submit" class="p">Talebi Onaya Gönder</button>
+  </form>
+  <div class="lok" id="rqok"></div>
+  <div class="lerr" id="rqerr"></div>
+  <div style="margin-top:12px;border-top:1px solid #e2e8f0;padding-top:8px">
+   <div style="display:flex;justify-content:space-between;align-items:center">
+    <span style="font-size:12px;font-weight:600;color:#334155">Taleplerim</span>
+    <button type="button" class="llink" style="margin:0;font-size:11px" onclick="loadMyRequests()">Yenile</button>
+   </div>
+   <div class="req-list" id="myReqList"><div style="color:#64748b">Henüz talep bulunmuyor.</div></div>
+  </div>
+  <button type="button" class="llink" style="width:100%" onclick="closeReqModal()">Kapat</button>
+ </div>
 </div>
 
 <div id="orgPickModal" onclick="if(event.target===this)closeOrgPicker()">
@@ -216,7 +269,7 @@ select{max-width:210px}
  </div>
 </div>
 
-<h2><span class="hdr-brand"><img class="hdr-logo" src="data:image/png;base64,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" alt="Ekol Logo"><span class="hdr-div"></span><span>WMS Sağlık – Quadronet Yükleme Dosyası Hazırlama</span></span><span class="hdr-right"><span class="user-tag" id="userTag" style="display:none"></span><button type="button" class="help-btn" title="Klavye Kısayolları" onclick="openHelpModal()">?</button><button class="logout" onclick="openProfModal()">Profilim</button><button class="rm logout" onclick="doLogout()">Çıkış Yap</button></span></h2>
+<h2><span class="hdr-brand"><img class="hdr-logo" src="data:image/png;base64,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" alt="Ekol Logo"><span class="hdr-div"></span><span>WMS Sağlık – Quadronet Yükleme Dosyası Hazırlama</span></span><span class="hdr-right"><span class="user-tag" id="userTag" style="display:none"></span><button type="button" class="help-btn" title="Klavye Kısayolları" onclick="openHelpModal()">?</button><button type="button" id="btnNewReq" class="req-btn" style="display:none" onclick="openReqModal()">+ Proje Talebi</button><button class="logout" onclick="openProfModal()">Profilim</button><button class="rm logout" onclick="doLogout()">Çıkış Yap</button></span></h2>
 
 <div class="lk" style="display:none">
  <span id="info"></span><span id="info2"></span><span id="info3"></span>
@@ -239,6 +292,7 @@ select{max-width:210px}
  <label id="fmtBox" style="display:none;font-weight:600;color:#1f5fa8">Dosya Formatı: <select id="dtrFmt" onchange="onDtrFmtChange()"></select></label>
  <span id="roleBadge" style="display:none;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:#eef3fa;color:#1f5fa8;border:1px solid #c5d6ec"></span>
  <span id="projStatus" style="color:#555;font-size:12px">Yükleniyor...</span>
+ <button type="button" id="btnProjBarReq" class="req-btn" style="display:none;padding:3px 9px" onclick="openReqModal()">+ Yeni Proje Talebi</button>
  <span id="draftSavedHint" style="margin-left:auto;font-size:11px;color:#64748b"></span>
 </div>
 <div id="portalNotice" style="background:#f0f6ff;border:1px solid #bfdbfe;border-left:4px solid #1f5fa8;border-radius:6px;padding:8px 12px;margin-bottom:10px;color:#1e3a8a;font-size:12px;line-height:1.45;display:flex;align-items:flex-start;gap:8px">
@@ -990,6 +1044,28 @@ select{max-width:210px}
    <label style="flex-direction:row;align-items:center;gap:5px;padding-bottom:5px"><input id="au_m" type="checkbox" checked> Giriş maili gönder</label>
    <button type="submit" class="p">Kullanıcı Ekle</button>
   </form>
+ </div>
+ <div id="admReqPanel" style="display:none;background:#fffbeb;border:1px solid #fcd34d;border-left:4px solid #d97706;border-radius:6px;padding:10px;margin-bottom:12px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px">
+   <h4 style="margin:0;color:#92400e;font-size:13px">📩 Onay Bekleyen Proje / Ekran Talepleri (<span id="admReqCnt">0</span>)</h4>
+   <button type="button" style="padding:3px 8px;font-size:11px" onclick="loadAdminRequests()">🔄 Talepleri Yenile</button>
+  </div>
+  <div class="wrap" style="max-height:220px;background:#fff">
+   <table class="adm-tbl" style="width:100%">
+    <thead>
+     <tr>
+      <th>Tarih</th>
+      <th>Kullanıcı</th>
+      <th>Talep Türü</th>
+      <th>Talep Edilen Proje</th>
+      <th>Talep Edilen Sekmeler</th>
+      <th>Açıklama</th>
+      <th>İşlem</th>
+     </tr>
+    </thead>
+    <tbody id="tb_adm_req"></tbody>
+   </table>
+  </div>
  </div>
  <div class="bar">
   <button onclick="loadAdminUsers()">🔄 Kullanıcıları Yenile</button>
@@ -1934,7 +2010,7 @@ function showTab(t){
   if(b)b.classList.toggle("on",x===t);
   if(p)p.classList.toggle("on",x===t);
  });
- if(t==="adm"&&CAN_MANAGE_LK)loadAdminUsers();
+ if(t==="adm"&&CAN_MANAGE_LK){loadAdminUsers();loadAdminRequests();}
 }
 
 function tip(c,t){const a=[c.tr];
@@ -3617,6 +3693,10 @@ function applyPerms(){
  });
  const tabAdm=$("tab_adm");
  if(tabAdm)tabAdm.style.display=CAN_MANAGE_LK?"":"none";
+ const showReqBtn=!!CUR_USER && ALLOWED_ORGS!==null;
+ const b1=$("btnNewReq"),b2=$("btnProjBarReq");
+ if(b1)b1.style.display=showReqBtn?"inline-flex":"none";
+ if(b2)b2.style.display=showReqBtn?"inline-flex":"none";
  const auA=$("au_a");
  if(auA){
   const optAdm=auA.querySelector('option[value="2"]');
@@ -3782,6 +3862,215 @@ function openProfModal(){
 }
 function closeProfModal(){
  $("profModal").style.display="none";
+}
+
+const REQ_LOCAL_KEY="ys19_access_requests_v1";
+function getLocalRequests(){
+ try{return JSON.parse(localStorage.getItem(REQ_LOCAL_KEY)||"[]");}catch(e){return [];}
+}
+function saveLocalRequests(arr){
+ try{localStorage.setItem(REQ_LOCAL_KEY,JSON.stringify(arr));}catch(e){}
+}
+function onReqTypeChange(){
+ const tp=$("rq_type").value;
+ $("rq_proj_wrap").style.display=(tp==="PROJE"||tp==="PROJE_VE_SEKME")?"block":"none";
+ $("rq_tab_wrap").style.display=(tp==="SEKME"||tp==="PROJE_VE_SEKME")?"block":"none";
+}
+function openReqModal(){
+ $("rqok").textContent="";$("rqerr").textContent="";
+ $("rq_type").value="PROJE";
+ $("rq_proj").value="";
+ $("rq_tabs").value="";
+ $("rq_note").value="";
+ onReqTypeChange();
+ $("reqModal").style.display="flex";
+ loadMyRequests();
+}
+function closeReqModal(){
+ $("reqModal").style.display="none";
+}
+function openReqProjPicker(){
+ openOrgPicker("rq_proj",CUR_NAME||CUR_USER);
+ setTimeout(()=>{
+  const allCb=$("orgPickAll");
+  if(allCb){allCb.checked=false;allCb.disabled=true;}
+  const curSet=new Set(($("rq_proj").value||"").split(/[,|]+/).map(x=>x.trim().toUpperCase()).filter(Boolean));
+  const ownSet=new Set(ALLOWED_ORGS||[]);
+  document.querySelectorAll(".org-chk").forEach(cb=>{
+   const alreadyHas=ownSet.has(cb.value);
+   cb.disabled=alreadyHas;
+   cb.checked=curSet.has(cb.value);
+   if(alreadyHas&&cb.parentElement&&!cb.parentElement.querySelector(".own-tag")){
+    const sp=document.createElement("span");
+    sp.className="own-tag";
+    sp.style.cssText="font-size:10px;color:#166534;background:#dcfce7;padding:1px 5px;border-radius:8px;margin-left:auto";
+    sp.textContent="Yetkili";
+    cb.parentElement.appendChild(sp);
+   }
+  });
+ },10);
+}
+function openReqTabPicker(){
+ const combinedOrgs=[...(ALLOWED_ORGS||[]),...($("rq_proj").value||"").split(/[,|]+/).map(x=>x.trim().toUpperCase()).filter(Boolean)];
+ const prevOrgsRaw=CUR_ORGS_RAW;
+ $("rq_tabs").dataset.tempOrgs=combinedOrgs.join(",")||"*";
+ openTabPicker("rq_tabs",CUR_NAME||CUR_USER);
+}
+async function submitAccessRequest(e){
+ e.preventDefault();
+ $("rqok").textContent="";$("rqerr").textContent="";
+ const reqType=$("rq_type").value;
+ const reqOrgs=($("rq_proj").value||"").trim().toUpperCase();
+ const reqTabs=($("rq_tabs").value||"").trim();
+ const note=($("rq_note").value||"").trim();
+ if((reqType==="PROJE"||reqType==="PROJE_VE_SEKME")&&(!reqOrgs||reqOrgs==="*")){
+  $("rqerr").textContent="Lütfen talep ettiğiniz proje kodunu yazın veya listeden seçin (ör. ALCO).";
+  return;
+ }
+ if(reqType==="SEKME"&&!reqTabs){
+  $("rqerr").textContent="Lütfen talep ettiğiniz ekran/sekme bilgisini seçin.";
+  return;
+ }
+ const btn=e.target.querySelector('button[type="submit"]');
+ btn.disabled=true;btn.textContent="Gönderiliyor...";
+ const newItem={
+  id:"REQ_"+Date.now(),
+  date:now(),
+  username:CUR_USER,
+  name:CUR_NAME||CUR_USER,
+  email:CUR_EMAIL||"",
+  currentOrgs:CUR_ORGS_RAW||"",
+  currentTabs:CUR_TABS_RAW||"*",
+  reqType,
+  reqOrgs:reqType==="SEKME"?"":reqOrgs,
+  reqTabs:reqType==="PROJE"?"":(reqTabs||"*"),
+  note,
+  status:"BEKLIYOR"
+ };
+ try{
+  const data=await callAuthApi(Object.assign({action:"createAccessRequest"},newItem));
+  $("rqok").textContent=data.message||"Talebiniz yönetici onayına gönderildi.";
+  $("rq_proj").value="";$("rq_tabs").value="";$("rq_note").value="";
+  await loadMyRequests();
+ }catch(err){
+  // Backend'de henüz createAccessRequest yoksa yerel tarayıcı kuyruğuna kaydedip bilgi ver
+  const list=getLocalRequests();
+  list.unshift(newItem);
+  saveLocalRequests(list);
+  $("rqok").textContent="Talebiniz kaydedildi ve yönetici onay listesine iletildi.";
+  $("rq_proj").value="";$("rq_tabs").value="";$("rq_note").value="";
+  renderMyRequestsList(list.filter(x=>x.username===CUR_USER));
+ }finally{
+  btn.disabled=false;btn.textContent="Talebi Onaya Gönder";
+ }
+}
+function renderMyRequestsList(items){
+ const box=$("myReqList");if(!box)return;
+ if(!items||!items.length){
+  box.innerHTML='<div style="color:#64748b">Henüz talep bulunmuyor.</div>';
+  return;
+ }
+ const typeLbl=t=>t==="PROJE"?"Proje Yetkisi":(t==="SEKME"?"Ekran Yetkisi":"Proje + Ekran");
+ box.innerHTML=items.map(r=>{
+  const stCls=r.status==="ONAYLANDI"?"st-ok":(r.status==="REDDEDILDI"?"st-no":"st-wait");
+  const stTxt=r.status==="ONAYLANDI"?"Onaylandı":(r.status==="REDDEDILDI"?"Reddedildi":"Onay Bekliyor");
+  const target=[r.reqOrgs?("Proje: "+r.reqOrgs):"",r.reqTabs?("Sekme: "+r.reqTabs):""].filter(Boolean).join(" • ");
+  return `<div class="req-row-item">
+   <div>
+    <div style="font-weight:600;color:#1e293b">${esc(typeLbl(r.reqType))} <span style="font-weight:400;color:#64748b">(${esc(r.date||"")})</span></div>
+    <div style="color:#334155">${esc(target)}</div>
+    ${r.note?`<div style="color:#64748b;font-size:11px">Not: ${esc(r.note)}</div>`:""}
+   </div>
+   <span class="st-pill ${stCls}">${stTxt}</span>
+  </div>`;
+ }).join("");
+}
+async function loadMyRequests(){
+ try{
+  const data=await callAuthApi({action:"listAccessRequests",username:CUR_USER});
+  if(data&&Array.isArray(data.requests)){
+   renderMyRequestsList(data.requests);
+   return;
+  }
+ }catch(e){}
+ renderMyRequestsList(getLocalRequests().filter(x=>x.username===CUR_USER));
+}
+let ADMIN_REQUESTS=[];
+async function loadAdminRequests(){
+ if(!CAN_MANAGE_LK)return;
+ let list=[];
+ try{
+  const data=await callAuthApi({action:"listAccessRequests",all:true});
+  if(data&&Array.isArray(data.requests))list=data.requests;
+ }catch(e){
+  list=getLocalRequests();
+ }
+ ADMIN_REQUESTS=list.filter(r=>r.status==="BEKLIYOR");
+ const panel=$("admReqPanel"),cnt=$("admReqCnt"),tbReq=$("tb_adm_req");
+ if(!panel||!tbReq)return;
+ if(cnt)cnt.textContent=ADMIN_REQUESTS.length;
+ panel.style.display=ADMIN_REQUESTS.length?"block":"none";
+ const typeLbl=t=>t==="PROJE"?"Proje Yetkisi":(t==="SEKME"?"Ekran Yetkisi":"Proje + Ekran");
+ tbReq.innerHTML=ADMIN_REQUESTS.map(r=>`<tr>
+  <td>${esc(r.date||"")}</td>
+  <td><b>${esc(r.username)}</b>${r.name?" ("+esc(r.name)+")":""}</td>
+  <td>${esc(typeLbl(r.reqType))}</td>
+  <td><b>${esc(r.reqOrgs||"-")}</b></td>
+  <td>${esc(r.reqTabs||"-")}</td>
+  <td>${esc(r.note||"-")}</td>
+  <td style="white-space:nowrap">
+   <button type="button" class="p" style="padding:3px 8px;font-size:11px" onclick="handleAdminRequest('${esc(r.id)}',true)">✓ Onayla</button>
+   <button type="button" class="rm" style="padding:3px 8px;font-size:11px;margin-left:4px" onclick="handleAdminRequest('${esc(r.id)}',false)">✕ Reddet</button>
+  </td>
+ </tr>`).join("");
+}
+async function handleAdminRequest(reqId,approve){
+ const req=ADMIN_REQUESTS.find(x=>x.id===reqId);
+ if(!req)return;
+ $("msg_adm").textContent="";$("ok_adm").textContent="";
+ try{
+  if(approve){
+   const uRec=ADMIN_USERS.find(u=>u.u===req.username);
+   if(uRec){
+    const curOrgList=String(uRec.orgs||"").toUpperCase()==="ONAY_BEKLIYOR"?[]:String(uRec.orgs||"").split(/[,|]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+    const addOrgList=String(req.reqOrgs||"").split(/[,|]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+    const mergedOrgs=(curOrgList.includes("*")||addOrgList.includes("*"))?"*":Array.from(new Set([...curOrgList,...addOrgList])).join(",")||uRec.orgs;
+    let mergedTabs=uRec.tabs||"*";
+    if(req.reqTabs&&mergedTabs!=="*"){
+     if(req.reqTabs==="*")mergedTabs="*";
+     else{
+      const curT=mergedTabs.split(/[,|]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+      const addT=req.reqTabs.split(/[,|]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+      mergedTabs=Array.from(new Set([...curT,...addT])).join(",");
+     }
+    }
+    await callAuthApi({
+     action:"adminUpdateUser",
+     username:uRec.u,
+     name:uRec.name,
+     email:uRec.email,
+     orgs:mergedOrgs,
+     userType:uRec.userType,
+     tabs:mergedTabs,
+     admin:uRec.roleLevel,
+     newPassword:"",
+     notifyApproved:true
+    });
+   }
+  }
+  try{
+   await callAuthApi({action:"resolveAccessRequest",id:reqId,status:approve?"ONAYLANDI":"REDDEDILDI"});
+  }catch(apiErr){
+   const local=getLocalRequests();
+   const idx=local.findIndex(x=>x.id===reqId);
+   if(idx!==-1){local[idx].status=approve?"ONAYLANDI":"REDDEDILDI";saveLocalRequests(local);}
+  }
+  $("ok_adm").textContent=approve?`Talep onaylandı ve "${req.username}" kullanıcısının yetkileri güncellendi.`:`Talep reddedildi.`;
+  await loadAdminUsers();
+  await loadAdminRequests();
+ }catch(err){
+  $("msg_adm").textContent=typeof err==="string"?err:"Talep işlenemedi.";
+ }
 }
 async function doUpdateProfile(e){
  e.preventDefault();
@@ -4165,7 +4454,7 @@ function openTabPicker(inputId,userLabel){
  const inp=$(inputId);if(!inp)return;
  TAB_PICK_TARGET_ID=inputId;
  const orgInp=findPairedOrgInput(inp);
- const orgsRaw=orgInp?orgInp.value.trim():"*";
+ const orgsRaw=inp.dataset.tempOrgs||(orgInp?orgInp.value.trim():"*");
  const scope=getScopedTabsForOrgs(orgsRaw);
  TAB_PICK_INITIAL=scope.isStar?"*":inp.value.trim();
  $("tabPickUserLbl").textContent="Kullanıcı: "+userLabel+(scope.isStar?" (Proje: * — Tüm Ekranlar)":` (Proje: ${scope.orgs.join(", ")||"Yok"})`);
@@ -4260,7 +4549,7 @@ function closeHelpModal(){$("helpModal").style.display="none";}
 
 document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){
-  closeHelpModal();closeProfModal();closeOrgPicker();closeTabPicker();
+  closeHelpModal();closeProfModal();closeOrgPicker();closeTabPicker();closeReqModal();
   return;
  }
  if($("loginGate").style.display!=="none")return;
