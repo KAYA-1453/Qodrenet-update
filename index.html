@@ -2099,7 +2099,7 @@ function allowedOrgs(D){
 let LK_BUSY=false;
 function updateProjStatus(){
  const el=$("projStatus");if(!el)return;
- if(LK_BUSY){el.innerHTML="Yükleniyor...";return;}
+ if(LK_BUSY){el.innerHTML='<span style="color:#1f5fa8">⏳ Listeler yükleniyor...</span>';return;}
  const co=curOrg();
  const hasOrg=co?!!DATA[co]:orgSel.options.length>0;
  if(Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length===0&&!CAN_MANAGE_LK){
@@ -2110,7 +2110,7 @@ function updateProjStatus(){
  }else if(hasOrg){
   el.innerHTML='<span class="chk" title="Projeler yüklendi">✓</span>';
  }else{
-  el.textContent="Yükleniyor...";
+  el.innerHTML='<span style="color:#b91c1c">⚠️ Proje listesi yüklenemedi</span> <button type="button" style="padding:2px 8px;font-size:11px;margin-left:4px" onclick="loadDefault(true)">Tekrar Dene</button>';
  }
 }
 function applyData(D,stamp,state){
@@ -2177,7 +2177,7 @@ async function getDriveMeta(forceRefresh){
  DRIVE_META_PROM=(async()=>{
   try{
    const sep=api.includes("?")?"&":"?";
-   const res=await fetch(api+sep+"action=lookupMeta&t="+Date.now(),{redirect:"follow"});
+   const res=await fetchWithTimeout(api+sep+"action=lookupMeta&t="+Date.now(),{redirect:"follow"},15000);
    if(!res.ok)return null;
    const data=await res.json();
    if(data&&data.ok&&data.files){DRIVE_META=data.files;return DRIVE_META;}
@@ -2188,6 +2188,15 @@ async function getDriveMeta(forceRefresh){
  return DRIVE_META_PROM;
 }
 
+async function fetchWithTimeout(url,opts,ms){
+ const ctrl=typeof AbortController!=="undefined"?new AbortController():null;
+ const tid=ctrl?setTimeout(()=>ctrl.abort(),ms||25000):null;
+ try{
+  return await fetch(url,Object.assign({},opts,ctrl?{signal:ctrl.signal}:{}));
+ }finally{
+  if(tid)clearTimeout(tid);
+ }
+}
 async function fetchDriveCsv(name,meta,noOrgFilter){
  const api=(AUTH_API_URL||"").trim();
  if(!api)return null;
@@ -2196,7 +2205,7 @@ async function fetchDriveCsv(name,meta,noOrgFilter){
   const sep=api.includes("?")?"&":"?";
   const orgParam=noOrgFilter?"*":((Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length)?ALLOWED_ORGS.join(","):"*");
   const url=api+sep+"action=lookupFile&name="+encodeURIComponent(name)+"&orgs="+encodeURIComponent(orgParam)+"&t="+Date.now();
-  const res=await fetch(url,{redirect:"follow"});
+  const res=await fetchWithTimeout(url,{redirect:"follow"},28000);
   if(!res.ok)return null;
   const data=await res.json();
   if(data&&data.ok&&typeof data.text==="string"){
@@ -2224,7 +2233,9 @@ async function fetchFirst(names,meta){
 /* Sayfa açılınca: Önce Google Drive klasöründeki güncel CSV dosyalarını kontrol eder, değiştiyse indirir;
    değişmediyse tarayıcıdaki hızlı önbellekten açar; Drive erişilemezse yerel dosyaları yedek olarak kullanır. */
 async function loadDefault(force){
+ if(LK_BUSY&&!force)return;
  LK_BUSY=true;updateProjStatus();
+ try{
  if(force){localStorage.removeItem(NOL);localStorage.removeItem(BIG.A.no);localStorage.removeItem(BIG.C.no);DRIVE_META=null;}
  const noL=!!localStorage.getItem(NOL),noB={A:!!localStorage.getItem(BIG.A.no),C:!!localStorage.getItem(BIG.C.no)};
  info.textContent="Yükleniyor...";$("info2").textContent="Yükleniyor...";$("info3").textContent="Yükleniyor...";
@@ -2300,9 +2311,13 @@ async function loadDefault(force){
    setBig(id,{});b.stamp="";
   }
  }
- LK_BUSY=false;
- bigInfo();
- if(force&&!cnt.small&&!cnt.A&&!cnt.C&&!Object.keys(DATA).length)alert("Lookup verileri okunamadı.\nDrive klasör bağlantısını veya internet erişiminizi kontrol edin.");
+ }catch(err){
+  console.error("loadDefault hata:",err);
+ }finally{
+  LK_BUSY=false;
+  bigInfo();
+ }
+ if(force&&!Object.keys(DATA).length)alert("Lookup verileri okunamadı.\nDrive klasör bağlantısını veya internet erişiminizi kontrol edin.");
 }
 
 /* Elle yükleme: liste satırları listeleri, ürün satırları ürün listesini, firma satırları firma listesini değiştirir */
@@ -3933,6 +3948,7 @@ async function submitAccessRequest(e){
  }
  const btn=e.target.querySelector('button[type="submit"]');
  btn.disabled=true;btn.textContent="Gönderiliyor...";
+ const portalUrl=window.location.href.split("#")[0].split("?")[0];
  const newItem={
   id:"REQ_"+Date.now(),
   date:now(),
@@ -3945,19 +3961,19 @@ async function submitAccessRequest(e){
   reqOrgs:reqType==="SEKME"?"":reqOrgs,
   reqTabs:reqType==="PROJE"?"":(reqTabs||"*"),
   note,
+  portalUrl,
   status:"BEKLIYOR"
  };
  try{
   const data=await callAuthApi(Object.assign({action:"createAccessRequest"},newItem));
-  $("rqok").textContent=data.message||"Talebiniz yönetici onayına gönderildi.";
+  $("rqok").textContent=data.message||"Talebiniz kaydedildi ve yöneticiye onay maili gönderildi.";
   $("rq_proj").value="";$("rq_tabs").value="";$("rq_note").value="";
   await loadMyRequests();
  }catch(err){
-  // Backend'de henüz createAccessRequest yoksa yerel tarayıcı kuyruğuna kaydedip bilgi ver
   const list=getLocalRequests();
   list.unshift(newItem);
   saveLocalRequests(list);
-  $("rqok").textContent="Talebiniz kaydedildi ve yönetici onay listesine iletildi.";
+  $("rqok").textContent="Talep yerel kuyruğa alındı (Not: Mail bildirimi için Apps Script güncellemesi yapılmalıdır).";
   $("rq_proj").value="";$("rq_tabs").value="";$("rq_note").value="";
   renderMyRequestsList(list.filter(x=>x.username===CUR_USER));
  }finally{
