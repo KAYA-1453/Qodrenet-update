@@ -1067,7 +1067,7 @@ select{max-width:210px}
    </table>
   </div>
  </div>
- <div id="fbMigPanel" style="background:#f0fdf4;border:1px solid #86efac;border-left:4px solid #16a34a;border-radius:6px;padding:10px;margin-bottom:12px">
+ <div id="fbMigPanel" style="display:none;background:#f0fdf4;border:1px solid #86efac;border-left:4px solid #16a34a;border-radius:6px;padding:10px;margin-bottom:12px">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
    <div>
     <h4 style="margin:0 0 3px;color:#166534;font-size:13px">🔥 Firebase Veritabanı Yönetimi &amp; CSV Aktarımı</h4>
@@ -1086,7 +1086,7 @@ select{max-width:210px}
   <button id="btnPendFilter" onclick="togglePendingFilter()">⏳ Onay Bekleyenler (<span id="pendCnt">0</span>)</button>
   <button onclick="exportAdminUsers()">📥 Kullanıcıları İndir (.xlsx)</button>
   <button onclick="loadDefault(true)">🔥 Firebase Listelerini Yenile</button>
-  <button onclick="$('lf').click()">📂 Yerel Lookup Yükle</button>
+  <button id="btnLocalLk" style="display:none" onclick="$('lf').click()">📂 Yerel Lookup Yükle</button>
   <input id="admSearch" type="text" style="width:210px" placeholder="Kullanıcı, ad veya proje ara..." oninput="renderAdminUsers()">
   <span id="admCnt" style="color:#555;font-size:12px"></span>
  </div>
@@ -3866,6 +3866,10 @@ function applyPerms(){
  });
  const tabAdm=$("tab_adm");
  if(tabAdm)tabAdm.style.display=CAN_MANAGE_LK?"":"none";
+ const fbPanel=$("fbMigPanel");
+ if(fbPanel)fbPanel.style.display=isAdminRole()?"block":"none";
+ const btnLoc=$("btnLocalLk");
+ if(btnLoc)btnLoc.style.display=isAdminRole()?"":"none";
  const showReqBtn=!!CUR_USER && ALLOWED_ORGS!==null;
  const b1=$("btnNewReq"),b2=$("btnProjBarReq");
  if(b1)b1.style.display=showReqBtn?"inline-flex":"none";
@@ -4769,6 +4773,9 @@ async function pushParsedLookupsToFirebase(D,artMapObj,cmpMapObj,onProgress){
 async function importCsvFilesToFirebase(inp){
  const files=[...inp.files];inp.value="";
  if(!files.length)return;
+ if(!isAdminRole()){setFbMigStatus("Bu işlem yalnızca Admin yetkisine sahip kullanıcılar içindir.",true);return;}
+ if(!isAdminRole()){setFbMigStatus("Bu işlem yalnızca Admin yetkisine sahip kullanıcılar içindir.",true);return;}
+ if(!isAdminRole()){setFbMigStatus("Bu işlem yalnızca Admin yetkisine sahip kullanıcılar içindir.",true);return;}
  if(!hasFb()){setFbMigStatus("FIREBASE_DB_URL tanımlı değil.",true);return;}
  const D={},X={A:{},C:{}};
  let smallCnt=0,artCnt=0,cmpCnt=0,userCnt=0;
