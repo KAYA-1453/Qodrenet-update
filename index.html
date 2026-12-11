@@ -1067,11 +1067,25 @@ select{max-width:210px}
    </table>
   </div>
  </div>
+ <div id="fbMigPanel" style="background:#f0fdf4;border:1px solid #86efac;border-left:4px solid #16a34a;border-radius:6px;padding:10px;margin-bottom:12px">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+   <div>
+    <h4 style="margin:0 0 3px;color:#166534;font-size:13px">🔥 Firebase Veritabanı Yönetimi &amp; CSV Aktarımı</h4>
+    <div style="font-size:11px;color:#15803d">Mevcut <b>Lookup_Listeleri.csv</b>, <b>AMI_lookup.csv</b>, <b>VCMI_lookup.csv</b> ve <b>users.csv</b> dosyalarınızı seçerek veya Google E-Tablo/Drive üzerinden tek tıkla Firebase'e aktarabilirsiniz.</div>
+   </div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+    <label class="file x" style="font-size:12px;padding:5px 10px" title="Lookup_Listeleri.csv, AMI_lookup.csv, VCMI_lookup.csv ve/veya users.csv dosyalarını seçin">📤 CSV Dosyalarını Firebase'e Aktar<input type="file" id="fbCsvInp" accept=".csv,.txt" multiple onchange="importCsvFilesToFirebase(this)"></label>
+    <button type="button" style="font-size:12px;padding:5px 10px" onclick="syncSheetUsersToFirebase()">👥 E-Tablo Kullanıcılarını Firebase'e Aktar</button>
+    <button type="button" style="font-size:12px;padding:5px 10px" onclick="syncDriveLookupsToFirebase()">☁️ Drive Lookup'larını Firebase'e Aktar</button>
+   </div>
+  </div>
+  <div id="fbMigStatus" style="font-size:12px;color:#166534;margin-top:6px;white-space:pre-line"></div>
+ </div>
  <div class="bar">
   <button onclick="loadAdminUsers()">🔄 Kullanıcıları Yenile</button>
   <button id="btnPendFilter" onclick="togglePendingFilter()">⏳ Onay Bekleyenler (<span id="pendCnt">0</span>)</button>
   <button onclick="exportAdminUsers()">📥 Kullanıcıları İndir (.xlsx)</button>
-  <button onclick="loadDefault(true)">☁️ Drive Listelerini Şimdi Yenile</button>
+  <button onclick="loadDefault(true)">🔥 Firebase Listelerini Yenile</button>
   <button onclick="$('lf').click()">📂 Yerel Lookup Yükle</button>
   <input id="admSearch" type="text" style="width:210px" placeholder="Kullanıcı, ad veya proje ara..." oninput="renderAdminUsers()">
   <span id="admCnt" style="color:#555;font-size:12px"></span>
@@ -1114,6 +1128,8 @@ const ORG="";
 const HEADER_ROW=true;   // indirilen .txt dosyasının ilk satırına kolon başlıkları yazılsın mı
 /* Google Apps Script Web Uygulaması URL'si (boş bırakılırsa yerel users.csv kullanılır) */
 const AUTH_API_URL="https://script.google.com/macros/s/AKfycbzMSdOVD1si_7sRmkZbkC-3zxF-2hK6Gv6v7Zqs-5CejrqWTomEcNgPJg6NKXMeQgggcQ/exec";
+/* Firebase Realtime Database URL (boş bırakılırsa Drive/Sheets kullanılır) */
+const FIREBASE_DB_URL="https://wms-saglik-portal-default-rtdb.europe-west1.firebasedatabase.app";
 /* Kullanıcı listesi dosyası (Yedek / yerel kullanım için) */
 const USER_FILE="users.csv";
 /* Türkiye İl-İlçe listesi dosyası (HTML ile aynı klasörde olmalı) */
@@ -2230,6 +2246,51 @@ async function fetchFirst(names,meta){
  }
  return null;}
 
+/* ---------- Firebase Realtime Database Yardımcıları ---------- */
+const FB_URL=()=>String(FIREBASE_DB_URL||"").trim().replace(/\/+$/,"");
+const hasFb=()=>!!FB_URL();
+const fbEnc=k=>String(k??"").trim()
+ .replace(/%/g,"%25").replace(/\./g,"%2E").replace(/#/g,"%23")
+ .replace(/\$/g,"%24").replace(/\[/g,"%5B").replace(/\]/g,"%5D").replace(/\//g,"%2F");
+const fbDec=k=>{try{return decodeURIComponent(String(k??""));}catch(e){return String(k??"");}};
+
+async function fbGet(path,ms){
+ if(!hasFb())return null;
+ const url=`${FB_URL()}/${path}.json`;
+ const res=await fetchWithTimeout(url,{cache:"no-store"},ms||20000);
+ if(!res.ok)throw new Error("Firebase okuma hatası (HTTP "+res.status+")");
+ return await res.json();
+}
+async function fbPut(path,val){
+ if(!hasFb())throw "FIREBASE_DB_URL tanımlı değil.";
+ const url=`${FB_URL()}/${path}.json`;
+ const res=await fetchWithTimeout(url,{
+  method:"PUT",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(val)
+ },25000);
+ if(!res.ok)throw new Error("Firebase yazma hatası (HTTP "+res.status+")");
+ return await res.json();
+}
+async function fbPatch(path,val){
+ if(!hasFb())throw "FIREBASE_DB_URL tanımlı değil.";
+ const url=`${FB_URL()}/${path}.json`;
+ const res=await fetchWithTimeout(url,{
+  method:"PATCH",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(val)
+ },25000);
+ if(!res.ok)throw new Error("Firebase güncelleme hatası (HTTP "+res.status+")");
+ return await res.json();
+}
+async function fbDelete(path){
+ if(!hasFb())throw "FIREBASE_DB_URL tanımlı değil.";
+ const url=`${FB_URL()}/${path}.json`;
+ const res=await fetchWithTimeout(url,{method:"DELETE"},15000);
+ if(!res.ok)throw new Error("Firebase silme hatası (HTTP "+res.status+")");
+ return true;
+}
+
 /* Sayfa açılınca: Önce Google Drive klasöründeki güncel CSV dosyalarını kontrol eder, değiştiyse indirir;
    değişmediyse tarayıcıdaki hızlı önbellekten açar; Drive erişilemezse yerel dosyaları yedek olarak kullanır. */
 async function loadDefault(force){
@@ -2239,12 +2300,11 @@ async function loadDefault(force){
  if(force){localStorage.removeItem(NOL);localStorage.removeItem(BIG.A.no);localStorage.removeItem(BIG.C.no);DRIVE_META=null;}
  const noL=!!localStorage.getItem(NOL),noB={A:!!localStorage.getItem(BIG.A.no),C:!!localStorage.getItem(BIG.C.no)};
  info.textContent="Yükleniyor...";$("info2").textContent="Yükleniyor...";$("info3").textContent="Yükleniyor...";
- const meta=await getDriveMeta(!!force);
  const D={},X={A:{},C:{}},cnt={small:0,A:0,C:0},nm={L:"",A:"",C:""};
  const orgScopeKey=Array.isArray(ALLOWED_ORGS)?ALLOWED_ORGS.slice().sort().join(","):"ALL";
+ const allowSet=(Array.isArray(ALLOWED_ORGS)&&!CAN_MANAGE_LK)?new Set(ALLOWED_ORGS):null;
  const ing=(f,DD)=>{const r=ingest(parseCSV(f.text),DD,X.A,X.C);
-  if(Array.isArray(ALLOWED_ORGS)&&!CAN_MANAGE_LK){
-   const allowSet=new Set(ALLOWED_ORGS);
+  if(allowSet){
    Object.keys(DD).forEach(k=>{if(k!=="__gen"&&!allowSet.has(k))delete DD[k];});
    Object.keys(X.A).forEach(k=>{if(!allowSet.has(k))delete X.A[k];});
    Object.keys(X.C).forEach(k=>{if(!allowSet.has(k))delete X.C[k];});
@@ -2252,63 +2312,131 @@ async function loadDefault(force){
   cnt.small+=r.small;cnt.A+=r.art;cnt.C+=r.cmp;
   if(r.small)nm.L=f.name;if(r.art)nm.A=(nm.A?nm.A+", ":"")+f.name;if(r.cmp)nm.C=(nm.C?nm.C+", ":"")+f.name;};
 
- /* 1) Küçük listeler (Lookup_Listeleri.csv) */
- let cachedL=null;try{cachedL=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){}
- const driveLName=meta?SRC.L.find(n=>meta[n]):null;
- const driveLStamp=driveLName?`${driveLName}:${meta[driveLName].updated}:${orgScopeKey}`:"";
- const needFetchL=!noL&&(force||!cachedL||!cachedL.D||!Object.keys(cachedL.D).length||(driveLStamp&&cachedL.driveSig!==driveLStamp));
+ let usedFirebase=false;
+ if(hasFb()&&!noL){
+  try{
+   const fbLists=await fbGet("lists",15000);
+   if(fbLists&&fbLists.orgs&&Object.keys(fbLists.orgs).length){
+    usedFirebase=true;
+    const gen=Array.isArray(fbLists.SEVK_GENEL)?fbLists.SEVK_GENEL:[];
+    Object.entries(fbLists.orgs).forEach(([o,obj])=>{
+     if(IS_C&&o!==ORG)return;
+     if(allowSet&&!allowSet.has(o))return;
+     const copy=Object.assign({name:""},obj||{});
+     if(copy.INBOUND_LOT_TYPE&&typeof copy.INBOUND_LOT_TYPE==="object"&&!Array.isArray(copy.INBOUND_LOT_TYPE)){
+      LOT_TYPE_MAP[o]=new Map(Object.entries(copy.INBOUND_LOT_TYPE).map(([k,v])=>[fbDec(k),v]));
+      delete copy.INBOUND_LOT_TYPE;
+     }
+     D[o]=copy;
+     cnt.small++;
+    });
+    if(gen.length)D.__gen=gen;
+    finish(D);
+    const stamp="Firebase – "+now();
+    try{localStorage.setItem(KEY,JSON.stringify({D,stamp,driveSig:"FB:"+orgScopeKey}));}catch(e){}
+    applyData(D,stamp);
 
- if(!noL&&needFetchL){
-  const fl=await fetchFirst(SRC.L,meta);
-  if(fl){try{ing(fl,D);}catch(e){}}
- }
- if(noL){applyData({},"","kaldirildi");}
- else if(cnt.small){
-  finish(D);
-  const stamp=nm.L+" – "+(meta?"Drive, ":"otomatik, ")+now();
-  try{localStorage.setItem(KEY,JSON.stringify({D,stamp,driveSig:driveLStamp}));}catch(e){}
-  applyData(D,stamp);
- }else if(cachedL&&cachedL.D){
-  applyData(cachedL.D,cachedL.stamp+" – önbellek");
- }else{
-  applyData({},"","yok");
- }
-
- /* 2) Büyük listeler: A = Ürün (AMI), C = Firma (VCMI) */
- for(const id of ["A","C"]){
-  const b=BIG[id];
-  if(noB[id]){setBig(id,{});b.stamp="kaldirildi";continue;}
-  let cachedB=null;try{cachedB=await IDB.get(b.key);}catch(e){}
-  const driveFiles=meta?SRC[id].filter(n=>meta[n]):[];
-  const driveSig=driveFiles.length?driveFiles.map(n=>`${n}:${meta[n].updated}`).join("|")+":"+orgScopeKey:"";
-  const hasCachedData=cachedB&&cachedB.a&&Object.keys(cachedB.a).length>0;
-  const needFetchB=force||!hasCachedData||(driveSig&&cachedB.driveSig!==driveSig);
-
-  if(needFetchB){
-   if(driveFiles.length){
-    for(const name of driveFiles){
-     $(b.el).textContent="Drive'dan indiriliyor ("+name+")...";
-     const df=await fetchDriveCsv(name,meta);
-     if(df){try{ing(df,{});}catch(e){console.error(name,e);}}
-    }
-   }else{
-    for(const name of SRC[id]){
-     try{const res=await fetch(name+"?t="+Date.now(),{cache:"no-store"});
-      if(res.ok){$(b.el).textContent="Yükleniyor...";
-       ing({name,text:decode(await res.arrayBuffer())},{});}}catch(e){console.error(name,e);}
+    // Firebase'den ürün (articles) ve firma (companies) düğümlerini çek
+    const targetOrgs=allowSet?[...allowSet]:Object.keys(D);
+    for(const [id,node] of [["A","articles"],["C","companies"]]){
+     const b=BIG[id];
+     if(noB[id]){setBig(id,{});b.stamp="kaldirildi";continue;}
+     $(b.el).textContent="Firebase'den yükleniyor...";
+     if(allowSet&&targetOrgs.length<=8){
+      for(const o of targetOrgs){
+       const sub=await fbGet(`${node}/${fbEnc(o)}`,20000);
+       if(sub&&typeof sub==="object"){
+        const mp=new Map();
+        Object.entries(sub).forEach(([ek,desc])=>{mp.set(fbDec(ek),String(desc??""));cnt[id]++;});
+        if(mp.size)X[id][o]=mp;
+       }
+      }
+     }else{
+      const allNode=await fbGet(node,25000);
+      if(allNode&&typeof allNode==="object"){
+       Object.entries(allNode).forEach(([eo,sub])=>{
+        const o=fbDec(eo);
+        if(IS_C&&o!==ORG)return;
+        if(allowSet&&!allowSet.has(o))return;
+        if(sub&&typeof sub==="object"){
+         const mp=new Map();
+         Object.entries(sub).forEach(([ek,desc])=>{mp.set(fbDec(ek),String(desc??""));cnt[id]++;});
+         if(mp.size)X[id][o]=mp;
+        }
+       });
+      }
+     }
+     setBig(id,X[id]);
+     b.stamp="Firebase – "+now();
+     try{await IDB.set(b.key,{a:mapToObj(X[id]),stamp:b.stamp,driveSig:"FB:"+orgScopeKey});}catch(e){}
     }
    }
+  }catch(fbErr){
+   console.warn("Firebase lookup okunamadı, yedek kaynağa geçiliyor:",fbErr);
+   usedFirebase=false;
+  }
+ }
+
+ if(!usedFirebase){
+  const meta=await getDriveMeta(!!force);
+  /* 1) Küçük listeler (Lookup_Listeleri.csv) */
+  let cachedL=null;try{cachedL=JSON.parse(localStorage.getItem(KEY)||"null");}catch(e){}
+  const driveLName=meta?SRC.L.find(n=>meta[n]):null;
+  const driveLStamp=driveLName?`${driveLName}:${meta[driveLName].updated}:${orgScopeKey}`:"";
+  const needFetchL=!noL&&(force||!cachedL||!cachedL.D||!Object.keys(cachedL.D).length||(driveLStamp&&cachedL.driveSig!==driveLStamp));
+
+  if(!noL&&needFetchL){
+   const fl=await fetchFirst(SRC.L,meta);
+   if(fl){try{ing(fl,D);}catch(e){}}
+  }
+  if(noL){applyData({},"","kaldirildi");}
+  else if(cnt.small){
+   finish(D);
+   const stamp=nm.L+" – "+(meta?"Drive, ":"otomatik, ")+now();
+   try{localStorage.setItem(KEY,JSON.stringify({D,stamp,driveSig:driveLStamp}));}catch(e){}
+   applyData(D,stamp);
+  }else if(cachedL&&cachedL.D){
+   applyData(cachedL.D,cachedL.stamp+" – önbellek");
+  }else{
+   applyData({},"","yok");
   }
 
-  if(cnt[id]){
-   setBig(id,X[id]);
-   b.stamp=nm[id]+" – "+(driveFiles.length?"Drive, ":"otomatik, ")+now();
-   try{await IDB.set(b.key,{a:mapToObj(X[id]),stamp:b.stamp,driveSig});}catch(e){}
-  }else if(hasCachedData){
-   setBig(id,objToMap(cachedB.a));
-   b.stamp=cachedB.stamp+" – önbellek";
-  }else{
-   setBig(id,{});b.stamp="";
+  /* 2) Büyük listeler: A = Ürün (AMI), C = Firma (VCMI) */
+  for(const id of ["A","C"]){
+   const b=BIG[id];
+   if(noB[id]){setBig(id,{});b.stamp="kaldirildi";continue;}
+   let cachedB=null;try{cachedB=await IDB.get(b.key);}catch(e){}
+   const driveFiles=meta?SRC[id].filter(n=>meta[n]):[];
+   const driveSig=driveFiles.length?driveFiles.map(n=>`${n}:${meta[n].updated}`).join("|")+":"+orgScopeKey:"";
+   const hasCachedData=cachedB&&cachedB.a&&Object.keys(cachedB.a).length>0;
+   const needFetchB=force||!hasCachedData||(driveSig&&cachedB.driveSig!==driveSig);
+
+   if(needFetchB){
+    if(driveFiles.length){
+     for(const name of driveFiles){
+      $(b.el).textContent="Drive'dan indiriliyor ("+name+")...";
+      const df=await fetchDriveCsv(name,meta);
+      if(df){try{ing(df,{});}catch(e){console.error(name,e);}}
+     }
+    }else{
+     for(const name of SRC[id]){
+      try{const res=await fetch(name+"?t="+Date.now(),{cache:"no-store"});
+       if(res.ok){$(b.el).textContent="Yükleniyor...";
+        ing({name,text:decode(await res.arrayBuffer())},{});}}catch(e){console.error(name,e);}
+     }
+    }
+   }
+
+   if(cnt[id]){
+    setBig(id,X[id]);
+    b.stamp=nm[id]+" – "+(driveFiles.length?"Drive, ":"otomatik, ")+now();
+    try{await IDB.set(b.key,{a:mapToObj(X[id]),stamp:b.stamp,driveSig});}catch(e){}
+   }else if(hasCachedData){
+    setBig(id,objToMap(cachedB.a));
+    b.stamp=cachedB.stamp+" – önbellek";
+   }else{
+    setBig(id,{});b.stamp="";
+   }
   }
  }
  }catch(err){
@@ -2317,7 +2445,7 @@ async function loadDefault(force){
   LK_BUSY=false;
   bigInfo();
  }
- if(force&&!Object.keys(DATA).length)alert("Lookup verileri okunamadı.\nDrive klasör bağlantısını veya internet erişiminizi kontrol edin.");
+ if(force&&!Object.keys(DATA).length)alert("Lookup verileri okunamadı.\nFirebase veya Drive bağlantısını kontrol edin.");
 }
 
 /* Elle yükleme: liste satırları listeleri, ürün satırları ürün listesini, firma satırları firma listesini değiştirir */
@@ -3624,12 +3752,28 @@ async function syncNewLookupToDrive(t,rows){
   });
  }catch(e){}
 
- // Arka planda Google Drive'daki AMI_lookup / VCMI_lookup dosyasının sonuna ekle
  const okEl=$("ok_"+t);
+ if(hasFb()){
+  if(okEl)okEl.textContent+=`\n⏳ ${items.length} yeni ${isArt?"ürün":"firma"} Firebase veritabanına kaydediliyor...`;
+  try{
+   const node=isArt?"articles":"companies";
+   const patchObj={};
+   items.forEach(it=>{patchObj[fbEnc(it.code)]=it.desc;});
+   await fbPatch(`${node}/${fbEnc(org)}`,patchObj);
+   if(okEl){
+    okEl.textContent=okEl.textContent.replace(/\n⏳.*$/,"")+`\n✅ ${items.length} yeni ${isArt?"ürün":"firma"} Firebase veritabanına kaydedildi; diğer kullanıcılarda artık anında görünecek.`;
+   }
+   return;
+  }catch(fbErr){
+   if(okEl)okEl.textContent=okEl.textContent.replace(/\n⏳.*$/,"")+`\n⚠️ Firebase'e yazılamadı: ${fbErr.message||fbErr}`;
+   return;
+  }
+ }
+ // Firebase kapalıysa yedek olarak Drive'a ekle
  if(okEl)okEl.textContent+=`\n⏳ ${items.length} yeni ${isArt?"ürün":"firma"} Google Drive lookup dosyasına ekleniyor...`;
  try{
   const res=await callAuthApi({action:"appendLookup",kind,items});
-  DRIVE_META=null; // Bir sonraki yenilemede Drive sürümü taze okunsun
+  DRIVE_META=null;
   if(okEl){
    if(res.added>0){
     okEl.textContent=okEl.textContent.replace(/\n⏳.*$/,"")+`\n✅ ${res.added} yeni ${isArt?"ürün":"firma"} Drive (${res.fileName}) dosyasına eklendi; artık Sipariş/Çıkış ekranlarında otomatik tanınacak.`;
@@ -3779,6 +3923,30 @@ async function callAuthApi(payload){
  return data;
 }
 async function fetchUsersList(){
+ if(hasFb()){
+  try{
+   const fbUsers=await fbGet("users",15000);
+   if(fbUsers&&typeof fbUsers==="object"&&Object.keys(fbUsers).length){
+    const list=[],map=new Map();
+    Object.entries(fbUsers).forEach(([ek,uObj])=>{
+     const k=fbDec(ek).trim();
+     if(!k||!uObj||typeof uObj!=="object")return;
+     const rawP=String(uObj.p??"").trim();
+     const orgs=String(uObj.orgs??"*").trim();
+     const perm=String(uObj.roleLevel??uObj.perm??"0").trim();
+     const name=String(uObj.name??"").trim();
+     const email=String(uObj.email??"").trim();
+     const userType=parseUserType(uObj.userType,orgs);
+     const tabs=String(uObj.tabs??"*").trim()||"*";
+     const roleLevel=parseRoleLevel(perm,k);
+     const rec={u:k,p:rawP,orgs,perm,roleLevel,admin:roleLevel==="1"||roleLevel==="2",name,email,userType,tabs};
+     list.push(rec);
+     map.set(k,rec);
+    });
+    if(list.length)return {list,map};
+   }
+  }catch(fbErr){console.warn("Firebase users okunamadı, yedek kaynağa geçiliyor:",fbErr);}
+ }
  let rows=[];
  const api=(AUTH_API_URL||"").trim();
  if(api){
@@ -3840,9 +4008,22 @@ async function doRegister(e){
  if(username.includes(" ")||username.includes(",")){$("gerr").textContent="Kullanıcı adında boşluk veya virgül olamaz.";return;}
  btn.disabled=true;btn.textContent="Kaydediliyor...";
  try{
-  const data=await callAuthApi({action:"register",username,name,email,note,selfRegister:true});
+  let mailMsg="";
+  try{
+   const data=await callAuthApi({action:"register",username,name,email,note,selfRegister:true});
+   mailMsg=data.message||"";
+  }catch(apiErr){console.warn("Apps Script mail/kayıt uyarısı:",apiErr);}
+  if(hasFb()){
+   const chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+   let tp="";for(let i=0;i<8;i++)tp+=chars.charAt(Math.floor(Math.random()*chars.length));
+   const existing=await fbGet(`users/${fbEnc(username)}`,10000);
+   if(existing)throw "Bu kullanıcı adı zaten kayıtlı.";
+   await fbPut(`users/${fbEnc(username)}`,{
+    p:tp,orgs:"ONAY_BEKLIYOR",roleLevel:"0",name,email:email.toLowerCase(),userType:"1",tabs:"p9,p6",note
+   });
+  }
   $("lu").value=username;$("lp").value="";
-  $("gok").textContent=data.message||"Kaydınız oluşturuldu. Geçici şifreniz e-posta adresinize gönderildi; yönetici proje ve sekme yetkinizi onayladıktan sonra giriş yapabilirsiniz.";
+  $("gok").textContent=mailMsg||"Kaydınız oluşturuldu! Yönetici proje ve sekme yetkinizi onayladıktan sonra giriş yapabilirsiniz.";
  }catch(err){
   $("gerr").textContent=typeof err==="string"?err:"Kayıt oluşturulamadı.";
  }finally{
@@ -3904,26 +4085,77 @@ function openReqModal(){
 function closeReqModal(){
  $("reqModal").style.display="none";
 }
-function openReqProjPicker(){
- openOrgPicker("rq_proj",CUR_NAME||CUR_USER);
- setTimeout(()=>{
-  const allCb=$("orgPickAll");
-  if(allCb){allCb.checked=false;allCb.disabled=true;}
-  const curSet=new Set(($("rq_proj").value||"").split(/[,|]+/).map(x=>x.trim().toUpperCase()).filter(Boolean));
-  const ownSet=new Set(ALLOWED_ORGS||[]);
-  document.querySelectorAll(".org-chk").forEach(cb=>{
-   const alreadyHas=ownSet.has(cb.value);
-   cb.disabled=alreadyHas;
-   cb.checked=curSet.has(cb.value);
-   if(alreadyHas&&cb.parentElement&&!cb.parentElement.querySelector(".own-tag")){
-    const sp=document.createElement("span");
-    sp.className="own-tag";
-    sp.style.cssText="font-size:10px;color:#166534;background:#dcfce7;padding:1px 5px;border-radius:8px;margin-left:auto";
-    sp.textContent="Yetkili";
-    cb.parentElement.appendChild(sp);
+let ALL_ORG_CATALOG=null;
+async function ensureAllOrgCatalog(){
+ if(ALL_ORG_CATALOG&&ALL_ORG_CATALOG.length)return ALL_ORG_CATALOG;
+ const map=new Map();
+ Object.keys(DATA).forEach(c=>map.set(c,(DATA[c]&&DATA[c].name)||""));
+ if(hasFb()){
+  try{
+   const fbOrgs=await fbGet("lists/orgs",15000);
+   if(fbOrgs&&typeof fbOrgs==="object"){
+    Object.entries(fbOrgs).forEach(([o,obj])=>{
+     map.set(o.toUpperCase(),(obj&&obj.name)||"");
+    });
+    ALL_ORG_CATALOG=[...map.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+    return ALL_ORG_CATALOG;
    }
-  });
- },10);
+  }catch(e){}
+ }
+ try{
+  const meta=await getDriveMeta(false);
+  let fl=null;
+  if(meta){
+   for(const f of SRC.L){
+    if(meta[f]){fl=await fetchDriveCsv(f,meta,true);if(fl)break;}
+   }
+  }
+  if(!fl){
+   for(const f of SRC.L){
+    try{const res=await fetch(f+"?t="+Date.now(),{cache:"no-store"});if(res.ok){fl={text:decode(await res.arrayBuffer())};break;}}catch(e){}
+   }
+  }
+  if(fl&&fl.text){
+   const rows=parseCSV(fl.text);
+   const h=(rows[0]||[]).map(x=>x.trim().toUpperCase());
+   const iO=h.indexOf("ORG_CODE"),iL=h.indexOf("LISTE"),iA=h.indexOf("ACIKLAMA");
+   if(iO!==-1){
+    for(let i=1;i<rows.length;i++){
+     const r=rows[i];
+     const o=(r[iO]||"").trim().toUpperCase();
+     if(!o)continue;
+     const l=iL!==-1?(r[iL]||"").trim().toUpperCase():"";
+     const a=iA!==-1?(r[iA]||"").trim():"";
+     if(!map.has(o))map.set(o,"");
+     if(l==="ORG"&&a)map.set(o,a);
+    }
+   }
+  }
+ }catch(e){console.warn("Tüm proje kataloğu okunamadı:",e);}
+ ALL_ORG_CATALOG=[...map.entries()].sort((a,b)=>a[0].localeCompare(b[0]));
+ return ALL_ORG_CATALOG;
+}
+async function openReqProjPicker(){
+ const inp=$("rq_proj");if(!inp)return;
+ ORG_PICK_TARGET_ID="rq_proj";
+ ORG_PICK_INITIAL=inp.value.trim();
+ $("orgPickUserLbl").textContent="Kullanıcı: "+(CUR_NAME||CUR_USER)+" (Talep edilecek projeleri seçin)";
+ const allCb=$("orgPickAll");
+ if(allCb){allCb.checked=false;allCb.disabled=true;}
+ $("orgPickList").innerHTML='<div style="color:#1f5fa8;font-size:12px;padding:6px">⏳ Tüm projeler yükleniyor...</div>';
+ $("orgPickModal").style.display="flex";
+
+ const catalog=await ensureAllOrgCatalog();
+ const curSet=new Set(($("rq_proj").value||"").split(/[,|]+/).map(x=>x.trim().toUpperCase()).filter(Boolean));
+ const ownSet=new Set(ALLOWED_ORGS||[]);
+ $("orgPickList").innerHTML=catalog.length
+  ?catalog.map(([c,nm])=>{
+    const alreadyHas=ownSet.has(c);
+    const checked=curSet.has(c);
+    const badge=alreadyHas?'<span style="font-size:10px;color:#166534;background:#dcfce7;padding:1px 6px;border-radius:8px;margin-left:auto">Yetkili</span>':'';
+    return `<label class="org-item"><input type="checkbox" class="org-chk" value="${esc(c)}" ${checked?"checked":""} ${alreadyHas?"disabled":""}> <b>${esc(c)}</b>${nm?" – "+esc(nm):""}${badge}</label>`;
+   }).join("")
+  :'<div style="color:#666;font-size:12px">Proje listesi okunamadı; talep etmek istediğiniz proje kodunu metin kutusuna yazabilirsiniz.</div>';
 }
 function openReqTabPicker(){
  const combinedOrgs=[...(ALLOWED_ORGS||[]),...($("rq_proj").value||"").split(/[,|]+/).map(x=>x.trim().toUpperCase()).filter(Boolean)];
@@ -3965,15 +4197,22 @@ async function submitAccessRequest(e){
   status:"BEKLIYOR"
  };
  try{
-  const data=await callAuthApi(Object.assign({action:"createAccessRequest"},newItem));
-  $("rqok").textContent=data.message||"Talebiniz kaydedildi ve yöneticiye onay maili gönderildi.";
+  if(hasFb()){
+   await fbPut(`requests/${fbEnc(newItem.id)}`,newItem);
+  }
+  let mailNote="";
+  try{
+   const data=await callAuthApi(Object.assign({action:"createAccessRequest"},newItem));
+   if(data&&data.message)mailNote=data.message;
+  }catch(apiErr){}
+  $("rqok").textContent=mailNote||"Talebiniz Firebase'e kaydedildi ve yönetici onayına gönderildi.";
   $("rq_proj").value="";$("rq_tabs").value="";$("rq_note").value="";
   await loadMyRequests();
  }catch(err){
   const list=getLocalRequests();
   list.unshift(newItem);
   saveLocalRequests(list);
-  $("rqok").textContent="Talep yerel kuyruğa alındı (Not: Mail bildirimi için Apps Script güncellemesi yapılmalıdır).";
+  $("rqok").textContent="Talep yerel kuyruğa alındı.";
   $("rq_proj").value="";$("rq_tabs").value="";$("rq_note").value="";
   renderMyRequestsList(list.filter(x=>x.username===CUR_USER));
  }finally{
@@ -4002,6 +4241,16 @@ function renderMyRequestsList(items){
  }).join("");
 }
 async function loadMyRequests(){
+ if(hasFb()){
+  try{
+   const fbReq=await fbGet("requests",12000);
+   if(fbReq&&typeof fbReq==="object"){
+    const mine=Object.values(fbReq).filter(x=>x&&x.username===CUR_USER).reverse();
+    renderMyRequestsList(mine);
+    return;
+   }
+  }catch(e){}
+ }
  try{
   const data=await callAuthApi({action:"listAccessRequests",username:CUR_USER});
   if(data&&Array.isArray(data.requests)){
@@ -4015,11 +4264,19 @@ let ADMIN_REQUESTS=[];
 async function loadAdminRequests(){
  if(!CAN_MANAGE_LK)return;
  let list=[];
- try{
-  const data=await callAuthApi({action:"listAccessRequests",all:true});
-  if(data&&Array.isArray(data.requests))list=data.requests;
- }catch(e){
-  list=getLocalRequests();
+ if(hasFb()){
+  try{
+   const fbReq=await fbGet("requests",12000);
+   if(fbReq&&typeof fbReq==="object")list=Object.values(fbReq).filter(Boolean).reverse();
+  }catch(e){}
+ }
+ if(!list.length){
+  try{
+   const data=await callAuthApi({action:"listAccessRequests",all:true});
+   if(data&&Array.isArray(data.requests))list=data.requests;
+  }catch(e){
+   list=getLocalRequests();
+  }
  }
  ADMIN_REQUESTS=list.filter(r=>r.status==="BEKLIYOR");
  const panel=$("admReqPanel"),cnt=$("admReqCnt"),tbReq=$("tb_adm_req");
@@ -4060,19 +4317,27 @@ async function handleAdminRequest(reqId,approve){
       mergedTabs=Array.from(new Set([...curT,...addT])).join(",");
      }
     }
-    await callAuthApi({
-     action:"adminUpdateUser",
-     username:uRec.u,
-     name:uRec.name,
-     email:uRec.email,
-     orgs:mergedOrgs,
-     userType:uRec.userType,
-     tabs:mergedTabs,
-     admin:uRec.roleLevel,
-     newPassword:"",
-     notifyApproved:true
-    });
+    if(hasFb()){
+     await fbPatch(`users/${fbEnc(uRec.u)}`,{orgs:mergedOrgs,tabs:mergedTabs});
+    }
+    try{
+     await callAuthApi({
+      action:"adminUpdateUser",
+      username:uRec.u,
+      name:uRec.name,
+      email:uRec.email,
+      orgs:mergedOrgs,
+      userType:uRec.userType,
+      tabs:mergedTabs,
+      admin:uRec.roleLevel,
+      newPassword:"",
+      notifyApproved:true
+     });
+    }catch(e){}
    }
+  }
+  if(hasFb()){
+   await fbPatch(`requests/${fbEnc(reqId)}`,{status:approve?"ONAYLANDI":"REDDEDILDI"});
   }
   try{
    await callAuthApi({action:"resolveAccessRequest",id:reqId,status:approve?"ONAYLANDI":"REDDEDILDI"});
@@ -4096,7 +4361,16 @@ async function doUpdateProfile(e){
  if(p1&&p1!==p2){$("pferr").textContent="Yeni şifreler birbiriyle eşleşmiyor.";return;}
  btn.disabled=true;btn.textContent="Kaydediliyor...";
  try{
-  const data=await callAuthApi({action:"updateProfile",username:CUR_USER,name,email,newPassword:p1});
+  if(hasFb()){
+   const patch={name,email:email.toLowerCase()};
+   if(p1)patch.p=p1;
+   await fbPatch(`users/${fbEnc(CUR_USER)}`,patch);
+  }
+  let msg="Profil bilgileriniz güncellendi.";
+  try{
+   const data=await callAuthApi({action:"updateProfile",username:CUR_USER,name,email,newPassword:p1});
+   if(data&&data.message)msg=data.message;
+  }catch(e){}
   CUR_NAME=name;
   CUR_EMAIL=email;
   updateUserTag();
@@ -4302,9 +4576,23 @@ async function adminAddUser(e){
  if(admin==="2"&&!isAdminRole()){$("msg_adm").textContent="Admin yetki seviyesini yalnızca Admin tanımlayabilir.";return;}
  btn.disabled=true;btn.textContent="Ekleniyor...";
  try{
-  const data=await callAuthApi({action:"register",username,name,email,orgs,userType,tabs,admin,password,sendMail});
+  const chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  let genP="";for(let i=0;i<8;i++)genP+=chars.charAt(Math.floor(Math.random()*chars.length));
+  const finalPwd=password||genP;
+  if(hasFb()){
+   const ex=await fbGet(`users/${fbEnc(username)}`,10000);
+   if(ex)throw "Bu kullanıcı adı Firebase'de zaten kayıtlı.";
+   await fbPut(`users/${fbEnc(username)}`,{
+    p:finalPwd,orgs,roleLevel:admin,name,email:email.toLowerCase(),userType,tabs
+   });
+  }
+  let mailMsg="";
+  try{
+   const data=await callAuthApi({action:"register",username,name,email,orgs,userType,tabs,admin,password:finalPwd,sendMail});
+   if(data&&data.message)mailMsg=data.message;
+  }catch(apiErr){}
   $("au_u").value="";$("au_n").value="";$("au_e").value="";$("au_o").value="*";$("au_s").value="*";$("au_p").value="";
-  $("ok_adm").textContent=data.message||"Kullanıcı eklendi.";
+  $("ok_adm").textContent=mailMsg||`Kullanıcı (${username}) Firebase'e eklendi (Şifre: ${finalPwd}).`;
   await loadAdminUsers();
  }catch(err){
   $("msg_adm").textContent=typeof err==="string"?err:"Kullanıcı eklenemedi.";
@@ -4344,9 +4632,19 @@ async function adminSaveRow(btn){
  $("msg_adm").textContent="";$("ok_adm").textContent="";
  btn.disabled=true;btn.textContent="Kaydediliyor...";
  try{
-  const data=await callAuthApi({action:"adminUpdateUser",username,name,email,orgs,userType,tabs,admin,newPassword,notifyApproved:nowApproved});
+  if(hasFb()){
+   const patch={name,email:email.toLowerCase(),orgs,userType,tabs,roleLevel:admin};
+   if(newPassword)patch.p=newPassword;
+   else if(prevRec&&prevRec.p)patch.p=prevRec.p;
+   await fbPatch(`users/${fbEnc(username)}`,patch);
+  }
+  let msg="Kullanıcı güncellendi.";
+  try{
+   const data=await callAuthApi({action:"adminUpdateUser",username,name,email,orgs,userType,tabs,admin,newPassword,notifyApproved:nowApproved});
+   if(data&&data.message)msg=data.message;
+  }catch(apiErr){}
   tr.querySelector('[data-f="pwd"]').value="";
-  $("ok_adm").textContent=data.message||"Kullanıcı güncellendi.";
+  $("ok_adm").textContent=msg;
   if(username===CUR_USER){
    CUR_NAME=name;CUR_EMAIL=email;CUR_ORGS_RAW=orgs;CUR_USER_TYPE=userType;CUR_TABS_RAW=tabs;
    CUR_ROLE_LEVEL=parseRoleLevel(admin,username);
@@ -4373,11 +4671,191 @@ async function adminDeleteRow(username){
  if(!confirm(`"${username}" kullanıcısını kalıcı olarak silmek istediğinize emin misiniz?`))return;
  $("msg_adm").textContent="";$("ok_adm").textContent="";
  try{
-  const data=await callAuthApi({action:"adminDeleteUser",username});
-  $("ok_adm").textContent=data.message||"Kullanıcı silindi.";
+  if(hasFb()){
+   await fbDelete(`users/${fbEnc(username)}`);
+  }
+  let msg="Kullanıcı silindi.";
+  try{
+   const data=await callAuthApi({action:"adminDeleteUser",username});
+   if(data&&data.message)msg=data.message;
+  }catch(apiErr){}
+  $("ok_adm").textContent=msg;
   await loadAdminUsers();
  }catch(err){
   $("msg_adm").textContent=typeof err==="string"?err:"Kullanıcı silinemedi.";
+ }
+}
+
+/* ---------- CSV / E-Tablo / Drive -> Firebase Toplu Aktarım Araçları ---------- */
+function setFbMigStatus(txt,isErr){
+ const el=$("fbMigStatus");if(!el)return;
+ el.style.color=isErr?"#b91c1c":"#166534";
+ el.textContent=txt;
+}
+
+async function pushParsedLookupsToFirebase(D,artMapObj,cmpMapObj,onProgress){
+ // 1) Küçük listeler (lists)
+ if(D&&Object.keys(D).length){
+  if(onProgress)onProgress("⏳ Proje ve seçim listeleri (lists) Firebase'e yazılıyor...");
+  const listsPayload={orgs:{}};
+  if(Array.isArray(D.__gen)&&D.__gen.length)listsPayload.SEVK_GENEL=D.__gen;
+  Object.entries(D).forEach(([o,obj])=>{
+   if(o==="__gen")return;
+   const copy=Object.assign({},obj);
+   if(LOT_TYPE_MAP[o]&&LOT_TYPE_MAP[o].size){
+    const ltObj={};
+    LOT_TYPE_MAP[o].forEach((v,k)=>{ltObj[fbEnc(k)]=v;});
+    copy.INBOUND_LOT_TYPE=ltObj;
+   }
+   listsPayload.orgs[o]=copy;
+  });
+  if(listsPayload.SEVK_GENEL)await fbPut("lists/SEVK_GENEL",listsPayload.SEVK_GENEL);
+  for(const [o,orgData] of Object.entries(listsPayload.orgs)){
+   await fbPatch(`lists/orgs/${fbEnc(o)}`,orgData);
+  }
+ }
+ // 2) Ürün listeleri (articles) - proje bazında parça parça yaz
+ const artOrgs=Object.keys(artMapObj||{});
+ for(let i=0;i<artOrgs.length;i++){
+  const o=artOrgs[i],mp=artMapObj[o];
+  if(!mp||!mp.size)continue;
+  if(onProgress)onProgress(`⏳ Ürün listesi yazılıyor (${i+1}/${artOrgs.length}): ${o} (${mp.size} ürün)...`);
+  const entries=[...mp.entries()];
+  const CHUNK=4000;
+  for(let c=0;c<entries.length;c+=CHUNK){
+   const batch={};
+   entries.slice(c,c+CHUNK).forEach(([k,v])=>{batch[fbEnc(k)]=String(v??"");});
+   await fbPatch(`articles/${fbEnc(o)}`,batch);
+  }
+ }
+ // 3) Firma listeleri (companies) - proje bazında parça parça yaz
+ const cmpOrgs=Object.keys(cmpMapObj||{});
+ for(let i=0;i<cmpOrgs.length;i++){
+  const o=cmpOrgs[i],mp=cmpMapObj[o];
+  if(!mp||!mp.size)continue;
+  if(onProgress)onProgress(`⏳ Firma listesi yazılıyor (${i+1}/${cmpOrgs.length}): ${o} (${mp.size} firma)...`);
+  const entries=[...mp.entries()];
+  const CHUNK=4000;
+  for(let c=0;c<entries.length;c+=CHUNK){
+   const batch={};
+   entries.slice(c,c+CHUNK).forEach(([k,v])=>{batch[fbEnc(k)]=String(v??"");});
+   await fbPatch(`companies/${fbEnc(o)}`,batch);
+  }
+ }
+}
+
+async function importCsvFilesToFirebase(inp){
+ const files=[...inp.files];inp.value="";
+ if(!files.length)return;
+ if(!hasFb()){setFbMigStatus("FIREBASE_DB_URL tanımlı değil.",true);return;}
+ const D={},X={A:{},C:{}};
+ let smallCnt=0,artCnt=0,cmpCnt=0,userCnt=0;
+ const usersBatch={};
+
+ for(const file of files){
+  setFbMigStatus(`⏳ Okunuyor: ${file.name}...`);
+  const text=decode(await file.arrayBuffer());
+  const rows=parseCSV(text).filter(r=>r.some(x=>String(x).trim()!==""));
+  if(rows.length<2)continue;
+  const h=rows[0].map(x=>String(x).trim().toUpperCase());
+  // Kullanıcı dosyası mı kontrol et (KULLANICI_ADI / USERNAME)
+  if(["KULLANICI_ADI","USER","USERNAME"].includes(h[0])){
+   for(let i=1;i<rows.length;i++){
+    const r=rows[i];
+    const u=String(r[0]??"").trim();
+    if(!u)continue;
+    const p=String(r[1]??"").trim();
+    const orgs=String(r[2]??"*").trim()||"*";
+    const perm=String(r[3]??"0").trim();
+    const name=String(r[4]??u).trim();
+    const email=String(r[5]??"").trim().toLowerCase();
+    const userType=parseUserType(r[6],orgs);
+    const tabs=String(r[7]??"*").trim()||"*";
+    const roleLevel=parseRoleLevel(perm,u);
+    usersBatch[fbEnc(u)]={p,orgs,roleLevel,name,email,userType,tabs};
+    userCnt++;
+   }
+  }else{
+   const r=ingest(rows,D,X.A,X.C);
+   smallCnt+=r.small;artCnt+=r.art;cmpCnt+=r.cmp;
+  }
+ }
+
+ try{
+  if(userCnt>0){
+   setFbMigStatus(`⏳ ${userCnt} kullanıcı Firebase'e aktarılıyor...`);
+   await fbPatch("users",usersBatch);
+  }
+  if(smallCnt>0||artCnt>0||cmpCnt>0){
+   await pushParsedLookupsToFirebase(D,X.A,X.C,msg=>setFbMigStatus(msg));
+  }
+  ALL_ORG_CATALOG=null;
+  setFbMigStatus(`✅ Aktarım tamamlandı! (${userCnt} kullanıcı, ${smallCnt} liste/proje satırı, ${artCnt} ürün, ${cmpCnt} firma Firebase'e yüklendi.)`);
+  await loadDefault(true);
+  await loadAdminUsers();
+ }catch(err){
+  setFbMigStatus(`❌ Aktarım hatası: ${err.message||err}`,true);
+ }
+}
+
+async function syncSheetUsersToFirebase(){
+ if(!hasFb()){setFbMigStatus("FIREBASE_DB_URL tanımlı değil.",true);return;}
+ setFbMigStatus("⏳ Google E-Tablo'daki kullanıcılar okunuyor...");
+ try{
+  const api=(AUTH_API_URL||"").trim();
+  const sep=api.includes("?")?"&":"?";
+  const res=await fetchWithTimeout(api+sep+"action=list&t="+Date.now(),{redirect:"follow"},20000);
+  const data=await res.json();
+  if(!data||!data.ok||!Array.isArray(data.rows))throw new Error("E-Tablo kullanıcıları okunamadı.");
+  const batch={};let cnt=0;
+  data.rows.forEach((r,i)=>{
+   const k=String(r[0]??"").trim();
+   if(!k)return;
+   if(i===0&&["KULLANICI_ADI","USER","USERNAME","KOD"].includes(k.toUpperCase()))return;
+   const p=String(r[1]??"").trim();
+   const orgs=String(r[2]??"*").trim()||"*";
+   const perm=String(r[3]??"0").trim();
+   const name=String(r[4]??k).trim();
+   const email=String(r[5]??"").trim().toLowerCase();
+   const userType=parseUserType(r[6],orgs);
+   const tabs=String(r[7]??"*").trim()||"*";
+   const roleLevel=parseRoleLevel(perm,k);
+   batch[fbEnc(k)]={p,orgs,roleLevel,name,email,userType,tabs};
+   cnt++;
+  });
+  await fbPatch("users",batch);
+  setFbMigStatus(`✅ Google E-Tablo'daki ${cnt} kullanıcı başarıyla Firebase'e aktarıldı.`);
+  await loadAdminUsers();
+ }catch(err){
+  setFbMigStatus(`❌ Kullanıcı aktarımı başarısız: ${err.message||err}`,true);
+ }
+}
+
+async function syncDriveLookupsToFirebase(){
+ if(!hasFb()){setFbMigStatus("FIREBASE_DB_URL tanımlı değil.",true);return;}
+ setFbMigStatus("⏳ Google Drive klasöründeki lookup dosyaları kontrol ediliyor...");
+ try{
+  const meta=await getDriveMeta(true);
+  if(!meta)throw new Error("Drive klasör bilgisi alınamadı.");
+  const D={},X={A:{},C:{}};
+  let smallCnt=0,artCnt=0,cmpCnt=0;
+  const allNames=[...SRC.L,...SRC.A,...SRC.C];
+  for(const name of allNames){
+   if(!meta[name])continue;
+   setFbMigStatus(`⏳ Drive'dan indiriliyor: ${name}...`);
+   const df=await fetchDriveCsv(name,meta,true);
+   if(df&&df.text){
+    const r=ingest(parseCSV(df.text),D,X.A,X.C);
+    smallCnt+=r.small;artCnt+=r.art;cmpCnt+=r.cmp;
+   }
+  }
+  if(!smallCnt&&!artCnt&&!cmpCnt)throw new Error("Drive klasöründe aktarılacak lookup verisi bulunamadı.");
+  await pushParsedLookupsToFirebase(D,X.A,X.C,msg=>setFbMigStatus(msg));
+  ALL_ORG_CATALOG=null;
+  setFbMigStatus(`✅ Drive'daki tüm lookup verileri Firebase'e aktarıldı! (${smallCnt} liste satırı, ${artCnt} ürün, ${cmpCnt} firma)`);
+  await loadDefault(true);
+ }catch(err){
+  setFbMigStatus(`❌ Drive aktarımı başarısız: ${err.message||err}`,true);
  }
 }
 function openOrgPicker(inputId,userLabel){
@@ -4452,7 +4930,10 @@ function onUserOrgsChanged(orgInp){
 function applyOrgPicker(){
  const inp=$(ORG_PICK_TARGET_ID);
  if(inp){
-  if($("orgPickAll").checked){
+  if(ORG_PICK_TARGET_ID==="rq_proj"){
+   const picked=[...document.querySelectorAll(".org-chk:checked")].map(cb=>cb.value);
+   inp.value=picked.join(",");
+  }else if($("orgPickAll").checked){
    inp.value="*";
   }else{
    const picked=[...document.querySelectorAll(".org-chk:checked")].map(cb=>cb.value);
@@ -4547,7 +5028,7 @@ async function doLogin(e){
 }
 function doLogout(){
  sessionStorage.removeItem(AUTH_KEY);
- CUR_USER="";CUR_NAME="";CUR_EMAIL="";CUR_ORGS_RAW="";CUR_USER_TYPE="0";CUR_TABS_RAW="*";CUR_ROLE_LEVEL="0";ALLOWED_ORGS=null;ALLOWED_TABS=null;CAN_MANAGE_LK=false;
+ ALL_ORG_CATALOG=null;CUR_USER="";CUR_NAME="";CUR_EMAIL="";CUR_ORGS_RAW="";CUR_USER_TYPE="0";CUR_TABS_RAW="*";CUR_ROLE_LEVEL="0";ALLOWED_ORGS=null;ALLOWED_TABS=null;CAN_MANAGE_LK=false;
  updateUserTag();
  applyPerms();
  resetWorkspace();
