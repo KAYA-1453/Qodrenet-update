@@ -292,7 +292,7 @@ select{max-width:210px}
  <span id="orgFix" style="font-weight:600"></span>
  <label id="fmtBox" style="display:none;font-weight:600;color:#1f5fa8">Dosya Formatı: <select id="dtrFmt" onchange="onDtrFmtChange()"></select></label>
  <span id="roleBadge" style="display:none;font-size:11px;font-weight:600;padding:2px 8px;border-radius:10px;background:#eef3fa;color:#1f5fa8;border:1px solid #c5d6ec"></span>
- <span id="projStatus" style="color:#555;font-size:12px">Yükleniyor...</span>
+ <span id="projStatus" style="color:#555;font-size:12px">Yükleniyor...</span><span id="liveSyncBadge" style="display:none;font-size:11px;padding:2px 8px;border-radius:10px;background:#ecfdf5;color:#047857;border:1px solid #a7f3d0;font-weight:500" title="Firebase canlı dinleme aktif: Yeni ürün ve firmalar sayfa yenilemeden otomatik yüklenir">⚡ Canlı Senkron</span>
  <button type="button" id="btnProjBarReq" class="req-btn" style="display:none;padding:3px 9px" onclick="openReqModal()">+ Yeni Proje Talebi</button>
  <span id="draftSavedHint" style="margin-left:auto;font-size:11px;color:#64748b"></span>
 </div>
@@ -2304,6 +2304,152 @@ async function fbDelete(path){
  return true;
 }
 
+/* ---------- Firebase Canlı (Real-Time SSE) Senkronizasyon Motoru ---------- */
+const FB_STREAMS={art:null,cmp:null,req:null};
+let FB_STREAM_ORG="", FB_IDB_SYNC_TIMER=null;
+
+function closeFbStream(key){
+ if(FB_STREAMS[key]){
+  try{FB_STREAMS[key].close();}catch(e){}
+  FB_STREAMS[key]=null;
+ }
+}
+function stopAllFbStreams(){
+ closeFbStream("art");
+ closeFbStream("cmp");
+ closeFbStream("req");
+ FB_STREAM_ORG="";
+ const b=$("liveSyncBadge");
+ if(b)b.style.display="none";
+}
+function scheduleIdbMirror(){
+ clearTimeout(FB_IDB_SYNC_TIMER);
+ FB_IDB_SYNC_TIMER=setTimeout(async()=>{
+  try{
+   for(const id of ["A","C"]){
+    const b=BIG[id];
+    const prev=await IDB.get(b.key);
+    await IDB.set(b.key,{
+     a:mapToObj(b.obj),
+     stamp:(prev&&prev.stamp)||("Firebase – "+now()),
+     driveSig:(prev&&prev.driveSig)||"FB"
+    });
+   }
+  }catch(e){}
+ },2000);
+}
+function flashLiveBadge(msg){
+ const b=$("liveSyncBadge");
+ if(!b)return;
+ b.style.display="inline-block";
+ if(msg){
+  b.textContent="⚡ "+msg;
+  clearTimeout(b._t);
+  b._t=setTimeout(()=>{b.textContent="⚡ Canlı Senkron";},4500);
+ }else{
+  b.textContent="⚡ Canlı Senkron";
+ }
+}
+function applyStreamDelta(node,org,path,data){
+ const isArt=(node==="articles");
+ const mapObj=isArt?ART:CMP;
+ const curMap=mapObj[org]||(mapObj[org]=new Map());
+ let changed=0;
+ if(path==="/"){
+  if(data&&typeof data==="object"){
+   const nextMap=new Map();
+   Object.entries(data).forEach(([ek,desc])=>{
+    const k=fbDec(ek);
+    if(k)nextMap.set(k,String(desc??""));
+   });
+   if(nextMap.size!==curMap.size)changed=Math.abs(nextMap.size-curMap.size)||1;
+   else{
+    for(const [k,v] of nextMap){if(curMap.get(k)!==v){changed++;break;}}
+   }
+   mapObj[org]=nextMap;
+  }
+ }else{
+  const segs=path.replace(/^\/+|\/+$/g,"").split("/");
+  if(segs.length===1){
+   const k=fbDec(segs[0]);
+   if(k){
+    if(data===null){
+     if(curMap.has(k)){curMap.delete(k);changed++;}
+    }else if(typeof data!=="object"){
+     const val=String(data??"");
+     if(curMap.get(k)!==val){curMap.set(k,val);changed++;}
+    }
+   }
+  }
+ }
+ if(changed>0){
+  bigInfo();
+  refreshLk();
+  scheduleIdbMirror();
+  flashLiveBadge(`${org}: +${changed} ${isArt?"ürün":"firma"} güncellendi`);
+ }
+}
+function openNodeStream(key,node,org){
+ closeFbStream(key);
+ if(!hasFb()||!org||typeof EventSource==="undefined")return;
+ const url=`${FB_URL()}/${node}/${fbEnc(org)}.json`;
+ try{
+  const es=new EventSource(url);
+  FB_STREAMS[key]=es;
+  let initialDone=false;
+  const handleEvt=e=>{
+   if(!e||!e.data)return;
+   let parsed=null;
+   try{parsed=JSON.parse(e.data);}catch(err){return;}
+   if(!parsed)return;
+   const p=parsed.path||"/";
+   // İlk tam snapshot zaten loadDefault ile alındıysa yalnızca farkları uygula; yine de eksik kayıt varsa tamamla
+   applyStreamDelta(node,org,p,parsed.data);
+   if(!initialDone){
+    initialDone=true;
+    flashLiveBadge();
+   }
+  };
+  es.addEventListener("put",handleEvt);
+  es.addEventListener("patch",handleEvt);
+  es.onerror=()=>{
+   // EventSource ağ kopmasında tarayıcı tarafından otomatik yeniden bağlanır
+  };
+ }catch(e){
+  console.warn("Firebase canlı dinleme başlatılamadı:",e);
+ }
+}
+function openAdminRequestsStream(){
+ closeFbStream("req");
+ if(!hasFb()||!CAN_MANAGE_LK||typeof EventSource==="undefined")return;
+ const url=`${FB_URL()}/requests.json`;
+ try{
+  const es=new EventSource(url);
+  FB_STREAMS.req=es;
+  let first=true;
+  const onReqEvt=()=>{
+   if(first){first=false;return;}
+   if(CUR_TAB==="adm")loadAdminRequests();
+  };
+  es.addEventListener("put",onReqEvt);
+  es.addEventListener("patch",onReqEvt);
+ }catch(e){}
+}
+function startFirebaseLiveSync(){
+ if(!hasFb()||!CUR_USER){stopAllFbStreams();return;}
+ const org=curOrg();
+ if(!org||!isOrgAllowed(org)){
+  closeFbStream("art");closeFbStream("cmp");FB_STREAM_ORG="";
+ }else if(FB_STREAM_ORG!==org){
+  FB_STREAM_ORG=org;
+  openNodeStream("art","articles",org);
+  openNodeStream("cmp","companies",org);
+  flashLiveBadge();
+ }
+ if(CAN_MANAGE_LK&&!FB_STREAMS.req)openAdminRequestsStream();
+}
+
+
 /* Sayfa açılınca: Önce Google Drive klasöründeki güncel CSV dosyalarını kontrol eder, değiştiyse indirir;
    değişmediyse tarayıcıdaki hızlı önbellekten açar; Drive erişilemezse yerel dosyaları yedek olarak kullanır. */
 async function loadDefault(force){
@@ -2459,6 +2605,7 @@ async function loadDefault(force){
  }finally{
   LK_BUSY=false;
   bigInfo();
+  startFirebaseLiveSync();
  }
  if(force&&!Object.keys(DATA).length)alert("Lookup verileri okunamadı.\nFirebase veya Drive bağlantısını kontrol edin.");
 }
@@ -3108,7 +3255,8 @@ function refreshOrg(){
   if(col&&col.l==="TR_DIST")s.innerHTML=distOptsHtml(t==="sf2"?v.IL:((t==="bl2"||t==="bc1")?(TR_CITY_BY_CODE.get(v.IL_PLAKA_KODU)||""):v.CITY),(t==="bl2"||t==="bc1"||t==="sf2")?v.ILCE:v.DISTRICT);
   else if(col)s.innerHTML=opts(col);
  });setVals(tr,v);}));
- refreshLk();}
+ refreshLk();
+ if(STARTED)startFirebaseLiveSync();}
 orgSel.onchange=refreshOrg;
 
 function importFrom5(){
@@ -5141,6 +5289,7 @@ async function doLogin(e){
  }
 }
 function doLogout(){
+ stopAllFbStreams();
  sessionStorage.removeItem(AUTH_KEY);
  ALL_ORG_CATALOG=null;CUR_USER="";CUR_NAME="";CUR_EMAIL="";CUR_ORGS_RAW="";CUR_USER_TYPE="0";CUR_TABS_RAW="*";CUR_ROLE_LEVEL="0";ALLOWED_ORGS=null;ALLOWED_TABS=null;CAN_MANAGE_LK=false;
  updateUserTag();
