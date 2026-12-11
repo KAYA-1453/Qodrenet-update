@@ -140,8 +140,9 @@ select{max-width:210px}
   <input id="gn" type="text" placeholder="Örn. Ahmet Yılmaz" required>
   <label for="ge">E-Posta Adresi *</label>
   <input id="ge" type="email" placeholder="ad.soyad@sirket.com" required>
-  <label for="gu">Kullanıcı Adı *</label>
-  <input id="gu" type="text" placeholder="Örn. ahmet.yilmaz" autocomplete="username" required>
+  <label for="gu">Kullanıcı Adı * <span style="font-weight:400;color:#64748b;font-size:11px">(Sadece BÜYÜK İngilizce harf: A-Z)</span></label>
+  <input id="gu" type="text" placeholder="Örn. AHMETYILMAZ" autocomplete="username" oninput="sanitizeUsernameInp(this)" required>
+  <div id="gu_hint" style="font-size:11px;min-height:15px;margin-top:3px"></div>
   <label for="go">Firma / Proje Notu (İsteğe Bağlı)</label>
   <input id="go" type="text" placeholder="Örn. ALCO / Firma Adı">
   <button type="submit" class="p">Kaydol ve Şifre Gönder</button>
@@ -1033,7 +1034,7 @@ select{max-width:210px}
  <div class="adm-add">
   <h4>+ Yeni Kullanıcı Ekle</h4>
   <form class="adm-grid" onsubmit="adminAddUser(event)">
-   <label>Kullanıcı Adı *<input id="au_u" type="text" style="width:110px" placeholder="ahmet.yilmaz" required></label>
+   <label>Kullanıcı Adı * (Sadece A-Z)<input id="au_u" type="text" style="width:125px" placeholder="AHMETYILMAZ" oninput="sanitizeUsernameInp(this)" required></label>
    <label>Ad Soyad *<input id="au_n" type="text" style="width:145px" placeholder="Ahmet Yılmaz" required></label>
    <label>E-Posta *<input id="au_e" type="email" style="width:175px" placeholder="ahmet@sirket.com" required></label>
    <label>Yetkili Projeler<span style="display:flex;gap:4px"><input id="au_o" type="text" style="width:95px" value="*" placeholder="* veya ALCO" oninput="onUserOrgsChanged(this)"><button type="button" onclick="openOrgPicker('au_o','Yeni Kullanıcı')">Seç</button></span></label>
@@ -4003,6 +4004,64 @@ async function fetchUsersList(){
  });
  return {list,map};
 }
+
+function sanitizeUsernameInp(inp){
+ if(!inp)return;
+ const trMap={"ç":"C","Ç":"C","ğ":"G","Ğ":"G","ı":"I","İ":"I","ö":"O","Ö":"O","ş":"S","Ş":"S","ü":"U","Ü":"U"};
+ const raw=inp.value;
+ const cleaned=raw.replace(/[çÇğĞıİöÖşŞüÜ]/g,ch=>trMap[ch]||ch).toUpperCase().replace(/[^A-Z]/g,"");
+ if(raw!==cleaned)inp.value=cleaned;
+ if(inp.id==="gu")liveCheckRegUsername(cleaned);
+ else if(inp.id==="au_u")liveCheckAdmUsername(cleaned);
+}
+function validateNewUsername(u){
+ if(!u)return "Kullanıcı adı zorunludur.";
+ if(/[çÇğĞıİöÖşŞüÜ]/.test(u))return "Kullanıcı adında Türkçe karakter (Ç, Ğ, İ, Ö, Ş, Ü) kullanılamaz.";
+ if(/[a-z]/.test(u))return "Kullanıcı adı tamamen BÜYÜK harflerden oluşmalıdır.";
+ if(!/^[A-Z]+$/.test(u))return "Kullanıcı adında sadece İngilizce büyük harfler (A-Z) bulunabilir; rakam, boşluk, nokta veya özel karakter kullanılamaz.";
+ if(u.length<2)return "Kullanıcı adı en az 2 harf olmalıdır.";
+ return "";
+}
+let REG_USERS_CACHE=null;
+async function getAllUsersCached(force){
+ if(REG_USERS_CACHE&&!force)return REG_USERS_CACHE;
+ const {list}=await fetchUsersList();
+ REG_USERS_CACHE=list;
+ return list;
+}
+async function liveCheckRegUsername(u){
+ const hint=$("gu_hint");
+ if(!hint)return;
+ if(!u){hint.textContent="";return;}
+ hint.style.color="#64748b";
+ hint.textContent="Kontrol ediliyor...";
+ try{
+  const list=await getAllUsersCached(false);
+  if($("gu").value.trim()!==u)return;
+  const hit=list.find(x=>x.u.toUpperCase()===u.toUpperCase());
+  if(hit){
+   hint.style.color="#dc2626";
+   hint.textContent=`⚠️ "${hit.u}" kullanıcı adı sistemde zaten kayıtlı!`;
+  }else{
+   hint.style.color="#16a34a";
+   hint.textContent=`✓ "${u}" kullanıcı adı müsait.`;
+  }
+ }catch(e){
+  hint.textContent="";
+ }
+}
+function liveCheckAdmUsername(u){
+ const msg=$("msg_adm");
+ if(!msg)return;
+ if(!u){msg.textContent="";return;}
+ const hit=(ADMIN_USERS||[]).find(x=>x.u.toUpperCase()===u.toUpperCase());
+ if(hit){
+  msg.textContent=`⚠️ "${hit.u}" kullanıcı adı (${hit.name||"Kayıtlı"}) sistemde zaten mevcut!`;
+ }else{
+  if(msg.textContent.includes("kullanıcı adı"))msg.textContent="";
+ }
+}
+
 function switchAuthView(view){
  $("loginForm").style.display=view==="login"?"block":"none";
  $("regForm").style.display=view==="reg"?"block":"none";
@@ -4010,6 +4069,8 @@ function switchAuthView(view){
  ["lerr","gerr","gok","rerr","rok"].forEach(id=>{const el=$(id);if(el)el.textContent="";});
  if(view==="reg"){
   $("gn").value="";$("ge").value="";$("gu").value="";$("go").value="";
+  if($("gu_hint"))$("gu_hint").textContent="";
+  REG_USERS_CACHE=null;
   $("gn").focus();
  }else if(view==="reset"){
   $("ru").value=$("lu").value.trim();$("re").value="";
@@ -4020,12 +4081,21 @@ function switchAuthView(view){
 }
 async function doRegister(e){
  e.preventDefault();
- const name=$("gn").value.trim(),email=$("ge").value.trim(),username=$("gu").value.trim(),note=$("go").value.trim();
+ const name=$("gn").value.trim(),email=$("ge").value.trim().toLowerCase(),username=$("gu").value.trim(),note=$("go").value.trim();
  const btn=e.target.querySelector('button[type="submit"]');
  $("gerr").textContent="";$("gok").textContent="";
- if(username.includes(" ")||username.includes(",")){$("gerr").textContent="Kullanıcı adında boşluk veya virgül olamaz.";return;}
- btn.disabled=true;btn.textContent="Kaydediliyor...";
+ const uErr=validateNewUsername(username);
+ if(uErr){$("gerr").textContent=uErr;return;}
+ if(!email||!email.includes("@")){$("gerr").textContent="Geçerli bir e-posta adresi giriniz.";return;}
+ btn.disabled=true;btn.textContent="Kontrol ediliyor...";
  try{
+  const allUsers=await getAllUsersCached(true);
+  const dupUser=allUsers.find(x=>x.u.toUpperCase()===username.toUpperCase());
+  if(dupUser)throw `"${dupUser.u}" kullanıcı adı sistemde zaten kayıtlı. Lütfen farklı bir kullanıcı adı seçin.`;
+  const dupMail=allUsers.find(x=>String(x.email||"").trim().toLowerCase()===email);
+  if(dupMail)throw `Bu e-posta adresi (${email}) sistemde "${dupMail.u}" kullanıcısına tanımlı. Her e-posta adresi yalnızca bir kullanıcı için kullanılabilir.`;
+
+  btn.textContent="Kaydediliyor...";
   let mailMsg="";
   try{
    const data=await callAuthApi({action:"register",username,name,email,note,selfRegister:true});
@@ -4034,12 +4104,11 @@ async function doRegister(e){
   if(hasFb()){
    const chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
    let tp="";for(let i=0;i<8;i++)tp+=chars.charAt(Math.floor(Math.random()*chars.length));
-   const existing=await fbGet(`users/${fbEnc(username)}`,10000);
-   if(existing)throw "Bu kullanıcı adı zaten kayıtlı.";
    await fbPut(`users/${fbEnc(username)}`,{
-    p:tp,orgs:"ONAY_BEKLIYOR",roleLevel:"0",name,email:email.toLowerCase(),userType:"1",tabs:"p9,p6",note
+    p:tp,orgs:"ONAY_BEKLIYOR",roleLevel:"0",name,email,userType:"1",tabs:"p9,p6",note
    });
   }
+  REG_USERS_CACHE=null;
   $("lu").value=username;$("lp").value="";
   $("gok").textContent=mailMsg||"Kaydınız oluşturuldu! Yönetici proje ve sekme yetkinizi onayladıktan sonra giriş yapabilirsiniz.";
  }catch(err){
@@ -4377,8 +4446,12 @@ async function doUpdateProfile(e){
  const btn=e.target.querySelector('button[type="submit"]');
  $("pferr").textContent="";$("pfok").textContent="";
  if(p1&&p1!==p2){$("pferr").textContent="Yeni şifreler birbiriyle eşleşmiyor.";return;}
- btn.disabled=true;btn.textContent="Kaydediliyor...";
+ btn.disabled=true;btn.textContent="Kontrol ediliyor...";
  try{
+  const allU=await getAllUsersCached(true);
+  const dupMailProf=allU.find(x=>x.u!==CUR_USER&&String(x.email||"").trim().toLowerCase()===email.toLowerCase());
+  if(dupMailProf)throw `Bu e-posta adresi (${email}) başka bir kullanıcıya ("${dupMailProf.u}") tanımlı.`;
+  btn.textContent="Kaydediliyor...";
   if(hasFb()){
    const patch={name,email:email.toLowerCase()};
    if(p1)patch.p=p1;
@@ -4575,7 +4648,7 @@ async function adminAddUser(e){
  $("msg_adm").textContent="";$("ok_adm").textContent="";
  const username=$("au_u").value.trim();
  const name=$("au_n").value.trim();
- const email=$("au_e").value.trim();
+ const email=$("au_e").value.trim().toLowerCase();
  const orgs=$("au_o").value.trim()||"*";
  const userType=$("au_t").value;
  let tabs=$("au_s").value.trim()||"*";
@@ -4590,18 +4663,25 @@ async function adminAddUser(e){
  const password=$("au_p").value.trim();
  const sendMail=$("au_m").checked;
  const btn=e.target.querySelector('button[type="submit"]');
- if(username.includes(" ")||username.includes(",")){$("msg_adm").textContent="Kullanıcı adında boşluk veya virgül olamaz.";return;}
+ const uErr=validateNewUsername(username);
+ if(uErr){$("msg_adm").textContent=uErr;return;}
+ if(!email||!email.includes("@")){$("msg_adm").textContent="Geçerli bir e-posta adresi giriniz.";return;}
  if(admin==="2"&&!isAdminRole()){$("msg_adm").textContent="Admin yetki seviyesini yalnızca Admin tanımlayabilir.";return;}
- btn.disabled=true;btn.textContent="Ekleniyor...";
+ btn.disabled=true;btn.textContent="Kontrol ediliyor...";
  try{
+  const {list:freshUsers}=await fetchUsersList();
+  const dupUser=freshUsers.find(x=>x.u.toUpperCase()===username.toUpperCase());
+  if(dupUser)throw `"${dupUser.u}" kullanıcı adı (${dupUser.name||"Kayıtlı"}) sistemde zaten mevcut!`;
+  const dupMail=freshUsers.find(x=>String(x.email||"").trim().toLowerCase()===email);
+  if(dupMail)throw `Bu e-posta adresi (${email}) sistemde "${dupMail.u}" kullanıcısına tanımlı. Bir mail yalnızca bir kullanıcıya ait olabilir.`;
+
+  btn.textContent="Ekleniyor...";
   const chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
   let genP="";for(let i=0;i<8;i++)genP+=chars.charAt(Math.floor(Math.random()*chars.length));
   const finalPwd=password||genP;
   if(hasFb()){
-   const ex=await fbGet(`users/${fbEnc(username)}`,10000);
-   if(ex)throw "Bu kullanıcı adı Firebase'de zaten kayıtlı.";
    await fbPut(`users/${fbEnc(username)}`,{
-    p:finalPwd,orgs,roleLevel:admin,name,email:email.toLowerCase(),userType,tabs
+    p:finalPwd,orgs,roleLevel:admin,name,email,userType,tabs
    });
   }
   let mailMsg="";
@@ -4642,6 +4722,11 @@ async function adminSaveRow(btn){
  const admin=tr.querySelector('[data-f="admin"]').value;
  if(admin==="2"&&!isAdminRole()){
   $("msg_adm").textContent="Admin yetki seviyesini yalnızca Admin verebilir.";
+  return;
+ }
+ const dupMailEdit=ADMIN_USERS.find(x=>x.u!==username&&String(x.email||"").trim().toLowerCase()===email.toLowerCase());
+ if(email&&dupMailEdit){
+  $("msg_adm").textContent=`Bu e-posta adresi (${email}) sistemde "${dupMailEdit.u}" kullanıcısına tanımlı. Bir mail yalnızca bir kullanıcıya ait olabilir.`;
   return;
  }
  const newPassword=tr.querySelector('[data-f="pwd"]').value.trim();
