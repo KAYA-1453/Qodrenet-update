@@ -113,6 +113,12 @@ select{max-width:210px}
 .err-item:hover{background:#fee2e2;text-decoration:underline}
 @keyframes cellFlash{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,0)}35%{box-shadow:0 0 0 4px rgba(220,38,38,.55)}}
 .err-flash{animation:cellFlash .9s ease 2}
+.subtabs{display:flex;gap:6px;border-bottom:2px solid #cbd5e1;padding-bottom:8px;margin-bottom:12px;flex-wrap:wrap}
+.subtabs button{background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;font-weight:600;font-size:12px;padding:6px 13px;border-radius:5px;transition:all .15s}
+.subtabs button:hover{background:#e2e8f0}
+.subtabs button.on{background:#1f5fa8;color:#fff;border-color:#1f5fa8}
+.subpane{display:none}
+.subpane.on{display:block}
 </style>
 </head>
 <body>
@@ -1031,127 +1037,142 @@ select{max-width:210px}
 </div>
 
 <div class="pane" id="pane_adm">
- <div class="adm-add">
-  <h4>+ Yeni Kullanıcı Ekle</h4>
-  <form class="adm-grid" onsubmit="adminAddUser(event)">
-   <label>Kullanıcı Adı * (Sadece A-Z)<input id="au_u" type="text" style="width:125px" placeholder="AHMETYILMAZ" oninput="sanitizeUsernameInp(this)" required></label>
-   <label>Ad Soyad *<input id="au_n" type="text" style="width:145px" placeholder="Ahmet Yılmaz" required></label>
-   <label>E-Posta *<input id="au_e" type="email" style="width:175px" placeholder="ahmet@sirket.com" required></label>
-   <label>Yetkili Projeler<span style="display:flex;gap:4px"><input id="au_o" type="text" style="width:95px" value="*" placeholder="* veya ALCO" oninput="onUserOrgsChanged(this)"><button type="button" onclick="openOrgPicker('au_o','Yeni Kullanıcı')">Seç</button></span></label>
-   <label>Kullanıcı Tipi<select id="au_t"><option value="0">Operasyon</option><option value="1">Müşteri</option></select></label>
-   <label>Yetkili Sekmeler<span style="display:flex;gap:4px"><input id="au_s" type="text" style="width:90px" value="*" placeholder="* veya p9,p6"><button type="button" onclick="openTabPicker('au_s','Yeni Kullanıcı')">Seç</button></span></label>
-   <label>Yetki Seviyesi<select id="au_a"><option value="0">Standart</option><option value="1">Yönetici</option><option value="2" class="opt-admin">Admin</option></select></label>
-   <label>Şifre (boşsa otomatik)<input id="au_p" type="text" style="width:100px" placeholder="Otomatik"></label>
-   <label style="flex-direction:row;align-items:center;gap:5px;padding-bottom:5px"><input id="au_m" type="checkbox" checked> Giriş maili gönder</label>
-   <button type="submit" class="p">Kullanıcı Ekle</button>
-  </form>
+ <div class="subtabs" id="admSubTabs">
+  <button type="button" id="subtab_list" class="on" onclick="showAdmSubTab('list')">👥 Kullanıcılar</button>
+  <button type="button" id="subtab_new" onclick="showAdmSubTab('new')">➕ Yeni Kullanıcı</button>
+  <button type="button" id="subtab_logs" style="display:none" onclick="showAdmSubTab('logs')">📊 İşlem Logları</button>
  </div>
- <div id="admReqPanel" style="display:none;background:#fffbeb;border:1px solid #fcd34d;border-left:4px solid #d97706;border-radius:6px;padding:10px;margin-bottom:12px">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px">
-   <h4 style="margin:0;color:#92400e;font-size:13px">📩 Onay Bekleyen Proje / Ekran Talepleri (<span id="admReqCnt">0</span>)</h4>
-   <button type="button" style="padding:3px 8px;font-size:11px" onclick="loadAdminRequests()">🔄 Talepleri Yenile</button>
-  </div>
-  <div class="wrap" style="max-height:220px;background:#fff">
-   <table class="adm-tbl" style="width:100%">
-    <thead>
-     <tr>
-      <th>Tarih</th>
-      <th>Kullanıcı</th>
-      <th>Talep Türü</th>
-      <th>Talep Edilen Proje</th>
-      <th>Talep Edilen Sekmeler</th>
-      <th>Açıklama</th>
-      <th>İşlem</th>
-     </tr>
-    </thead>
-    <tbody id="tb_adm_req"></tbody>
-   </table>
-  </div>
- </div>
- <div id="fbMigPanel" style="display:none;background:#f0fdf4;border:1px solid #86efac;border-left:4px solid #16a34a;border-radius:6px;padding:10px;margin-bottom:12px">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
-   <div>
-    <h4 style="margin:0 0 3px;color:#166534;font-size:13px">🔥 Firebase Veritabanı Yönetimi &amp; CSV Aktarımı</h4>
-    <div style="font-size:11px;color:#15803d">Mevcut <b>Lookup_Listeleri.csv</b>, <b>AMI_lookup.csv</b>, <b>VCMI_lookup.csv</b> ve <b>users.csv</b> dosyalarınızı seçerek veya Google E-Tablo/Drive üzerinden tek tıkla Firebase'e aktarabilirsiniz.</div>
+
+ <div class="subpane on" id="subpane_list">
+  <div id="admReqPanel" style="display:none;background:#fffbeb;border:1px solid #fcd34d;border-left:4px solid #d97706;border-radius:6px;padding:10px;margin-bottom:12px">
+   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px">
+    <h4 style="margin:0;color:#92400e;font-size:13px">📩 Onay Bekleyen Proje / Ekran Talepleri (<span id="admReqCnt">0</span>)</h4>
+    <button type="button" style="padding:3px 8px;font-size:11px" onclick="loadAdminRequests()">🔄 Talepleri Yenile</button>
    </div>
-   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-    <label class="file x" style="font-size:12px;padding:5px 10px" title="Lookup_Listeleri.csv, AMI_lookup.csv, VCMI_lookup.csv ve/veya users.csv dosyalarını seçin">📤 CSV Dosyalarını Firebase'e Aktar<input type="file" id="fbCsvInp" accept=".csv,.txt" multiple onchange="importCsvFilesToFirebase(this)"></label>
-    <button type="button" style="font-size:12px;padding:5px 10px" onclick="syncSheetUsersToFirebase()">👥 E-Tablo Kullanıcılarını Firebase'e Aktar</button>
-    <button type="button" style="font-size:12px;padding:5px 10px" onclick="syncDriveLookupsToFirebase()">☁️ Drive Lookup'larını Firebase'e Aktar</button>
+   <div class="wrap" style="max-height:220px;background:#fff">
+    <table class="adm-tbl" style="width:100%">
+     <thead>
+      <tr>
+       <th>Tarih</th>
+       <th>Kullanıcı</th>
+       <th>Talep Türü</th>
+       <th>Talep Edilen Proje</th>
+       <th>Talep Edilen Sekmeler</th>
+       <th>Açıklama</th>
+       <th>İşlem</th>
+      </tr>
+     </thead>
+     <tbody id="tb_adm_req"></tbody>
+    </table>
    </div>
   </div>
-  <div id="fbMigStatus" style="font-size:12px;color:#166534;margin-top:6px;white-space:pre-line"></div>
- </div>
- <div id="admLogPanel" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #1f5fa8;border-radius:6px;padding:10px;margin-bottom:12px">
-  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
-   <div>
-    <h4 style="margin:0 0 2px;color:#1f5fa8;font-size:13px">📊 Kullanım &amp; İşlem Log Kayıtları (Sadece Admin)</h4>
-    <div style="font-size:11px;color:#475569">Hangi kullanıcının, hangi saatte, hangi proje ve sekmede hangi işlemi yaptığını anlık izleyin ve raporlayın.</div>
+  <div id="fbMigPanel" style="display:none;background:#f0fdf4;border:1px solid #86efac;border-left:4px solid #16a34a;border-radius:6px;padding:10px;margin-bottom:12px">
+   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+    <div>
+     <h4 style="margin:0 0 3px;color:#166534;font-size:13px">🔥 Firebase Veritabanı Yönetimi &amp; CSV Aktarımı</h4>
+     <div style="font-size:11px;color:#15803d">Mevcut <b>Lookup_Listeleri.csv</b>, <b>AMI_lookup.csv</b>, <b>VCMI_lookup.csv</b> ve <b>users.csv</b> dosyalarınızı seçerek veya Google E-Tablo/Drive üzerinden tek tıkla Firebase'e aktarabilirsiniz.</div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+     <label class="file x" style="font-size:12px;padding:5px 10px" title="Lookup_Listeleri.csv, AMI_lookup.csv, VCMI_lookup.csv ve/veya users.csv dosyalarını seçin">📤 CSV Dosyalarını Firebase'e Aktar<input type="file" id="fbCsvInp" accept=".csv,.txt" multiple onchange="importCsvFilesToFirebase(this)"></label>
+     <button type="button" style="font-size:12px;padding:5px 10px" onclick="syncSheetUsersToFirebase()">👥 E-Tablo Kullanıcılarını Firebase'e Aktar</button>
+     <button type="button" style="font-size:12px;padding:5px 10px" onclick="syncDriveLookupsToFirebase()">☁️ Drive Lookup'larını Firebase'e Aktar</button>
+    </div>
    </div>
-   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
-    <input id="logSearch" type="text" style="width:165px;font-size:12px;padding:4px 7px" placeholder="Kullanıcı, proje, sekme ara..." oninput="renderAdminLogs()">
-    <select id="logActFilter" style="font-size:12px;padding:4px 6px" onchange="renderAdminLogs()">
-     <option value="">Tüm İşlemler</option>
-     <option value="GIRIS">Giriş Yapıldı</option>
-     <option value="SEKME_ACILIS">Sekme Görüntüleme</option>
-     <option value="DOSYA_INDIR_TXT">Dosya İndirme (.txt)</option>
-     <option value="DOSYA_INDIR_XLSX">Excel İndirme (.xlsx)</option>
-     <option value="EXCEL_YUKLE">Excel/CSV Yükleme</option>
-    </select>
-    <input id="logDateFilter" type="date" style="font-size:12px;padding:3px 6px" title="Tarihe göre filtrele" onchange="renderAdminLogs()">
-    <button type="button" style="font-size:12px;padding:4px 9px" onclick="loadAdminLogs()">🔄 Yenile</button>
-    <button type="button" style="font-size:12px;padding:4px 9px" onclick="exportAdminLogs()">📥 Logları İndir (.xlsx)</button>
-    <button type="button" class="rm" style="font-size:12px;padding:4px 9px" onclick="clearOldAdminLogs()">🗑️ 30 Günden Eskileri Sil</button>
-   </div>
+   <div id="fbMigStatus" style="font-size:12px;color:#166534;margin-top:6px;white-space:pre-line"></div>
   </div>
-  <div id="logSummaryBar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;font-size:11px"></div>
-  <div class="wrap" style="max-height:260px;background:#fff">
-   <table class="adm-tbl" style="width:100%">
+  <div class="bar">
+   <button onclick="loadAdminUsers()">🔄 Kullanıcıları Yenile</button>
+   <button id="btnPendFilter" onclick="togglePendingFilter()">⏳ Onay Bekleyenler (<span id="pendCnt">0</span>)</button>
+   <button onclick="exportAdminUsers()">📥 Kullanıcıları İndir (.xlsx)</button>
+   <button onclick="loadDefault(true)">🔥 Firebase Listelerini Yenile</button>
+   <button id="btnLocalLk" style="display:none" onclick="$('lf').click()">📂 Yerel Lookup Yükle</button>
+   <input id="admSearch" type="text" style="width:210px" placeholder="Kullanıcı, ad veya proje ara..." oninput="renderAdminUsers()">
+   <span id="admCnt" style="color:#555;font-size:12px"></span>
+  </div>
+  <div class="wrap">
+   <table class="adm-tbl">
     <thead>
      <tr>
       <th>#</th>
-      <th>Tarih / Saat</th>
-      <th>Kullanıcı</th>
-      <th>Proje</th>
-      <th>Sekme (Ekran)</th>
-      <th>İşlem</th>
-      <th>Detay</th>
+      <th>Kullanıcı Adı</th>
+      <th>Ad Soyad</th>
+      <th>E-Posta</th>
+      <th>Yetkili Projeler</th>
+      <th>Kullanıcı Tipi</th>
+      <th>Yetkili Sekmeler</th>
+      <th>Yetki Seviyesi</th>
+      <th>Mevcut Şifre</th>
+      <th>Yeni Şifre</th>
+      <th>İşlemler</th>
      </tr>
     </thead>
-    <tbody id="tb_adm_logs"></tbody>
+    <tbody id="tb_adm"></tbody>
    </table>
   </div>
-  <div id="admLogStatus" style="font-size:11px;color:#475569;margin-top:5px"></div>
  </div>
- <div class="bar">
-  <button onclick="loadAdminUsers()">🔄 Kullanıcıları Yenile</button>
-  <button id="btnPendFilter" onclick="togglePendingFilter()">⏳ Onay Bekleyenler (<span id="pendCnt">0</span>)</button>
-  <button onclick="exportAdminUsers()">📥 Kullanıcıları İndir (.xlsx)</button>
-  <button onclick="loadDefault(true)">🔥 Firebase Listelerini Yenile</button>
-  <button id="btnLocalLk" style="display:none" onclick="$('lf').click()">📂 Yerel Lookup Yükle</button>
-  <input id="admSearch" type="text" style="width:210px" placeholder="Kullanıcı, ad veya proje ara..." oninput="renderAdminUsers()">
-  <span id="admCnt" style="color:#555;font-size:12px"></span>
+
+ <div class="subpane" id="subpane_new">
+  <div class="adm-add" style="margin-bottom:0">
+   <h4>+ Yeni Kullanıcı Ekle</h4>
+   <form class="adm-grid" onsubmit="adminAddUser(event)">
+    <label>Kullanıcı Adı * (Sadece A-Z)<input id="au_u" type="text" style="width:125px" placeholder="AHMETYILMAZ" oninput="sanitizeUsernameInp(this)" required></label>
+    <label>Ad Soyad *<input id="au_n" type="text" style="width:145px" placeholder="Ahmet Yılmaz" required></label>
+    <label>E-Posta *<input id="au_e" type="email" style="width:175px" placeholder="ahmet@sirket.com" required></label>
+    <label>Yetkili Projeler<span style="display:flex;gap:4px"><input id="au_o" type="text" style="width:95px" value="*" placeholder="* veya ALCO" oninput="onUserOrgsChanged(this)"><button type="button" onclick="openOrgPicker('au_o','Yeni Kullanıcı')">Seç</button></span></label>
+    <label>Kullanıcı Tipi<select id="au_t"><option value="0">Operasyon</option><option value="1">Müşteri</option></select></label>
+    <label>Yetkili Sekmeler<span style="display:flex;gap:4px"><input id="au_s" type="text" style="width:90px" value="*" placeholder="* veya p9,p6"><button type="button" onclick="openTabPicker('au_s','Yeni Kullanıcı')">Seç</button></span></label>
+    <label>Yetki Seviyesi<select id="au_a"><option value="0">Standart</option><option value="1">Yönetici</option><option value="2" class="opt-admin">Admin</option></select></label>
+    <label>Şifre (boşsa otomatik)<input id="au_p" type="text" style="width:100px" placeholder="Otomatik"></label>
+    <label style="flex-direction:row;align-items:center;gap:5px;padding-bottom:5px"><input id="au_m" type="checkbox" checked> Giriş maili gönder</label>
+    <button type="submit" class="p">Kullanıcı Ekle</button>
+   </form>
+  </div>
  </div>
- <div class="wrap">
-  <table class="adm-tbl">
-   <thead>
-    <tr>
-     <th>#</th>
-     <th>Kullanıcı Adı</th>
-     <th>Ad Soyad</th>
-     <th>E-Posta</th>
-     <th>Yetkili Projeler</th>
-     <th>Kullanıcı Tipi</th>
-     <th>Yetkili Sekmeler</th>
-     <th>Yetki Seviyesi</th>
-     <th>Mevcut Şifre</th>
-     <th>Yeni Şifre</th>
-     <th>İşlemler</th>
-    </tr>
-   </thead>
-   <tbody id="tb_adm"></tbody>
-  </table>
+
+ <div class="subpane" id="subpane_logs">
+  <div id="admLogPanel" style="background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #1f5fa8;border-radius:6px;padding:10px;margin-bottom:0">
+   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+    <div>
+     <h4 style="margin:0 0 2px;color:#1f5fa8;font-size:13px">📊 Kullanım &amp; İşlem Log Kayıtları (Sadece Admin)</h4>
+     <div style="font-size:11px;color:#475569">Hangi kullanıcının, hangi saatte, hangi proje ve sekmede hangi işlemi yaptığını anlık izleyin ve raporlayın.</div>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+     <input id="logSearch" type="text" style="width:165px;font-size:12px;padding:4px 7px" placeholder="Kullanıcı, proje, sekme ara..." oninput="renderAdminLogs()">
+     <select id="logActFilter" style="font-size:12px;padding:4px 6px" onchange="renderAdminLogs()">
+      <option value="">Tüm İşlemler</option>
+      <option value="GIRIS">Giriş Yapıldı</option>
+      <option value="SEKME_ACILIS">Sekme Görüntüleme</option>
+      <option value="DOSYA_INDIR_TXT">Dosya İndirme (.txt)</option>
+      <option value="DOSYA_INDIR_XLSX">Excel İndirme (.xlsx)</option>
+      <option value="EXCEL_YUKLE">Excel/CSV Yükleme</option>
+     </select>
+     <input id="logDateFilter" type="date" style="font-size:12px;padding:3px 6px" title="Tarihe göre filtrele" onchange="renderAdminLogs()">
+     <button type="button" style="font-size:12px;padding:4px 9px" onclick="loadAdminLogs()">🔄 Yenile</button>
+     <button type="button" style="font-size:12px;padding:4px 9px" onclick="exportAdminLogs()">📥 Logları İndir (.xlsx)</button>
+     <button type="button" class="rm" style="font-size:12px;padding:4px 9px" onclick="clearOldAdminLogs()">🗑️ 30 Günden Eskileri Sil</button>
+    </div>
+   </div>
+   <div id="logSummaryBar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;font-size:11px"></div>
+   <div class="wrap" style="max-height:380px;background:#fff">
+    <table class="adm-tbl" style="width:100%">
+     <thead>
+      <tr>
+       <th>#</th>
+       <th>Tarih / Saat</th>
+       <th>Kullanıcı</th>
+       <th>Proje</th>
+       <th>Sekme (Ekran)</th>
+       <th>İşlem</th>
+       <th>Detay</th>
+      </tr>
+     </thead>
+     <tbody id="tb_adm_logs"></tbody>
+    </table>
+   </div>
+   <div id="admLogStatus" style="font-size:11px;color:#475569;margin-top:5px"></div>
+  </div>
  </div>
+
  <div class="ok" id="ok_adm"></div>
  <div class="msg" id="msg_adm"></div>
 </div>
@@ -2068,8 +2089,25 @@ function showTab(t){
   if(b)b.classList.toggle("on",x===t);
   if(p)p.classList.toggle("on",x===t);
  });
- if(t==="adm"&&CAN_MANAGE_LK){loadAdminUsers();loadAdminRequests();if(isAdminRole())loadAdminLogs();}
+ if(t==="adm"&&CAN_MANAGE_LK){
+  if(CUR_ADM_SUBTAB==="logs"&&!isAdminRole())CUR_ADM_SUBTAB="list";
+  showAdmSubTab(CUR_ADM_SUBTAB||"list");
+ }
  else if(STARTED&&CUR_USER&&TABS.includes(t)){logUserActivity("SEKME_ACILIS",t,"Sekme görüntülendi");}
+}
+
+let CUR_ADM_SUBTAB="list";
+function showAdmSubTab(sub){
+ if(sub==="logs"&&!isAdminRole())sub="list";
+ CUR_ADM_SUBTAB=sub;
+ ["list","new","logs"].forEach(k=>{
+  const b=$("subtab_"+k),p=$("subpane_"+k);
+  if(b)b.classList.toggle("on",k===sub);
+  if(p)p.classList.toggle("on",k===sub);
+ });
+ if(sub==="list"&&CAN_MANAGE_LK){loadAdminUsers();loadAdminRequests();}
+ else if(sub==="logs"&&isAdminRole()){loadAdminLogs();}
+ else if(sub==="new"){const inp=$("au_u");if(inp)setTimeout(()=>inp.focus(),40);}
 }
 
 function tip(c,t){const a=[c.tr];
@@ -4238,8 +4276,9 @@ function applyPerms(){
  if(tabAdm)tabAdm.style.display=CAN_MANAGE_LK?"":"none";
  const fbPanel=$("fbMigPanel");
  if(fbPanel)fbPanel.style.display=isAdminRole()?"block":"none";
- const logPanel=$("admLogPanel");
- if(logPanel)logPanel.style.display=isAdminRole()?"block":"none";
+ const subLogBtn=$("subtab_logs");
+ if(subLogBtn)subLogBtn.style.display=isAdminRole()?"":"none";
+ if(!isAdminRole()&&CUR_ADM_SUBTAB==="logs")showAdmSubTab("list");
  const btnLoc=$("btnLocalLk");
  if(btnLoc)btnLoc.style.display=isAdminRole()?"":"none";
  const showReqBtn=!!CUR_USER && ALLOWED_ORGS!==null;
@@ -5063,7 +5102,7 @@ async function adminAddUser(e){
   }catch(apiErr){}
   $("au_u").value="";$("au_n").value="";$("au_e").value="";$("au_o").value="*";$("au_s").value="*";$("au_p").value="";
   $("ok_adm").textContent=mailMsg||`Kullanıcı (${username}) Firebase'e eklendi (Şifre: ${finalPwd}).`;
-  await loadAdminUsers();
+  showAdmSubTab("list");
  }catch(err){
   $("msg_adm").textContent=typeof err==="string"?err:"Kullanıcı eklenemedi.";
  }finally{
