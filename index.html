@@ -1955,7 +1955,42 @@ const EN_LEG_BY_TAB={
  p8:"Green-headed fields are imported from Excel (GTIN → GTIN Barcode). Typing 2 characters in Item Code shows autocomplete suggestions from the system list. The item must exist either in the system or in the Item Master tab.",
  p7:"All fields can be imported from Excel (header = field name). Company Code, Title and Address are mandatory: if Title or Address is empty, the system cannot create the record. City Code is written to the file but not mapped to any field in WMS. Existing company codes are highlighted in yellow.",
  p9:"Each row represents one order line. Purple-headed fields (Order No, Supplier) are written to the order header and must be identical across all lines of the same order. Line No (POS_NO) is auto-numbered starting from 000001 per Order No + Supplier group. Supplier and Item codes are validated against master lists with their descriptions shown alongside. Warehouse Code (TOSTOCK) is selected from STOCK_LOCATION and Stock Type (STOCKTYPE) from STOCK_TYPE. Expiry Date (SKT) and Mfg Date (LOT5) use DD.MM.YYYY format.",
- p6:"Each row represents one outbound order line. Purple-headed fields (Order No, Ship-To, Source Warehouse, Delivery Date, Reference No) are written to the outbound header and must be identical across all lines of the same order; otherwise separate headers are created. Line No (POS_NO) is auto-numbered from 000001 per order. Ship-To and Item codes are validated against master lists. Source Warehouse is selected from STOCK_LOCATION. Delivery Date uses DD.MM.YYYY (defaults to upload timestamp if blank)."
+ p6:"Each row represents one outbound order line. Purple-headed fields (Order No, Ship-To, Source Warehouse, Delivery Date, Reference No) are written to the outbound header and must be identical across all lines of the same order; otherwise separate headers are created. Line No (POS_NO) is auto-numbered from 000001 per order. Ship-To and Item codes are validated against master lists. Source Warehouse is selected from STOCK_LOCATION. Delivery Date uses DD.MM.YYYY (defaults to upload timestamp if blank).",
+ bm1:"BMED001 format (<b>;</b> delimited, exported without project column as <b>BMED001_&lt;timestamp&gt;.txt</b>). Constants: GTIN space, country TR, currency TL, HOST_STATE 10. If BUND / BOX / PAL is filled and numeric, the corresponding UOM record is created automatically (L/W/H/weight fixed at 1).",
+ bm2:"BMED002 format (<b>;</b> delimited, exported without project column as <b>BMED002_&lt;timestamp&gt;.txt</b>). Each row creates both a Ship-To (VC_FLAG 4) and Supplier (VC_FLAG 1) record; country fixed at TR. Note: Per DTR view mapping, column 8 (TAX_NUMBER) maps to Postal Code and column 10 (TAX_NUMBER2) maps to Tax Number in WMS.",
+ bm3:"BMED003 format (<b>;</b> delimited, exported without project column as <b>BMED003_&lt;timestamp&gt;.txt</b>). Constants: warehouse TR17, stock type AVAILABLE, UOM PCE. Line number is assigned automatically by row order. Expiry date writes to both SKT and LOT4; manufacturing date writes to LOT5.",
+ bm4:"BMED004 format (<b>;</b> delimited, exported without project column as <b>BMED004_&lt;timestamp&gt;.txt</b>). Constants: UOM PCE, priority 00, delivery date defaults to upload timestamp. Line number is assigned by row order. Company code and warehouse code (ACCONT) must be identical across all lines of the same order.",
+ bl1:"BALL001 format (<b>;</b> delimited, exported without project column as <b>BALL001_&lt;timestamp&gt;.txt</b>). Constants: base UOM PAK, item group/type/category XX, first 5 chars of DIVISION write to packaging group, and EAN writes to GTIN. Existing items are not updated.",
+ bl2:"BALL002 format (<b>;</b> delimited, exported without project column as <b>BALL002_&lt;timestamp&gt;.txt</b>). Each row creates both Customer (VC_FLAG 4) and Supplier (VC_FLAG 1) records; country fixed at TR. City plate code (01–81) is mandatory.",
+ bl3:"BALL003 format (<b>;</b> delimited, exported without project column as <b>BALL003_&lt;timestamp&gt;.txt</b>). Constants: supplier BAUSCH, UOM PAK, stock type AVAILABLE; if AVAILABILITY_STATE=2 warehouse is 0001, otherwise 0002. Manufacturing date (MFG_DATE) must be DD.MM.YYYY, otherwise the line is silently skipped.",
+ bl4:"BALL004 format (<b>;</b> delimited, exported without project column as <b>BALL004_&lt;timestamp&gt;.txt</b>). Only files uploaded within the last 3 days are processed! Line No (POSNO) is auto-numbered from 000001 per delivery; if STLOC is blank, system writes 0001.",
+ bc1:"BCRH001 format (<b>;</b> delimited, exported without project column as <b>BCRH001_&lt;timestamp&gt;.txt</b>). Each row creates both Customer (VC_FLAG 4) and Supplier (VC_FLAG 1) records; country fixed at TR. City plate code (01–81) is mandatory and duplicate company codes in the same file are not allowed.",
+ bc2:"BCRH002 format (<b>;</b> delimited, exported without project column as <b>BCRH002_&lt;timestamp&gt;.txt</b>). Constants: base UOM AD, DD operation 1, VAS operation 582; new items receive XX for type/category/packaging group. DIVISION must exist in item groups and METHOD must be 0–6; duplicate item codes in the same file are rejected.",
+ bc3:"BCRH003 format (<b>;</b> delimited, exported without project column as <b>BCRH003_&lt;timestamp&gt;.txt</b>). Constants: supplier BAUSCH01, order type GOIN, stock account 0020, stock type AVAILABLE. LOT4 (Expiry Date) is mandatory in <b>DD.MM.YYYY</b> format; otherwise the line is silently dropped. Since the error view is inactive, duplicate ASN, item validation, and lot method rules are checked here.",
+ bc4:"BCRH004 format (<b>;</b> delimited, exported without project column as <b>BCRH004_&lt;timestamp&gt;.txt</b>). Constants: stock account 0020, priority 00, delivery date defaults to upload timestamp, UOM taken from item master. No lot field is present; each order must have a single ship-to company.",
+ rt1:"RTNM001 format (<b>|</b> delimited, exported without project column as <b>RTNM001_&lt;timestamp&gt;.txt</b>). All 5 fields are mandatory. Constants: UOM AD, item group/color DM, packaging group A, season 2020; select LOT 0 or 1.",
+ rt2:"RTNM002 format (<b>|</b> delimited, exported without project column as <b>RTNM002_&lt;timestamp&gt;.txt</b>). All 11 fields are mandatory (including district and e-mail). Select VC_FLAG 1 or 4; each row creates a record only for its selected VC_FLAG.",
+ rt3:"RTNM003 format (<b>|</b> delimited, exported without project column as <b>RTNM003_&lt;timestamp&gt;.txt</b>). Constants: order type SIN, company type 1, UOM AD, VAS A, destination warehouse RT01. Expiry date is automatically formatted as <b>DD.MM.YYYY 00:00:00</b>. Duplicate Item + Lot within the same file causes the entire file to be rejected.",
+ rt4:"RTNM004 format (<b>|</b> delimited, exported without project column as <b>RTNM004_&lt;timestamp&gt;.txt</b>). Constants: order type SOUT, company type 4, UOM AD, currency TL. The LOT column in the file is ignored by WMS (may be left blank).",
+ sf1:"SFAR001 format (<b>;</b> delimited, exported without project column as <b>SFAR001_&lt;timestamp&gt;.txt</b>). Constants: UOM PCE, item group/type/category NA; URUN_GRUBU writes to packaging group (defaults to NA), no UOM/dimension record is created. Duplicate item codes reject the entire file.",
+ sf2:"SFAR002 format (<b>;</b> delimited, exported without project column as <b>SFAR002_&lt;timestamp&gt;.txt</b>). Each row creates both Customer (VC_FLAG 4) and Supplier (VC_FLAG 1) records; country TR, region 16, company type ECZA DEPOSU. FIRMA_KODU, FIRMA_UNVANI, ADRES, IL and POSTA_KODU are mandatory.",
+ sf3:"SFAR003 format (<b>;</b> delimited, exported without project column as <b>SFAR003_&lt;timestamp&gt;.txt</b>). Supplier is fixed (<b>SIFAR01</b>); order type GIN, UOM PCE, destination warehouse SF02. SKT and URETIM_TARIHI are automatically formatted as <b>DD.MM.YYYY 00:00:00</b>. Multiple work order numbers in the same file reject all rows.",
+ sf4:"SFAR004 format (<b>;</b> delimited, exported without project column as <b>SFAR004_&lt;timestamp&gt;.txt</b>). All 5 fields are mandatory. Constants: order type GOUT, company type 4, source warehouse SF01, priority 00, UOM PCE, currency TL.",
+ sf5:"SFAR005 format (<b>;</b> delimited, exported without project column as <b>SFAR005_&lt;timestamp&gt;.txt</b>). Supplier is fixed (<b>SMEX46</b>); order type GIN, destination warehouse S001, stock type AVAILABLE. <b>UOM</b> and <b>MATERIAL_DESC</b> columns are ignored (UOM is taken from item master). EXP_DATE is formatted as <b>DD.MM.YYYY 00:00:00</b>.",
+ sm2:"SMEX002 format (<b>;</b> delimited, exported without project column as <b>SMEX002_&lt;timestamp&gt;.txt</b>). Each row creates Customer (VC_FLAG 4, PTS ship-to PT_SHIPTO) and Supplier (VC_FLAG 1, PTS ship-to fixed PT). TAX_NUMBER1 writes to tax office, TAX_NUMBER2 to tax number. Duplicate company codes reject the entire file.",
+ sm3:"SMEX003 format (<b>;</b> delimited, exported without project column as <b>SMEX003_&lt;timestamp&gt;.txt</b>). Constants: UOM AD, VAS 182, year 2015, packaging group XX on new items. BUSINESS_UNIT_CODE (group), first 2 chars of PROD_HIERARCY (category) and PRODUCT_TYPE_CODE (type) must exist in project lookups; *_DESC, SERIALIZED and BATCH_HANDLING are unused. Duplicate item codes reject the entire file.",
+ sm4:"SMEX004 format (<b>;</b> delimited, exported without project column as <b>SMEX004_&lt;timestamp&gt;.txt</b>). Creates GOUT for registered customer (VC_FLAG 4); FLAG sets priority (1, 2 or 3), blank BATCH defaults to '*', SOLD_TO_PARTY and DESCRIPTION are unused. Date, company, account and FLAG must match across all lines of the same delivery.",
+ sm5:"SMEX005 format (<b>;</b> delimited, exported without project column as <b>SMEX005_&lt;timestamp&gt;.txt</b>). Supplier is fixed (<b>SMEX46</b>); if ORDER_TYPE is 'CAN', destination warehouse is S003, otherwise S001. UOM is taken from item purchasing UOM (UOM and MATERIAL_DESC are unused), blank LOT defaults to '*', and EXP_DATE is formatted as <b>DD.MM.YYYY 00:00:00</b>.",
+ sm7:"SMEX007 format (<b>;</b> delimited, exported without project column as <b>SMEX007_&lt;timestamp&gt;.txt</b>). Automatically creates a VC_FLAG 4 company coded <b>DELIVERY_1</b> per delivery (ECZA DEPOSU; PRIORITY 1→90, 2→184, 3→16, 4→83, 5→35 region). Date, priority, account and address fields must be consistent within the same delivery.",
+ sm8:"SMEX008 format (<b>;</b> delimited, exported without project column as <b>SMEX008_&lt;timestamp&gt;.txt</b>). Inbound order with customs declaration &amp; serial (supplier fixed <b>SMEX46</b>): CUST_DECL_NUM writes to BOL no, SERIAL_NUM writes to lot2. IMPORT_DATE and EXP_DATE are automatically formatted as <b>DD.MM.YYYY 00:00:00</b>.",
+ sm9:"SMEX009 format (<b>;</b> delimited, exported without project column as <b>SMEX009_&lt;timestamp&gt;.txt</b>). Outbound order with address + serial: SERIAL_NUM writes to lot2, COMPANY_CODE is mandatory and header company is created as <b>COMPANY_CODE-DELIVERY</b> (only files uploaded within the last 2 days are processed).",
+ sm10:"SMEX010 format (<b>;</b> delimited, exported without project column as <b>SMEX010_&lt;timestamp&gt;.txt</b>). Updates GTIN and PTS_TYPE on an existing item and appends BARCODE to unit barcodes (item must already exist in WMS).",
+ sm11:"SMEX011 format (<b>;</b> delimited, exported without project column as <b>SMEX011_&lt;timestamp&gt;.txt</b>). Updates PTS Ship-To (PTS_SHIP_TO) on an existing company registered with VC_FLAG 4.",
+ sm52:"SMEX052 format (<b>;</b> delimited, exported without project column as <b>SMEX052_&lt;timestamp&gt;.txt</b>). Company code (COMPANYCODE), line no (POSNO) and UOM are read from file; if ORDERTYPE is 'CAN', warehouse is S003, otherwise S001. BEYANNAME_NO and SERI are unused; SKT is formatted as <b>DD.MM.YYYY 00:00:00</b>.",
+ al16:"ALCO016 format (<b>;</b> delimited, exported without project column as <b>ALCO016_&lt;timestamp&gt;.txt</b>). All 11 fields are mandatory; each row counts as 1 unit. Date is automatically formatted as <b>DD.MM.YYYY 00:00:00</b>, and delivery no (SAP work order) is zero-padded to 10 digits. Duplicate <b>SIPARIS_NO</b> in the same file is rejected; date, customer and store fields must match within the same <b>ANA_SIPARIS_NO</b>.",
+ el13:"EL13 format (<b>|</b> delimited, exported without project column as <b>EL13_&lt;timestamp&gt;.txt</b>). Constants: order type <b>MLLF</b>, source stock account <b>0002</b>, PROJ_ID <b>EPRM</b>, UOM <b>PCE</b>, currency <b>TL</b>. Line No (POS_NO) is auto-numbered from 000001 per work order. Company, delivery date and reference no must match within the same work order.",
+ ms1:"MSDP001 format (<b>;</b> delimited, exported without project column as <b>MSDP001_&lt;timestamp&gt;.txt</b>). Constants: order type <b>ZTRP</b>, source stock account <b>4005</b>, priority <b>0</b>, currency <b>TL</b>. Line No (WORKORDERPOSNO) is auto-numbered from 000001 per work order. Only one company is allowed per work order; title, address and city fields are read for file layout only and not written to WMS.",
+ or1:"ORGN001 format (<b>|</b> delimited, exported without project column as <b>ORGN001_&lt;timestamp&gt;.txt</b>). No item column in file; every line is created with fixed item <b>500031 – PUREGON PEN TUR</b> (type <b>GOUT</b>, UOM <b>PCE</b>, currency <b>TL</b>). Line No (POS_NO) is auto-numbered from 000001 per work order. Company, account, delivery date, priority and PONR must match within the same work order."
 };
 
 const trColLabel=c=>isEn()?(EN_COL_TR[c.tr]||c.tr):c.tr;
@@ -2054,7 +2089,43 @@ const UI_TEXT_EN={
  "Kaydet":"Save",
  "Onayla & Kaydet":"Approve & Save",
  "✓ Onayla":"✓ Approve",
- "✕ Reddet":"✕ Reject"
+ "✕ Reddet":"✕ Reject",
+ "Kullanıcı Adı * (Sadece A-Z)":"Username * (A-Z only)",
+ "⏳ Onay Bekleyenler (":"⏳ Pending Approval (",
+ "🔥 Firebase Veritabanı Yönetimi & CSV Aktarımı":"🔥 Firebase Database Management & CSV Migration",
+ "👥 E-Tablo Kullanıcılarını Firebase'e Aktar":"👥 Sync Sheet Users to Firebase",
+ "☁️ Drive Lookup'larını Firebase'e Aktar":"☁️ Sync Drive Lookups to Firebase",
+ "📊 Kullanım & İşlem Log Kayıtları (Sadece Admin)":"📊 Usage & Activity Logs (Admin Only)",
+ "Hangi kullanıcının, hangi saatte, hangi proje ve sekmede hangi işlemi yaptığını anlık izleyin ve raporlayın.":"Monitor and export in real time which user performed which action, on which project and screen.",
+ "📩 Onay Bekleyen Proje / Ekran Talepleri (":"📩 Pending Project / Screen Requests (",
+ "Tarih":"Date",
+ "Kullanıcı":"User",
+ "Talep Türü":"Request Type",
+ "Talep Edilen Proje":"Requested Project",
+ "Talep Edilen Sekmeler":"Requested Tabs",
+ "Açıklama":"Description",
+ "İşlem":"Action",
+ "Tarih / Saat":"Date / Time",
+ "Proje":"Project",
+ "Sekme (Ekran)":"Tab (Screen)",
+ "Detay":"Details",
+ "Mevcut Şifre":"Current Password",
+ "Yeni Şifre":"New Password",
+ "İşlemler":"Actions",
+ "Şifre (boşsa otomatik)":"Password (blank = auto)",
+ "Giriş maili gönder":"Send login e-mail",
+ "Yükleniyor...":"Loading...",
+ "Henüz talep bulunmuyor.":"No requests found yet.",
+ "Aktif sekmede hızlı işlem yapmak için aşağıdaki kısayolları kullanabilirsiniz:":"Use the following shortcuts for quick actions in the active tab:",
+ "Ad Soyad, e-posta ve şifre bilgilerinizi buradan güncelleyebilirsiniz.":"You can update your full name, e-mail and password here.",
+ "Yetkiniz dışındaki bir proje veya ekran için erişim talebi oluşturabilirsiniz. Talebiniz yönetici onayına düşer.":"You can request access to a project or screen outside your current permissions. Your request will be sent to a manager for approval.",
+ "Bilgilerinizi girin. Geçici şifreniz":"Enter your details. Your temporary password will be sent to your",
+ "e-posta adresinize":"e-mail address",
+ "gönderilir; yönetici proje ve sekme yetkinizi onayladıktan sonra işlem yapabilirsiniz.":"and you can start operating once a manager approves your project and tab permissions.",
+ "(Sadece BÜYÜK İngilizce harf: A-Z)":"(UPPERCASE English letters only: A-Z)",
+ "Kullanıcı adınızı ve sistemde kayıtlı":"Enter your username and registered",
+ "E-Posta Adresinizi":"E-Mail Address",
+ "girin. Yeni otomatik şifreniz mail adresinize gönderilecektir.":"A new auto-generated password will be sent to your e-mail address."
 };
 
 const UI_TEXT_TR=Object.fromEntries(Object.entries(UI_TEXT_EN).map(([k,v])=>[v,k]));
@@ -2083,7 +2154,14 @@ function translateStaticDom(){
    return;
   }
   if(el.nodeType===1){
-   if(["SCRIPT","STYLE","OPTION","CODE"].includes(el.tagName))return;
+   if(["SCRIPT","STYLE","CODE"].includes(el.tagName))return;
+   if(el.tagName==="OPTION"){
+    if(!el.dataset.trTxt)el.dataset.trTxt=el.textContent;
+    const trT=el.dataset.trTxt.trim();
+    if(en&&UI_TEXT_EN[trT])el.textContent=UI_TEXT_EN[trT];
+    else if(!en)el.textContent=el.dataset.trTxt;
+    return;
+   }
    el.childNodes.forEach(walk);
   }
  };
@@ -2134,9 +2212,24 @@ function translateStaticDom(){
    :"<b>⏳ Hesabınız Yönetici Onayı Bekliyor</b><br>Kaydınız oluşturuldu ancak henüz tarafınıza bir proje yetkisi tanımlanmadı. Operasyon yöneticisi proje ve ekran yetkinizi onayladıktan sonra sayfayı yenileyerek işlemlerinize başlayabilirsiniz.";
  }
  const lsb=$("liveSyncBadge");
- if(lsb&&lsb.textContent.includes("Canlı")||lsb&&lsb.textContent.includes("Live")){
+ if(lsb&&(lsb.textContent.includes("Canlı")||lsb.textContent.includes("Live"))){
   lsb.textContent=en?"⚡ Live Sync":"⚡ Canlı Senkron";
   lsb.title=en?"Firebase real-time stream active: New items and companies load automatically without page refresh":"Firebase canlı dinleme aktif: Yeni ürün ve firmalar sayfa yenilemeden otomatik yüklenir";
+ }
+ const fbPanel=$("fbMigPanel");
+ if(fbPanel){
+  const descDiv=fbPanel.querySelector("div > div > div");
+  if(descDiv){
+   if(!descDiv.dataset.trHtml)descDiv.dataset.trHtml=descDiv.innerHTML;
+   descDiv.innerHTML=en
+    ?"Select your local <b>Lookup_Listeleri.csv</b>, <b>AMI_lookup.csv</b>, <b>VCMI_lookup.csv</b> and <b>users.csv</b> files or sync from Google Sheets/Drive to Firebase with one click."
+    :descDiv.dataset.trHtml;
+  }
+ }
+ const dHint=$("draftSavedHint");
+ if(dHint&&dHint.textContent){
+  if(en)dHint.textContent=dHint.textContent.replace("Taslak kaydedildi","Draft saved").replace("Taslak geri yüklendi","Draft restored").replace("satır","rows");
+  else dHint.textContent=dHint.textContent.replace("Draft saved","Taslak kaydedildi").replace("Draft restored","Taslak geri yüklendi").replace("rows","satır");
  }
 
  // Translate common placeholders
@@ -2549,18 +2642,18 @@ function allowedOrgs(D){
 let LK_BUSY=false;
 function updateProjStatus(){
  const el=$("projStatus");if(!el)return;
- if(LK_BUSY){el.innerHTML='<span style="color:#1f5fa8">⏳ Listeler yükleniyor...</span>';return;}
+ if(LK_BUSY){el.innerHTML=`<span style="color:#1f5fa8">⏳ ${isEn()?"Loading lists...":"Listeler yükleniyor..."}</span>`;return;}
  const co=curOrg();
  const hasOrg=co?!!DATA[co]:orgSel.options.length>0;
  if(Array.isArray(ALLOWED_ORGS)&&ALLOWED_ORGS.length===0&&!CAN_MANAGE_LK){
   el.textContent="";return;
  }
  if(hasOrg&&ARTOK&&CMPOK){
-  el.innerHTML='<span class="chk" title="Tüm listeler yüklendi">✓</span>';
+  el.innerHTML=`<span class="chk" title="${isEn()?"All lists loaded":"Tüm listeler yüklendi"}">✓</span>`;
  }else if(hasOrg){
-  el.innerHTML='<span class="chk" title="Projeler yüklendi">✓</span>';
+  el.innerHTML=`<span class="chk" title="${isEn()?"Projects loaded":"Projeler yüklendi"}">✓</span>`;
  }else{
-  el.innerHTML='<span style="color:#b91c1c">⚠️ Proje listesi yüklenemedi</span> <button type="button" style="padding:2px 8px;font-size:11px;margin-left:4px" onclick="loadDefault(true)">Tekrar Dene</button>';
+  el.innerHTML=`<span style="color:#b91c1c">⚠️ ${isEn()?"Could not load project list":"Proje listesi yüklenemedi"}</span> <button type="button" style="padding:2px 8px;font-size:11px;margin-left:4px" onclick="loadDefault(true)">${isEn()?"Retry":"Tekrar Dene"}</button>`;
  }
 }
 function applyData(D,stamp,state){
@@ -2573,11 +2666,11 @@ function applyData(D,stamp,state){
   TABS.forEach(t=>{const p=$("pane_"+t);if(p)p.classList.remove("on");});
  }
  if(roleEl){
-  if(isPending){roleEl.textContent="Onay Bekliyor";roleEl.style.display="inline-block";}
-  else if(isCustomerMode()){roleEl.textContent="Müşteri Portalı";roleEl.style.display="inline-block";}
+  if(isPending){roleEl.textContent=isEn()?"Pending Approval":"Onay Bekliyor";roleEl.style.display="inline-block";}
+  else if(isCustomerMode()){roleEl.textContent=isEn()?"Customer Portal":"Müşteri Portalı";roleEl.style.display="inline-block";}
   else if(isAdminRole()){roleEl.textContent="Admin";roleEl.style.display="inline-block";}
-  else if(CAN_MANAGE_LK){roleEl.textContent="Operasyon Yöneticisi";roleEl.style.display="inline-block";}
-  else{roleEl.textContent="Operasyon";roleEl.style.display="inline-block";}
+  else if(CAN_MANAGE_LK){roleEl.textContent=isEn()?"Operations Manager":"Operasyon Yöneticisi";roleEl.style.display="inline-block";}
+  else{roleEl.textContent=isEn()?"Operations":"Operasyon";roleEl.style.display="inline-block";}
  }
  if(IS_C){
   $("orgBox").style.display="none";
@@ -2787,12 +2880,13 @@ async function logUserActivity(actionCode,tabCode,detailText){
 }
 
 function logActionBadge(act){
+ const en=isEn();
  const map={
-  GIRIS:['Giriş Yapıldı','#dcfce7','#166534'],
-  SEKME_ACILIS:['Sekme Görüntüleme','#e0f2fe','#075985'],
-  DOSYA_INDIR_TXT:['.TXT İndirildi','#fef3c7','#92400e'],
-  DOSYA_INDIR_XLSX:['Excel İndirildi','#fef3c7','#92400e'],
-  EXCEL_YUKLE:['Excel/CSV Yüklendi','#f3e8ff','#6b21a8']
+  GIRIS:[en?'User Login':'Giriş Yapıldı','#dcfce7','#166534'],
+  SEKME_ACILIS:[en?'Tab Viewed':'Sekme Görüntüleme','#e0f2fe','#075985'],
+  DOSYA_INDIR_TXT:[en?'.TXT Downloaded':'.TXT İndirildi','#fef3c7','#92400e'],
+  DOSYA_INDIR_XLSX:[en?'Excel Downloaded':'Excel İndirildi','#fef3c7','#92400e'],
+  EXCEL_YUKLE:[en?'Excel/CSV Imported':'Excel/CSV Yüklendi','#f3e8ff','#6b21a8']
  };
  const [txt,bg,fg]=map[act]||[act,'#f1f5f9','#334155'];
  return `<span style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;background:${bg};color:${fg}">${esc(txt)}</span>`;
@@ -2841,15 +2935,16 @@ function renderAdminLogs(){
   const uSet=new Set(list.map(x=>x.user).filter(Boolean));
   const oSet=new Set(list.map(x=>x.org).filter(x=>x&&x!=="-"));
   const dlCnt=list.filter(x=>x.action==="DOSYA_INDIR_TXT"||x.action==="DOSYA_INDIR_XLSX").length;
+  const en=isEn();
   sumBar.innerHTML=`
-   <span class="sum-badge">Toplam Kayıt: ${list.length}</span>
-   <span class="sum-badge">Aktif Kullanıcı: ${uSet.size}</span>
-   <span class="sum-badge">Kullanılan Proje: ${oSet.size}</span>
-   <span class="sum-badge">Dosya İndirme: ${dlCnt}</span>
+   <span class="sum-badge">${en?"Total Records":"Toplam Kayıt"}: ${list.length}</span>
+   <span class="sum-badge">${en?"Active Users":"Aktif Kullanıcı"}: ${uSet.size}</span>
+   <span class="sum-badge">${en?"Projects Used":"Kullanılan Proje"}: ${oSet.size}</span>
+   <span class="sum-badge">${en?"File Downloads":"Dosya İndirme"}: ${dlCnt}</span>
   `;
  }
  if(!shown.length){
-  tbL.innerHTML='<tr><td colspan="7" style="text-align:center;color:#64748b;padding:12px">Seçili filtrelere uygun log kaydı bulunamadı.</td></tr>';
+  tbL.innerHTML=`<tr><td colspan="7" style="text-align:center;color:#64748b;padding:12px">${isEn()?"No activity logs match the selected filters.":"Seçili filtrelere uygun log kaydı bulunamadı."}</td></tr>`;
   if(st)st.textContent="";
   return;
  }
@@ -3336,7 +3431,7 @@ function resolveDist(city,raw){
 
 function distOptsHtml(city,selectedDist){
  const list=(city&&TR_DIST_BY_CITY.get(city))||[];
- let html='<option value="">(boş)</option>';
+ let html=`<option value="">${isEn()?"(empty)":"(boş)"}</option>`;
  const all=[...list];
  if(selectedDist&&!all.includes(selectedDist))all.unshift(selectedDist);
  html+=all.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join("");
@@ -3440,9 +3535,9 @@ function opts(c){
  if(c.l==="TR_PLAKA"){
   return '<option value="">(boş)</option>'+TR_CITIES.map(([city,code])=>`<option value="${esc(code)}">${esc(code)} - ${esc(city)}</option>`).join("");
  }
- if(c.l==="TR_DIST")return '<option value="">(önce il seçin)</option>';
+ if(c.l==="TR_DIST")return `<option value="">${isEn()?"(select city first)":"(önce il seçin)"}</option>`;
  const L=listOf(c);
- return '<option value="">(boş)</option>'+L.map(([k,v])=>`<option value="${esc(k)}">${esc(String(k).trim()===""?"(boşluk)":k)}${v&&v!==k?" - "+esc(v):""}</option>`).join("");}
+ return `<option value="">${isEn()?"(empty)":"(boş)"}</option>`+L.map(([k,v])=>`<option value="${esc(k)}">${esc(String(k).trim()===""?(isEn()?"(space)":"(boşluk)"):k)}${v&&v!==k?" - "+esc(v):""}</option>`).join("");}
 function cell(c,t){const ti=` title="${esc(tip(c,t))}"`;
  if(c.t==="sel"){
   let ev="";
@@ -3663,9 +3758,9 @@ function lkShow(inp){if(!inp)return;const sp=inp.nextElementSibling,v=inp.value.
    const cNameInp=tr.querySelector('[data-k="COMPANYNAME"]');
    if(cNameInp&&!cNameInp.value.trim())cNameInp.value=nm;
   };
-  if(m.has(v)){const nm=m.get(v)||"";sp.textContent=nm||"✓ (firma adı yok)";sp.title=sp.textContent;fillCmpName(nm);return;}
-  if(p7Codes().has(v)){sp.textContent="✓ Firma Kartı sekmesinde";return;}
-  if(CMPOK){sp.className="ds no";sp.textContent="firma listesinde yok";}
+  if(m.has(v)){const nm=m.get(v)||"";sp.textContent=nm||(isEn()?"✓ (no company name)":"✓ (firma adı yok)");sp.title=sp.textContent;fillCmpName(nm);return;}
+  if(p7Codes().has(v)){sp.textContent=isEn()?"✓ In Company Master tab":"✓ Firma Kartı sekmesinde";return;}
+  if(CMPOK){sp.className="ds no";sp.textContent=isEn()?"not in company list":"firma listesinde yok";}
   return;
  }
  const m=artMap();
@@ -3675,10 +3770,10 @@ function lkShow(inp){if(!inp)return;const sp=inp.nextElementSibling,v=inp.value.
   const nmInp=tr.querySelector('[data-k="URUN_ADI"],[data-k="MATERIAL_DESC"],[data-k="DESCRIPTION"]');
   if(nmInp&&!nmInp.value.trim()&&desc)nmInp.value=desc;
  };
- if(m.has(v)){const d=m.get(v)||"";sp.textContent=d||"✓ (açıklama yok)";sp.title=sp.textContent;autoFillName(d);return;}
- if(m.has(normArt(v))){const d=m.get(normArt(v))||"";sp.textContent=(d||"✓")+" (sıfırsız kayıtlı)";sp.title=sp.textContent;autoFillName(d);return;}
- if(p5Codes().has(normArt(v))){sp.textContent="✓ Ürün Kartı sekmesinde";return;}
- if(ARTOK){sp.className="ds no";sp.textContent="ürün listesinde yok";}}
+ if(m.has(v)){const d=m.get(v)||"";sp.textContent=d||(isEn()?"✓ (no description)":"✓ (açıklama yok)");sp.title=sp.textContent;autoFillName(d);return;}
+ if(m.has(normArt(v))){const d=m.get(normArt(v))||"";sp.textContent=(d||"✓")+(isEn()?" (without leading zeros)":" (sıfırsız kayıtlı)");sp.title=sp.textContent;autoFillName(d);return;}
+ if(p5Codes().has(normArt(v))){sp.textContent=isEn()?"✓ In Item Master tab":"✓ Ürün Kartı sekmesinde";return;}
+ if(ARTOK){sp.className="ds no";sp.textContent=isEn()?"not in item list":"ürün listesinde yok";}}
 function updateP9LiveMsg(){
  const m=$("msg_p9");if(!m)return;
  const errs=[];
@@ -4683,6 +4778,7 @@ function startApp(auth){
  CAN_MANAGE_LK=CUR_ROLE_LEVEL==="1"||CUR_ROLE_LEVEL==="2";
  updateUserTag();
  applyPerms();
+ translateStaticDom();
  resetWorkspace();
  $("loginGate").style.display="none";
  loadTrGeo();
@@ -5345,7 +5441,8 @@ function renderAdminUsers(){
    r.email.toLowerCase().includes(q)||
    (r.orgs||"*").toLowerCase().includes(q);
  });
- $("admCnt").textContent=filtered.length+" / "+ADMIN_USERS.length+" kullanıcı";
+ const en=isEn();
+ $("admCnt").textContent=filtered.length+" / "+ADMIN_USERS.length+(en?" users":" kullanıcı");
  const curIsAdmin=isAdminRole();
  $("tb_adm").innerHTML=filtered.map((r,idx)=>{
   const safeOrgId="adm_o_"+idx;
@@ -5353,57 +5450,55 @@ function renderAdminUsers(){
   const isSelf=r.u===CUR_USER;
   const isRootAdmin=r.u.toLowerCase()==="admin";
   const targetIsAdmin=r.roleLevel==="2";
-  // Admin olmayan (Yönetici) hiçbir Admin kullanıcısını düzenleyemez; hiç kimse başka Admin'e Admin yetkisi veremez
   const lockRow=targetIsAdmin&&!curIsAdmin;
   const lockPerm=isRootAdmin||(targetIsAdmin&&!curIsAdmin);
-  // Ad Soyad ve E-Posta: yalnızca Admin düzenleyebilir; Yönetici düzenleyemez!
   const lockIdentity=!curIsAdmin||lockRow;
   const disRow=lockRow?" disabled":"";
   const disIdentity=lockIdentity?" disabled":"";
   const disPerm=lockPerm?" disabled":"";
   const isPendingRow=String(r.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR";
   const pwdCell=!curIsAdmin
-   ?'<span style="font-size:11px;color:#64748b" title="Şifreleri yalnızca Admin görebilir">🔒 Yalnız Admin</span>'
+   ?`<span style="font-size:11px;color:#64748b" title="${en?"Only Admin can view passwords":"Şifreleri yalnızca Admin görebilir"}">🔒 ${en?"Admin Only":"Yalnız Admin"}</span>`
    :`<span style="display:inline-flex;align-items:center;gap:4px">
       <code data-pwd="${esc(r.p)}" data-shown="0" style="background:#f1f5f9;padding:2px 6px;border-radius:4px;font-size:12px;min-width:56px;display:inline-block">••••••</code>
-      <button type="button" style="padding:2px 6px;font-size:11px" title="Şifreyi göster" onclick="togglePwdReveal(this)">👁</button>
-      <button type="button" style="padding:2px 6px;font-size:11px" title="Şifreyi kopyala" onclick="copyUserPwd('${esc(r.p)}','${esc(r.u)}')">📋</button>
+      <button type="button" style="padding:2px 6px;font-size:11px" title="${en?"Show password":"Şifreyi göster"}" onclick="togglePwdReveal(this)">👁</button>
+      <button type="button" style="padding:2px 6px;font-size:11px" title="${en?"Copy password":"Şifreyi kopyala"}" onclick="copyUserPwd('${esc(r.p)}','${esc(r.u)}')">📋</button>
      </span>`;
   const roleOptions=curIsAdmin
-   ?`<option value="0"${r.roleLevel==="0"?" selected":""}>Standart</option>
-     <option value="1"${r.roleLevel==="1"?" selected":""}>Yönetici</option>
+   ?`<option value="0"${r.roleLevel==="0"?" selected":""}>${en?"Standard":"Standart"}</option>
+     <option value="1"${r.roleLevel==="1"?" selected":""}>${en?"Manager":"Yönetici"}</option>
      <option value="2"${r.roleLevel==="2"?" selected":""}>Admin</option>`
-   :`<option value="0"${r.roleLevel==="0"?" selected":""}>Standart</option>
-     <option value="1"${r.roleLevel==="1"?" selected":""}>Yönetici</option>${r.roleLevel==="2"?'<option value="2" selected>Admin</option>':''}`;
+   :`<option value="0"${r.roleLevel==="0"?" selected":""}>${en?"Standard":"Standart"}</option>
+     <option value="1"${r.roleLevel==="1"?" selected":""}>${en?"Manager":"Yönetici"}</option>${r.roleLevel==="2"?'<option value="2" selected>Admin</option>':''}`;
   const delBtn=(!curIsAdmin||isRootAdmin)
    ?''
-   :(isSelf?'<span style="font-size:11px;color:#777;margin-left:4px">(Aktif)</span>':`<button type="button" class="rm" style="padding:4px 8px;font-size:11px;margin-left:4px" onclick="adminDeleteRow('${esc(r.u)}')">Sil</button>`);
+   :(isSelf?`<span style="font-size:11px;color:#777;margin-left:4px">${en?"(Active)":"(Aktif)"}</span>`:`<button type="button" class="rm" style="padding:4px 8px;font-size:11px;margin-left:4px" onclick="adminDeleteRow('${esc(r.u)}')">${en?"Delete":"Sil"}</button>`);
   return `<tr data-u="${esc(r.u)}"${isPendingRow?' style="background:#fffbeb"':targetIsAdmin?' style="background:#f8fafc"':''}>
    <td>${idx+1}</td>
-   <td style="font-weight:600;padding:0 8px">${esc(r.u)}${targetIsAdmin?' <span style="display:inline-block;background:#1f5fa8;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">🛡️ Admin</span>':''}${isPendingRow?' <span style="display:inline-block;background:#f59e0b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">Onay Bekliyor</span>':''}</td>
-   <td><input type="text" data-f="name" style="width:140px" value="${esc(r.name)}" title="${!curIsAdmin?"Ad Soyad bilgisini yalnız Admin düzenleyebilir":""}"${disIdentity}></td>
-   <td><input type="email" data-f="email" style="width:170px" value="${esc(r.email)}" title="${!curIsAdmin?"E-Posta bilgisini yalnız Admin düzenleyebilir":""}"${disIdentity}></td>
+   <td style="font-weight:600;padding:0 8px">${esc(r.u)}${targetIsAdmin?' <span style="display:inline-block;background:#1f5fa8;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">🛡️ Admin</span>':''}${isPendingRow?` <span style="display:inline-block;background:#f59e0b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">${en?"Pending Approval":"Onay Bekliyor"}</span>`:''}</td>
+   <td><input type="text" data-f="name" style="width:140px" value="${esc(r.name)}" title="${!curIsAdmin?(en?"Only Admin can edit Full Name":"Ad Soyad bilgisini yalnız Admin düzenleyebilir"):""}"${disIdentity}></td>
+   <td><input type="email" data-f="email" style="width:170px" value="${esc(r.email)}" title="${!curIsAdmin?(en?"Only Admin can edit E-Mail":"E-Posta bilgisini yalnız Admin düzenleyebilir"):""}"${disIdentity}></td>
    <td>
     <input type="text" id="${safeOrgId}" data-f="orgs" style="width:95px" value="${esc(r.orgs||"*")}" oninput="onUserOrgsChanged(this)"${disPerm}>
-    <button type="button" style="padding:3px 7px;font-size:11px" onclick="openOrgPicker('${safeOrgId}','${esc(r.u)}')"${disPerm}>Projeler</button>
+    <button type="button" style="padding:3px 7px;font-size:11px" onclick="openOrgPicker('${safeOrgId}','${esc(r.u)}')"${disPerm}>${en?"Projects":"Projeler"}</button>
    </td>
    <td>
     <select data-f="userType"${disPerm}>
-     <option value="0"${r.userType!=="1"?" selected":""}>Operasyon</option>
-     <option value="1"${r.userType==="1"?" selected":""}>Müşteri</option>
+     <option value="0"${r.userType!=="1"?" selected":""}>${en?"Operations":"Operasyon"}</option>
+     <option value="1"${r.userType==="1"?" selected":""}>${en?"Customer":"Müşteri"}</option>
     </select>
    </td>
    <td>
     <input type="text" id="${safeTabId}" data-f="tabs" style="width:85px" value="${esc(r.tabs||"*")}" title="${esc(formatTabsShort(r.tabs))}"${disPerm}>
-    <button type="button" style="padding:3px 7px;font-size:11px" onclick="openTabPicker('${safeTabId}','${esc(r.u)}')"${disPerm}>Sekmeler</button>
+    <button type="button" style="padding:3px 7px;font-size:11px" onclick="openTabPicker('${safeTabId}','${esc(r.u)}')"${disPerm}>${en?"Tabs":"Sekmeler"}</button>
    </td>
    <td>
     <select data-f="admin"${disPerm}>${roleOptions}</select>
    </td>
    <td>${pwdCell}</td>
-   <td><input type="text" data-f="pwd" style="width:95px" placeholder="${lockRow?"Korumalı":"Değişmeyecek"}"${disRow}></td>
+   <td><input type="text" data-f="pwd" style="width:95px" placeholder="${lockRow?(en?"Protected":"Korumalı"):(en?"Unchanged":"Değişmeyecek")}"${disRow}></td>
    <td>
-    ${lockRow?'<span style="font-size:11px;color:#64748b">🔒 Korumalı</span>':`<button type="button" class="p" style="padding:4px 9px;font-size:11px" onclick="adminSaveRow(this)">${isPendingRow?"Onayla & Kaydet":"Kaydet"}</button>`}
+    ${lockRow?`<span style="font-size:11px;color:#64748b">🔒 ${en?"Protected":"Korumalı"}</span>`:`<button type="button" class="p" style="padding:4px 9px;font-size:11px" onclick="adminSaveRow(this)">${isPendingRow?(en?"Approve & Save":"Onayla & Kaydet"):(en?"Save":"Kaydet")}</button>`}
     ${delBtn}
    </td>
   </tr>`;
@@ -5970,7 +6065,7 @@ function scheduleDraftSave(){
    if(d.totalRows>0){
     localStorage.setItem(draftKey(),JSON.stringify(d));
     const h=$("draftSavedHint");
-    if(h)h.textContent="💾 Taslak kaydedildi ("+d.totalRows+" satır • "+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})+")";
+    if(h)h.textContent=(isEn()?"💾 Draft saved (":"💾 Taslak kaydedildi (")+d.totalRows+(isEn()?" rows • ":" satır • ")+new Date().toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})+")";
    }else{
     localStorage.removeItem(draftKey());
     const h=$("draftSavedHint");
@@ -5988,7 +6083,7 @@ function checkSavedDraft(){
   if(!raw){banner.style.display="none";return;}
   const d=JSON.parse(raw);
   if(!d||!d.totalRows){banner.style.display="none";return;}
-  $("draftBannerText").textContent=`💾 Önceki çalışmanıza ait kaydedilmiş taslak bulundu (${d.totalRows} satır • ${d.savedAt||""}). Devam etmek ister misiniz?`;
+  $("draftBannerText").textContent=isEn()?`💾 Saved draft found from your previous session (${d.totalRows} rows • ${d.savedAt||""}). Would you like to resume?`:`💾 Önceki çalışmanıza ait kaydedilmiş taslak bulundu (${d.totalRows} satır • ${d.savedAt||""}). Devam etmek ister misiniz?`;
   banner.style.display="flex";
  }catch(e){banner.style.display="none";}
 }
@@ -6014,7 +6109,7 @@ function restoreDraft(){
   if(d.tab&&TABS.includes(d.tab)&&isTabAllowed(d.tab))showTab(d.tab);
   DRAFT_RESTORING=false;
   $("draftBanner").style.display="none";
-  $("draftSavedHint").textContent="💾 Taslak geri yüklendi ("+d.totalRows+" satır)";
+  $("draftSavedHint").textContent=(isEn()?"💾 Draft restored (":"💾 Taslak geri yüklendi (")+d.totalRows+(isEn()?" rows)":" satır)");
  }catch(e){
   DRAFT_RESTORING=false;
   $("draftBanner").style.display="none";
