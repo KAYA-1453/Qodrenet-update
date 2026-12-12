@@ -162,6 +162,15 @@ select{max-width:210px}
 .st-wait{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
 .st-ok{background:#dcfce7;color:#166534;border:1px solid #4ade80}
 .st-no{background:#fee2e2;color:#991b1b;border:1px solid #f87171}
+.st-online{display:inline-flex;align-items:center;gap:4px;background:#dcfce7;color:#15803d;border:1px solid #4ade80;padding:1px 7px;border-radius:10px;font-size:10px;font-weight:700;margin-left:5px;vertical-align:middle}
+.st-online-dot{width:6px;height:6px;border-radius:50%;background:#16a34a;display:inline-block}
+.st-passive-badge{display:inline-block;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px;font-weight:600}
+.acc-sel-act{background:#ecfdf5;color:#166534;border-color:#86efac;font-weight:600}
+.acc-sel-pas{background:#fef2f2;color:#991b1b;border-color:#fca5a5;font-weight:600}
+body.dark .st-online{background:#052e16;color:#86efac;border-color:#16a34a}
+body.dark .st-passive-badge{background:#450a0a;color:#fca5a5;border-color:#991b1b}
+body.dark .acc-sel-act{background:#052e16!important;color:#86efac!important;border-color:#16a34a!important}
+body.dark .acc-sel-pas{background:#450a0a!important;color:#fca5a5!important;border-color:#991b1b!important}
 .adm-add{background:#f7f9fc;border:1px solid #d2dce8;border-radius:6px;padding:10px;margin-bottom:12px}
 .adm-add h4{margin:0 0 8px;color:#1f5fa8;font-size:13px}
 .adm-grid{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
@@ -1165,6 +1174,7 @@ select{max-width:210px}
   <div class="bar">
    <button onclick="loadAdminUsers()">🔄 Kullanıcıları Yenile</button>
    <button id="btnPendFilter" onclick="togglePendingFilter()">⏳ Onay Bekleyenler (<span id="pendCnt">0</span>)</button>
+   <button id="btnPasFilter" onclick="togglePassiveFilter()">⛔ Pasifler (<span id="pasCnt">0</span>)</button>
    <button onclick="exportAdminUsers()">📥 Kullanıcıları İndir (.xlsx)</button>
    <button onclick="loadDefault(true)">🔥 Firebase Listelerini Yenile</button>
    <button id="btnLocalLk" style="display:none" onclick="$('lf').click()">📂 Yerel Lookup Yükle</button>
@@ -1183,6 +1193,8 @@ select{max-width:210px}
       <th>Kullanıcı Tipi</th>
       <th>Yetkili Sekmeler</th>
       <th>Yetki Seviyesi</th>
+      <th>Durum</th>
+      <th>Son Giriş</th>
       <th>Mevcut Şifre</th>
       <th>Yeni Şifre</th>
       <th>İşlemler</th>
@@ -2200,7 +2212,12 @@ const UI_TEXT_EN={
  "(Sadece BÜYÜK İngilizce harf: A-Z)":"(UPPERCASE English letters only: A-Z)",
  "Kullanıcı adınızı ve sistemde kayıtlı":"Enter your username and registered",
  "E-Posta Adresinizi":"E-Mail Address",
- "girin. Yeni otomatik şifreniz mail adresinize gönderilecektir.":"A new auto-generated password will be sent to your e-mail address."
+ "girin. Yeni otomatik şifreniz mail adresinize gönderilecektir.":"A new auto-generated password will be sent to your e-mail address.",
+ "Durum":"Status",
+ "Son Giriş":"Last Login",
+ "Aktif":"Active",
+ "Pasif":"Passive",
+ "⛔ Pasifler (":"⛔ Passive ("
 };
 
 const UI_TEXT_TR=Object.fromEntries(Object.entries(UI_TEXT_EN).map(([k,v])=>[v,k]));
@@ -3085,8 +3102,81 @@ async function clearOldAdminLogs(){
 }
 
 
-/* ---------- Firebase Canlı (Real-Time SSE) Senkronizasyon Motoru ---------- */
-const FB_STREAMS={art:null,cmp:null,req:null};
+/* ---------- Firebase Canlı (Real-Time SSE) Senkronizasyon & Çevrimiçi Durum Motoru ---------- */
+const FB_STREAMS={art:null,cmp:null,req:null,usr:null};
+let PRESENCE_TIMER=null;
+const ONLINE_WINDOW_MS=120000; // Son 2 dakika içinde kalp atışı varsa sistemde çevrimiçi ("Aktif")
+
+function isUserOnlineNow(rec){
+ if(!rec)return false;
+ if(rec.u===CUR_USER&&STARTED)return true;
+ const ls=Number(rec.lastSeen)||0;
+ return ls>0&&(Date.now()-ls)<=ONLINE_WINDOW_MS;
+}
+
+function formatLastLogin(rec){
+ if(!rec)return "-";
+ const ts=Number(rec.lastLoginTs)||0;
+ if(ts>0){
+  try{return new Date(ts).toLocaleString("tr-TR");}catch(e){}
+ }
+ if(rec.lastLoginStr)return String(rec.lastLoginStr);
+ return isEn()?"Never":"Hiç giriş yok";
+}
+
+async function sendUserHeartbeat(isLoginEvent){
+ if(!hasFb()||!CUR_USER)return;
+ const ts=Date.now();
+ const dateStr=new Date(ts).toLocaleString("tr-TR");
+ const patch={lastSeen:ts,online:true};
+ if(isLoginEvent){
+  patch.lastLoginTs=ts;
+  patch.lastLoginStr=dateStr;
+ }
+ try{
+  await fbPatch(`users/${fbEnc(CUR_USER)}`,patch);
+ }catch(e){}
+}
+
+function startUserPresence(){
+ stopUserPresence();
+ if(!hasFb()||!CUR_USER)return;
+ sendUserHeartbeat(false);
+ PRESENCE_TIMER=setInterval(()=>{
+  if(CUR_USER&&STARTED)sendUserHeartbeat(false);
+ },45000);
+}
+
+function stopUserPresence(){
+ if(PRESENCE_TIMER){
+  clearInterval(PRESENCE_TIMER);
+  PRESENCE_TIMER=null;
+ }
+}
+
+async function markUserOfflineOnLogout(u){
+ if(!hasFb()||!u)return;
+ try{
+  await fbPatch(`users/${fbEnc(u)}`,{lastSeen:0,online:false});
+ }catch(e){}
+}
+
+function openUsersPresenceStream(){
+ closeFbStream("usr");
+ if(!hasFb()||!CAN_MANAGE_LK||typeof EventSource==="undefined")return;
+ const url=`${FB_URL()}/users.json`;
+ try{
+  const es=new EventSource(url);
+  FB_STREAMS.usr=es;
+  let first=true;
+  const onUsrEvt=()=>{
+   if(first){first=false;return;}
+   if(CUR_TAB==="adm"&&CUR_ADM_SUBTAB==="list")loadAdminUsers();
+  };
+  es.addEventListener("put",onUsrEvt);
+  es.addEventListener("patch",onUsrEvt);
+ }catch(e){}
+}
 let FB_STREAM_ORG="", FB_IDB_SYNC_TIMER=null;
 
 function closeFbStream(key){
@@ -3099,6 +3189,7 @@ function stopAllFbStreams(){
  closeFbStream("art");
  closeFbStream("cmp");
  closeFbStream("req");
+ closeFbStream("usr");
  FB_STREAM_ORG="";
  const b=$("liveSyncBadge");
  if(b)b.style.display="none";
@@ -3228,6 +3319,7 @@ function startFirebaseLiveSync(){
   flashLiveBadge();
  }
  if(CAN_MANAGE_LK&&!FB_STREAMS.req)openAdminRequestsStream();
+ if(CAN_MANAGE_LK&&!FB_STREAMS.usr)openUsersPresenceStream();
 }
 
 
@@ -4862,6 +4954,7 @@ function startApp(auth){
  STARTED=true;loadDefault(false);
  resetWorkspace();
  checkSavedDraft();
+ startUserPresence();
  logUserActivity("GIRIS",CUR_TAB,"Portala giriş yapıldı");
 }
 async function callAuthApi(payload){
@@ -4897,7 +4990,11 @@ async function fetchUsersList(){
      const userType=parseUserType(uObj.userType,orgs);
      const tabs=String(uObj.tabs??"*").trim()||"*";
      const roleLevel=parseRoleLevel(perm,k);
-     const rec={u:k,p:rawP,orgs,perm,roleLevel,admin:roleLevel==="1"||roleLevel==="2",name,email,userType,tabs};
+     const active=(k.toLowerCase()==="admin")?true:(uObj.active===false||String(uObj.active).toLowerCase()==="false"||String(uObj.active)==="0"?false:true);
+     const lastLoginTs=Number(uObj.lastLoginTs)||0;
+     const lastLoginStr=String(uObj.lastLoginStr??"").trim();
+     const lastSeen=Number(uObj.lastSeen)||0;
+     const rec={u:k,p:rawP,orgs,perm,roleLevel,admin:roleLevel==="1"||roleLevel==="2",name,email,userType,tabs,active,lastLoginTs,lastLoginStr,lastSeen};
      list.push(rec);
      map.set(k,rec);
     });
@@ -4937,7 +5034,9 @@ async function fetchUsersList(){
   const userType=parseUserType(rawType,orgs);
   const tabs=rawTabs||"*";
   const roleLevel=parseRoleLevel(perm,k);
-  const rec={u:k,p:rawP,orgs,perm,roleLevel,admin:roleLevel==="1"||roleLevel==="2",name,email,userType,tabs};
+  const rawAct=String(r[8]??"").trim().toUpperCase();
+  const active=(k.toLowerCase()==="admin")?true:!(rawAct==="0"||rawAct==="PASIF"||rawAct==="PASSIVE"||rawAct==="FALSE");
+  const rec={u:k,p:rawP,orgs,perm,roleLevel,admin:roleLevel==="1"||roleLevel==="2",name,email,userType,tabs,active,lastLoginTs:0,lastLoginStr:"",lastSeen:0};
   list.push(rec);
   map.set(k,rec);
  });
@@ -5424,6 +5523,11 @@ let TAB_PICK_TARGET_ID="", TAB_PICK_INITIAL="";
 
 function togglePendingFilter(){
  ONLY_PENDING=!ONLY_PENDING;
+ if(ONLY_PENDING){
+  ONLY_PASSIVE=false;
+  const bPas=$("btnPasFilter");
+  if(bPas){bPas.style.background="";bPas.style.borderColor="";bPas.style.fontWeight="";}
+ }
  const btn=$("btnPendFilter");
  if(btn){
   btn.classList.toggle("p",ONLY_PENDING);
@@ -5458,8 +5562,8 @@ function exportAdminUsers(){
  if(!ADMIN_USERS.length){$("msg_adm").textContent="İndirilecek kullanıcı yok.";return;}
  const canSeePwd=isAdminRole();
  const head=canSeePwd
-  ?["KULLANICI_ADI","AD_SOYAD","E_POSTA","YETKILI_PROJELER","KULLANICI_TIPI","YETKILI_SEKMELER","YETKI_SEVIYESI","SIFRE"]
-  :["KULLANICI_ADI","AD_SOYAD","E_POSTA","YETKILI_PROJELER","KULLANICI_TIPI","YETKILI_SEKMELER","YETKI_SEVIYESI"];
+  ?["KULLANICI_ADI","AD_SOYAD","E_POSTA","YETKILI_PROJELER","KULLANICI_TIPI","YETKILI_SEKMELER","YETKI_SEVIYESI","DURUM","SON_GIRIS","SIFRE"]
+  :["KULLANICI_ADI","AD_SOYAD","E_POSTA","YETKILI_PROJELER","KULLANICI_TIPI","YETKILI_SEKMELER","YETKI_SEVIYESI","DURUM","SON_GIRIS"];
  const roleLabel=lvl=>lvl==="2"?"Admin":(lvl==="1"?"Yönetici":"Standart");
  const data=ADMIN_USERS.map(r=>{
   const base=[
@@ -5469,7 +5573,9 @@ function exportAdminUsers(){
    r.orgs||"*",
    r.userType==="1"?"Müşteri":"Operasyon",
    r.tabs||"*",
-   roleLabel(r.roleLevel)
+   roleLabel(r.roleLevel),
+   r.active===false?"Pasif":"Aktif",
+   formatLastLogin(r)
   ];
   if(canSeePwd)base.push(r.p);
   return base;
@@ -5504,14 +5610,33 @@ function formatTabsShort(raw){
  if(!s||s==="*")return "Tümü (*)";
  return s.split(/[,|]+/).map(x=>x.trim()).filter(Boolean).map(k=>NM[k]||k).join(", ");
 }
+let ONLY_PASSIVE=false;
+function togglePassiveFilter(){
+ ONLY_PASSIVE=!ONLY_PASSIVE;
+ if(ONLY_PASSIVE)ONLY_PENDING=false;
+ const bPas=$("btnPasFilter"),bPend=$("btnPendFilter");
+ if(bPas){
+  bPas.style.background=ONLY_PASSIVE?"#fee2e2":"";
+  bPas.style.borderColor=ONLY_PASSIVE?"#dc2626":"";
+  bPas.style.fontWeight=ONLY_PASSIVE?"700":"";
+ }
+ if(bPend){bPend.style.background="";bPend.style.borderColor="";bPend.style.fontWeight="";}
+ renderAdminUsers();
+}
+
 function renderAdminUsers(){
  const q=($("admSearch").value||"").trim().toLowerCase();
  const pendTotal=ADMIN_USERS.filter(r=>String(r.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR").length;
+ const pasTotal=ADMIN_USERS.filter(r=>r.active===false).length;
  const pendEl=$("pendCnt");
  if(pendEl)pendEl.textContent=pendTotal;
+ const pasEl=$("pasCnt");
+ if(pasEl)pasEl.textContent=pasTotal;
  const filtered=ADMIN_USERS.filter(r=>{
   const isPend=String(r.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR";
+  const isPas=r.active===false;
   if(ONLY_PENDING&&!isPend)return false;
+  if(ONLY_PASSIVE&&!isPas)return false;
   return !q||
    r.u.toLowerCase().includes(q)||
    r.name.toLowerCase().includes(q)||
@@ -5547,12 +5672,23 @@ function renderAdminUsers(){
      <option value="2"${r.roleLevel==="2"?" selected":""}>Admin</option>`
    :`<option value="0"${r.roleLevel==="0"?" selected":""}>${en?"Standard":"Standart"}</option>
      <option value="1"${r.roleLevel==="1"?" selected":""}>${en?"Manager":"Yönetici"}</option>${r.roleLevel==="2"?'<option value="2" selected>Admin</option>':''}`;
+  const isUserActive=r.active!==false;
+  const isOnline=isUserOnlineNow(r);
+  const onlineBadge=isOnline?`<span class="st-online" title="${en?"Currently online in the portal":"Şu an sistemde çevrimiçi"}"><span class="st-online-dot"></span>${en?"Active":"Aktif"}</span>`:'';
+  const passiveBadge=!isUserActive?`<span class="st-passive-badge">${en?"Passive":"Pasif"}</span>`:'';
+  const lockStatus=isRootAdmin||isSelf||(targetIsAdmin&&!curIsAdmin);
+  const disStatus=lockStatus?" disabled":"";
+  const statusSelect=`<select data-f="active" class="${isUserActive?"acc-sel-act":"acc-sel-pas"}" onchange="this.className=this.value==='1'?'acc-sel-act':'acc-sel-pas'"${disStatus}>
+     <option value="1"${isUserActive?" selected":""}>${en?"Active":"Aktif"}</option>
+     <option value="0"${!isUserActive?" selected":""}>${en?"Passive":"Pasif"}</option>
+    </select>`;
+  const lastLoginTxt=formatLastLogin(r);
   const delBtn=(!curIsAdmin||isRootAdmin)
    ?''
-   :(isSelf?`<span style="font-size:11px;color:#777;margin-left:4px">${en?"(Active)":"(Aktif)"}</span>`:`<button type="button" class="rm" style="padding:4px 8px;font-size:11px;margin-left:4px" onclick="adminDeleteRow('${esc(r.u)}')">${en?"Delete":"Sil"}</button>`);
-  return `<tr data-u="${esc(r.u)}"${isPendingRow?' style="background:#fffbeb"':targetIsAdmin?' style="background:#f8fafc"':''}>
+   :(isSelf?'':`<button type="button" class="rm" style="padding:4px 8px;font-size:11px;margin-left:4px" onclick="adminDeleteRow('${esc(r.u)}')">${en?"Delete":"Sil"}</button>`);
+  return `<tr data-u="${esc(r.u)}"${!isUserActive?' style="opacity:.78;background:#fef2f2"':(isPendingRow?' style="background:#fffbeb"':targetIsAdmin?' style="background:#f8fafc"':'')}>
    <td>${idx+1}</td>
-   <td style="font-weight:600;padding:0 8px">${esc(r.u)}${targetIsAdmin?' <span style="display:inline-block;background:#1f5fa8;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">🛡️ Admin</span>':''}${isPendingRow?` <span style="display:inline-block;background:#f59e0b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">${en?"Pending Approval":"Onay Bekliyor"}</span>`:''}</td>
+   <td style="font-weight:600;padding:0 8px">${esc(r.u)}${onlineBadge}${passiveBadge}${targetIsAdmin?' <span style="display:inline-block;background:#1f5fa8;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">🛡️ Admin</span>':''}${isPendingRow?` <span style="display:inline-block;background:#f59e0b;color:#fff;font-size:10px;padding:1px 6px;border-radius:8px;margin-left:4px">${en?"Pending Approval":"Onay Bekliyor"}</span>`:''}</td>
    <td><input type="text" data-f="name" style="width:140px" value="${esc(r.name)}" title="${!curIsAdmin?(en?"Only Admin can edit Full Name":"Ad Soyad bilgisini yalnız Admin düzenleyebilir"):""}"${disIdentity}></td>
    <td><input type="email" data-f="email" style="width:170px" value="${esc(r.email)}" title="${!curIsAdmin?(en?"Only Admin can edit E-Mail":"E-Posta bilgisini yalnız Admin düzenleyebilir"):""}"${disIdentity}></td>
    <td>
@@ -5572,6 +5708,8 @@ function renderAdminUsers(){
    <td>
     <select data-f="admin"${disPerm}>${roleOptions}</select>
    </td>
+   <td>${statusSelect}</td>
+   <td style="font-size:11px;color:#475569;padding:0 8px;font-variant-numeric:tabular-nums">${esc(lastLoginTxt)}</td>
    <td>${pwdCell}</td>
    <td><input type="text" data-f="pwd" style="width:95px" placeholder="${lockRow?(en?"Protected":"Korumalı"):(en?"Unchanged":"Değişmeyecek")}"${disRow}></td>
    <td>
@@ -5619,7 +5757,7 @@ async function adminAddUser(e){
   const finalPwd=password||genP;
   if(hasFb()){
    await fbPut(`users/${fbEnc(username)}`,{
-    p:finalPwd,orgs,roleLevel:admin,name,email,userType,tabs
+    p:finalPwd,orgs,roleLevel:admin,name,email,userType,tabs,active:true
    });
   }
   let mailMsg="";
@@ -5667,6 +5805,8 @@ async function adminSaveRow(btn){
   $("msg_adm").textContent=`Bu e-posta adresi (${email}) sistemde "${dupMailEdit.u}" kullanıcısına tanımlı. Bir mail yalnızca bir kullanıcıya ait olabilir.`;
   return;
  }
+ const activeSel=tr.querySelector('[data-f="active"]');
+ const isActive=(username.toLowerCase()==="admin"||username===CUR_USER)?true:(activeSel?activeSel.value==="1":true);
  const newPassword=tr.querySelector('[data-f="pwd"]').value.trim();
  const wasPending=prevRec&&String(prevRec.orgs||"").trim().toUpperCase()==="ONAY_BEKLIYOR";
  const nowApproved=wasPending&&orgs.trim().toUpperCase()!=="ONAY_BEKLIYOR";
@@ -5674,7 +5814,8 @@ async function adminSaveRow(btn){
  btn.disabled=true;btn.textContent="Kaydediliyor...";
  try{
   if(hasFb()){
-   const patch={name,email:email.toLowerCase(),orgs,userType,tabs,roleLevel:admin};
+   const patch={name,email:email.toLowerCase(),orgs,userType,tabs,roleLevel:admin,active:isActive};
+   if(!isActive){patch.lastSeen=0;patch.online=false;}
    if(newPassword)patch.p=newPassword;
    else if(prevRec&&prevRec.p)patch.p=prevRec.p;
    await fbPatch(`users/${fbEnc(username)}`,patch);
@@ -6065,12 +6206,19 @@ async function doLogin(e){
   const {map}=await fetchUsersList();
   if(map.has(u)&&map.get(u).p===p){
    const infoU=map.get(u);
-   const auth={u,orgs:infoU.orgs,roleLevel:infoU.roleLevel,admin:infoU.admin,name:infoU.name,email:infoU.email,userType:infoU.userType,tabs:infoU.tabs};
+   if(infoU.active===false){
+    $("lerr").textContent=isEn()
+     ?"This account has been deactivated by an administrator. Please contact your manager."
+     :"Hesabınız yönetici tarafından pasife alınmıştır. Lütfen operasyon yöneticisi ile iletişime geçin.";
+    return;
+   }
+   const auth={u,orgs:infoU.orgs,roleLevel:infoU.roleLevel,admin:infoU.admin,name:infoU.name,email:infoU.email,userType:infoU.userType,tabs:infoU.tabs,active:true};
    sessionStorage.setItem(AUTH_KEY,JSON.stringify(auth));
    $("lp").value="";
    startApp(auth);
+   sendUserHeartbeat(true);
   }else{
-   $("lerr").textContent="Kullanıcı adı veya şifre hatalı.";
+   $("lerr").textContent=isEn()?"Invalid username or password.":"Kullanıcı adı veya şifre hatalı.";
   }
  }catch(err){
   $("lerr").textContent=typeof err==="string"?err:"Kullanıcı listesi okunamadı.";
@@ -6079,7 +6227,10 @@ async function doLogin(e){
  }
 }
 function doLogout(){
+ const prevUser=CUR_USER;
+ stopUserPresence();
  stopAllFbStreams();
+ if(prevUser)markUserOfflineOnLogout(prevUser);
  sessionStorage.removeItem(AUTH_KEY);
  ALL_ORG_CATALOG=null;CUR_USER="";CUR_NAME="";CUR_EMAIL="";CUR_ORGS_RAW="";CUR_USER_TYPE="0";CUR_TABS_RAW="*";CUR_ROLE_LEVEL="0";ALLOWED_ORGS=null;ALLOWED_TABS=null;CAN_MANAGE_LK=false;
  updateUserTag();
@@ -6233,6 +6384,9 @@ function setTheme(mode,persist=true){
 }
 
 setTheme(CUR_THEME,false);
+setInterval(()=>{
+ if(STARTED&&CUR_TAB==="adm"&&CUR_ADM_SUBTAB==="list"&&CAN_MANAGE_LK)renderAdminUsers();
+},20000);
 try{const saved=JSON.parse(sessionStorage.getItem(AUTH_KEY)||"null");if(saved&&saved.u)startApp(saved);}catch(e){}
 setTheme(CUR_THEME,false);
 </script>
