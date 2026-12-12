@@ -1082,6 +1082,47 @@ select{max-width:210px}
   </div>
   <div id="fbMigStatus" style="font-size:12px;color:#166534;margin-top:6px;white-space:pre-line"></div>
  </div>
+ <div id="admLogPanel" style="display:none;background:#f8fafc;border:1px solid #cbd5e1;border-left:4px solid #1f5fa8;border-radius:6px;padding:10px;margin-bottom:12px">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+   <div>
+    <h4 style="margin:0 0 2px;color:#1f5fa8;font-size:13px">📊 Kullanım &amp; İşlem Log Kayıtları (Sadece Admin)</h4>
+    <div style="font-size:11px;color:#475569">Hangi kullanıcının, hangi saatte, hangi proje ve sekmede hangi işlemi yaptığını anlık izleyin ve raporlayın.</div>
+   </div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+    <input id="logSearch" type="text" style="width:165px;font-size:12px;padding:4px 7px" placeholder="Kullanıcı, proje, sekme ara..." oninput="renderAdminLogs()">
+    <select id="logActFilter" style="font-size:12px;padding:4px 6px" onchange="renderAdminLogs()">
+     <option value="">Tüm İşlemler</option>
+     <option value="GIRIS">Giriş Yapıldı</option>
+     <option value="SEKME_ACILIS">Sekme Görüntüleme</option>
+     <option value="DOSYA_INDIR_TXT">Dosya İndirme (.txt)</option>
+     <option value="DOSYA_INDIR_XLSX">Excel İndirme (.xlsx)</option>
+     <option value="EXCEL_YUKLE">Excel/CSV Yükleme</option>
+    </select>
+    <input id="logDateFilter" type="date" style="font-size:12px;padding:3px 6px" title="Tarihe göre filtrele" onchange="renderAdminLogs()">
+    <button type="button" style="font-size:12px;padding:4px 9px" onclick="loadAdminLogs()">🔄 Yenile</button>
+    <button type="button" style="font-size:12px;padding:4px 9px" onclick="exportAdminLogs()">📥 Logları İndir (.xlsx)</button>
+    <button type="button" class="rm" style="font-size:12px;padding:4px 9px" onclick="clearOldAdminLogs()">🗑️ 30 Günden Eskileri Sil</button>
+   </div>
+  </div>
+  <div id="logSummaryBar" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;font-size:11px"></div>
+  <div class="wrap" style="max-height:260px;background:#fff">
+   <table class="adm-tbl" style="width:100%">
+    <thead>
+     <tr>
+      <th>#</th>
+      <th>Tarih / Saat</th>
+      <th>Kullanıcı</th>
+      <th>Proje</th>
+      <th>Sekme (Ekran)</th>
+      <th>İşlem</th>
+      <th>Detay</th>
+     </tr>
+    </thead>
+    <tbody id="tb_adm_logs"></tbody>
+   </table>
+  </div>
+  <div id="admLogStatus" style="font-size:11px;color:#475569;margin-top:5px"></div>
+ </div>
  <div class="bar">
   <button onclick="loadAdminUsers()">🔄 Kullanıcıları Yenile</button>
   <button id="btnPendFilter" onclick="togglePendingFilter()">⏳ Onay Bekleyenler (<span id="pendCnt">0</span>)</button>
@@ -2027,7 +2068,8 @@ function showTab(t){
   if(b)b.classList.toggle("on",x===t);
   if(p)p.classList.toggle("on",x===t);
  });
- if(t==="adm"&&CAN_MANAGE_LK){loadAdminUsers();loadAdminRequests();}
+ if(t==="adm"&&CAN_MANAGE_LK){loadAdminUsers();loadAdminRequests();if(isAdminRole())loadAdminLogs();}
+ else if(STARTED&&CUR_USER&&TABS.includes(t)){logUserActivity("SEKME_ACILIS",t,"Sekme görüntülendi");}
 }
 
 function tip(c,t){const a=[c.tr];
@@ -2303,6 +2345,184 @@ async function fbDelete(path){
  if(!res.ok)throw new Error("Firebase silme hatası (HTTP "+res.status+")");
  return true;
 }
+
+/* ---------- Kullanıcı Aktivite & Kullanım Loglama Sistemi (Firebase logs) ---------- */
+let LAST_TAB_LOG_SIG="", LAST_TAB_LOG_TS=0;
+let ADMIN_LOGS=[];
+
+function getTabDisplayName(t){
+ if(!t)return "-";
+ if(t==="adm")return "👥 Kullanıcı Yönetimi";
+ const org=String(curOrg()||"").trim().toUpperCase();
+ let lbl=TAB_LABELS[t]||NM[t]||t;
+ if((useAppmFormat()||usePgebFormat())&&STD_TABS.includes(t)&&org)lbl+=` (${org})`;
+ return `${lbl} [${t}]`;
+}
+
+async function logUserActivity(actionCode,tabCode,detailText){
+ if(!hasFb()||!CUR_USER)return;
+ const org=String(curOrg()||"-").trim().toUpperCase()||"-";
+ const tCode=tabCode||CUR_TAB||"-";
+ // Aynı proje + aynı sekme görüntülemesini 20 saniye içinde tekrar yazma (spam önleme)
+ if(actionCode==="SEKME_ACILIS"){
+  const sig=`${CUR_USER}|${org}|${tCode}`;
+  if(sig===LAST_TAB_LOG_SIG&&(Date.now()-LAST_TAB_LOG_TS)<20000)return;
+  LAST_TAB_LOG_SIG=sig;
+  LAST_TAB_LOG_TS=Date.now();
+ }
+ const ts=Date.now();
+ const d=new Date(ts);
+ const isoDay=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+ const logId=`${ts}_${fbEnc(CUR_USER)}_${Math.random().toString(36).slice(2,6)}`;
+ const entry={
+  id:logId,
+  ts,
+  day:isoDay,
+  dateStr:d.toLocaleString("tr-TR"),
+  user:CUR_USER,
+  name:CUR_NAME||CUR_USER,
+  role:isAdminRole()?"Admin":(CAN_MANAGE_LK?"Yönetici":(isCustomerMode()?"Müşteri":"Operasyon")),
+  org,
+  tab:tCode,
+  tabName:getTabDisplayName(tCode),
+  action:actionCode,
+  detail:String(detailText||"").slice(0,220)
+ };
+ try{
+  await fbPut(`logs/${logId}`,entry);
+ }catch(e){
+  // Log yazımı kullanıcı akışını kesinlikle bloklamaz
+ }
+}
+
+function logActionBadge(act){
+ const map={
+  GIRIS:['Giriş Yapıldı','#dcfce7','#166534'],
+  SEKME_ACILIS:['Sekme Görüntüleme','#e0f2fe','#075985'],
+  DOSYA_INDIR_TXT:['.TXT İndirildi','#fef3c7','#92400e'],
+  DOSYA_INDIR_XLSX:['Excel İndirildi','#fef3c7','#92400e'],
+  EXCEL_YUKLE:['Excel/CSV Yüklendi','#f3e8ff','#6b21a8']
+ };
+ const [txt,bg,fg]=map[act]||[act,'#f1f5f9','#334155'];
+ return `<span style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:10px;font-weight:600;background:${bg};color:${fg}">${esc(txt)}</span>`;
+}
+
+async function loadAdminLogs(){
+ if(!isAdminRole())return;
+ const st=$("admLogStatus"),tbL=$("tb_adm_logs");
+ if(st)st.textContent="⏳ Log kayıtları yükleniyor...";
+ try{
+  const raw=await fbGet("logs",18000);
+  const arr=(raw&&typeof raw==="object")?Object.values(raw).filter(x=>x&&typeof x==="object"):[];
+  arr.sort((a,b)=>(Number(b.ts)||0)-(Number(a.ts)||0));
+  ADMIN_LOGS=arr;
+  renderAdminLogs();
+ }catch(err){
+  if(st)st.textContent="❌ Log kayıtları okunamadı: "+(err.message||err);
+  if(tbL)tbL.innerHTML="";
+ }
+}
+
+function getFilteredAdminLogs(){
+ const q=($("logSearch")?.value||"").trim().toLowerCase();
+ const act=($("logActFilter")?.value||"").trim();
+ const day=($("logDateFilter")?.value||"").trim();
+ return ADMIN_LOGS.filter(r=>{
+  if(act&&r.action!==act)return false;
+  if(day&&r.day!==day)return false;
+  if(!q)return true;
+  return String(r.user||"").toLowerCase().includes(q)||
+   String(r.name||"").toLowerCase().includes(q)||
+   String(r.org||"").toLowerCase().includes(q)||
+   String(r.tab||"").toLowerCase().includes(q)||
+   String(r.tabName||"").toLowerCase().includes(q)||
+   String(r.detail||"").toLowerCase().includes(q);
+ });
+}
+
+function renderAdminLogs(){
+ if(!isAdminRole())return;
+ const tbL=$("tb_adm_logs"),st=$("admLogStatus"),sumBar=$("logSummaryBar");
+ if(!tbL)return;
+ const list=getFilteredAdminLogs();
+ const shown=list.slice(0,500);
+ if(sumBar){
+  const uSet=new Set(list.map(x=>x.user).filter(Boolean));
+  const oSet=new Set(list.map(x=>x.org).filter(x=>x&&x!=="-"));
+  const dlCnt=list.filter(x=>x.action==="DOSYA_INDIR_TXT"||x.action==="DOSYA_INDIR_XLSX").length;
+  sumBar.innerHTML=`
+   <span class="sum-badge">Toplam Kayıt: ${list.length}</span>
+   <span class="sum-badge">Aktif Kullanıcı: ${uSet.size}</span>
+   <span class="sum-badge">Kullanılan Proje: ${oSet.size}</span>
+   <span class="sum-badge">Dosya İndirme: ${dlCnt}</span>
+  `;
+ }
+ if(!shown.length){
+  tbL.innerHTML='<tr><td colspan="7" style="text-align:center;color:#64748b;padding:12px">Seçili filtrelere uygun log kaydı bulunamadı.</td></tr>';
+  if(st)st.textContent="";
+  return;
+ }
+ tbL.innerHTML=shown.map((r,i)=>`<tr>
+  <td>${i+1}</td>
+  <td style="font-variant-numeric:tabular-nums">${esc(r.dateStr||"")}</td>
+  <td><b>${esc(r.user||"")}</b>${r.name&&r.name!==r.user?" ("+esc(r.name)+")":""}</td>
+  <td><span style="font-weight:600;color:#1f5fa8">${esc(r.org||"-")}</span></td>
+  <td>${esc(r.tabName||r.tab||"-")}</td>
+  <td>${logActionBadge(r.action)}</td>
+  <td style="color:#475569">${esc(r.detail||"-")}</td>
+ </tr>`).join("");
+ if(st)st.textContent=list.length>500?`Not: Performans için en güncel 500 kayıt gösteriliyor (Toplam ${list.length} kayıt; tamamını Excel olarak indirebilirsiniz).`:`Gösterilen kayıt: ${shown.length}`;
+}
+
+function exportAdminLogs(){
+ if(!isAdminRole())return;
+ const list=getFilteredAdminLogs();
+ if(!list.length){alert("Dışa aktarılacak log kaydı bulunamadı.");return;}
+ const head=["TARIH_SAAT","KULLANICI_ADI","AD_SOYAD","ROL","PROJE","SEKME_KODU","SEKME_ADI","ISLEM","DETAY"];
+ const data=list.map(r=>[
+  r.dateStr||"",
+  r.user||"",
+  r.name||"",
+  r.role||"",
+  r.org||"",
+  r.tab||"",
+  r.tabName||"",
+  r.action||"",
+  r.detail||""
+ ]);
+ const dt=new Date();
+ const stamp=""+dt.getFullYear()+pad(dt.getMonth()+1)+pad(dt.getDate())+"_"+pad(dt.getHours())+pad(dt.getMinutes());
+ if(typeof XLSX!=="undefined"){
+  const ws=XLSX.utils.aoa_to_sheet([head,...data].map(r=>r.map(x=>({t:"s",v:String(x??"")}))));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Kullanim_Loglari");
+  XLSX.writeFile(wb,`WMS_Kullanim_Loglari_${stamp}.xlsx`);
+ }else{
+  const lines=[head,...data].map(r=>r.join(";"));
+  saveBlob(new Blob([lines.join("
+")+"
+"],{type:"text/csv;charset=utf-8"}),`WMS_Kullanim_Loglari_${stamp}.csv`);
+ }
+}
+
+async function clearOldAdminLogs(){
+ if(!isAdminRole())return;
+ const cutoff=Date.now()-(30*24*60*60*1000);
+ const oldItems=ADMIN_LOGS.filter(x=>(Number(x.ts)||0)>0&&(Number(x.ts)||0)<cutoff);
+ if(!oldItems.length){alert("30 günden eski log kaydı bulunmuyor.");return;}
+ if(!confirm(`30 günden eski ${oldItems.length} adet log kaydı Firebase'den kalıcı olarak silinecek. Onaylıyor musunuz?`))return;
+ const st=$("admLogStatus");
+ if(st)st.textContent=`⏳ ${oldItems.length} eski log kaydı temizleniyor...`;
+ try{
+  const patch={};
+  oldItems.forEach(it=>{if(it.id)patch[it.id]=null;});
+  await fbPatch("logs",patch);
+  await loadAdminLogs();
+  if(st)st.textContent=`✅ ${oldItems.length} eski log kaydı silindi.`;
+ }catch(err){
+  if(st)st.textContent="❌ Temizleme hatası: "+(err.message||err);
+ }
+}
+
 
 /* ---------- Firebase Canlı (Real-Time SSE) Senkronizasyon Motoru ---------- */
 const FB_STREAMS={art:null,cmp:null,req:null};
@@ -3301,6 +3521,7 @@ async function importExcel(t,inp){const file=inp.files[0];inp.value="";if(!file)
    addRow(t,v);add++;});
   renum(t);
   ok.textContent=`${add} ${unit} eklendi.`+(miss.length?`\nDosyada bulunamayan kolonlar: ${miss.join(", ")}`:"");
+  logUserActivity("EXCEL_YUKLE",t,`${file.name} (${add} ${unit} eklendi)`);
   return;
  }
  const byKey=new Map();
@@ -3313,6 +3534,7 @@ async function importExcel(t,inp){const file=inp.files[0];inp.value="";if(!file)
   else{addRow(t,v);add++;}});
  renum(t);
  ok.textContent=`${add} ${unit} eklendi, ${upd} ${unit} güncellendi.`+(miss.length?`\nDosyada bulunamayan kolonlar: ${miss.join(", ")}`:"");
+ logUserActivity("EXCEL_YUKLE",t,`${file.name} (${add} eklendi, ${upd} güncellendi)`);
  if(dups.length)m.textContent=`Dosyada tekrar eden ${unit} kodları (ilk satır alındı):\n`+dups.join("\n");}
 
 function applyFirst(t){const m=$("msg_"+t),ok=$("ok_"+t);m.textContent="";ok.textContent="";
@@ -3869,6 +4091,7 @@ function download(t,fmt){const m=$("msg_"+t),ok=$("ok_"+t),wm=$("wm_"+t);m.textC
   XLSX.writeFile(wb,base+".xlsx");
  }
  ok.textContent=`${rows.length} satır indirildi (${NM[t]}, proje ${curOrg()}).`;
+ logUserActivity(fmt==="txt"?"DOSYA_INDIR_TXT":"DOSYA_INDIR_XLSX",t,`${base}.${fmt} (${rows.length} satır)`);
  scheduleDraftSave();
  if(t==="p5"||t==="p7"||t==="bm1"||t==="bm2"||t==="bl1"||t==="bl2"||t==="bc1"||t==="bc2"||t==="rt1"||t==="rt2"||t==="sf1"||t==="sf2"||t==="sm2"||t==="sm3"){
   syncNewLookupToDrive(t,rows);
@@ -4017,6 +4240,8 @@ function applyPerms(){
  if(tabAdm)tabAdm.style.display=CAN_MANAGE_LK?"":"none";
  const fbPanel=$("fbMigPanel");
  if(fbPanel)fbPanel.style.display=isAdminRole()?"block":"none";
+ const logPanel=$("admLogPanel");
+ if(logPanel)logPanel.style.display=isAdminRole()?"block":"none";
  const btnLoc=$("btnLocalLk");
  if(btnLoc)btnLoc.style.display=isAdminRole()?"":"none";
  const showReqBtn=!!CUR_USER && ALLOWED_ORGS!==null;
@@ -4072,6 +4297,7 @@ function startApp(auth){
  STARTED=true;loadDefault(false);
  resetWorkspace();
  checkSavedDraft();
+ logUserActivity("GIRIS",CUR_TAB,"Portala giriş yapıldı");
 }
 async function callAuthApi(payload){
  const api=(AUTH_API_URL||"").trim();
