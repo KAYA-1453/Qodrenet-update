@@ -2498,9 +2498,7 @@ function exportAdminLogs(){
   XLSX.writeFile(wb,`WMS_Kullanim_Loglari_${stamp}.xlsx`);
  }else{
   const lines=[head,...data].map(r=>r.join(";"));
-  saveBlob(new Blob([lines.join("
-")+"
-"],{type:"text/csv;charset=utf-8"}),`WMS_Kullanim_Loglari_${stamp}.csv`);
+  saveBlob(new Blob([lines.join("\r\n")+"\r\n"],{type:"text/csv;charset=utf-8"}),`WMS_Kullanim_Loglari_${stamp}.csv`);
  }
 }
 
