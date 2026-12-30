@@ -5134,18 +5134,18 @@ async function doRegister(e){
   if(dupMail)throw `Bu e-posta adresi (${email}) sistemde "${dupMail.u}" kullanıcısına tanımlı. Her e-posta adresi yalnızca bir kullanıcı için kullanılabilir.`;
 
   btn.textContent="Kaydediliyor...";
-  let mailMsg="";
-  try{
-   const data=await callAuthApi({action:"register",username,name,email,note,selfRegister:true});
-   mailMsg=data.message||"";
-  }catch(apiErr){console.warn("Apps Script mail/kayıt uyarısı:",apiErr);}
+  const chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+  let tp="";for(let i=0;i<8;i++)tp+=chars.charAt(Math.floor(Math.random()*chars.length));
   if(hasFb()){
-   const chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
-   let tp="";for(let i=0;i<8;i++)tp+=chars.charAt(Math.floor(Math.random()*chars.length));
    await fbPut(`users/${fbEnc(username)}`,{
-    p:tp,orgs:"ONAY_BEKLIYOR",roleLevel:"0",name,email,userType:"1",tabs:"p9,p6",note
+    p:tp,orgs:"ONAY_BEKLIYOR",roleLevel:"0",name,email,userType:"1",tabs:"p9,p6",note,active:true
    });
   }
+  let mailMsg="";
+  try{
+   const data=await callAuthApi({action:"register",username,name,email,note,password:tp,selfRegister:true});
+   mailMsg=data.message||"";
+  }catch(apiErr){console.warn("Apps Script mail/kayıt uyarısı:",apiErr);}
   REG_USERS_CACHE=null;
   $("lu").value=username;$("lp").value="";
   $("gok").textContent=mailMsg||"Kaydınız oluşturuldu! Yönetici proje ve sekme yetkinizi onayladıktan sonra giriş yapabilirsiniz.";
@@ -5443,7 +5443,16 @@ async function handleAdminRequest(reqId,approve){
      }
     }
     if(hasFb()){
-     await fbPatch(`users/${fbEnc(uRec.u)}`,{orgs:mergedOrgs,tabs:mergedTabs});
+     await fbPatch(`users/${fbEnc(uRec.u)}`,{
+      name:uRec.name,
+      email:String(uRec.email||"").toLowerCase(),
+      orgs:mergedOrgs,
+      tabs:mergedTabs,
+      userType:uRec.userType||"1",
+      roleLevel:uRec.roleLevel||"0",
+      active:true,
+      p:uRec.p||""
+     });
     }
     try{
      await callAuthApi({
@@ -5459,6 +5468,16 @@ async function handleAdminRequest(reqId,approve){
       notifyApproved:true
      });
     }catch(e){}
+   }else if(hasFb()&&req.username){
+    await fbPatch(`users/${fbEnc(req.username)}`,{
+     name:req.name||req.username,
+     email:String(req.email||"").toLowerCase(),
+     orgs:req.reqOrgs||"*",
+     tabs:req.reqTabs||"*",
+     userType:"1",
+     roleLevel:"0",
+     active:true
+    });
    }
   }
   if(hasFb()){
@@ -5765,8 +5784,10 @@ async function adminAddUser(e){
    const data=await callAuthApi({action:"register",username,name,email,orgs,userType,tabs,admin,password:finalPwd,sendMail});
    if(data&&data.message)mailMsg=data.message;
   }catch(apiErr){}
+  REG_USERS_CACHE=null;
   $("au_u").value="";$("au_n").value="";$("au_e").value="";$("au_o").value="*";$("au_s").value="*";$("au_p").value="";
-  $("ok_adm").textContent=mailMsg||`Kullanıcı (${username}) Firebase'e eklendi (Şifre: ${finalPwd}).`;
+  const fbAddNote=hasFb()?" (Firebase'e kaydedildi)":"";
+  $("ok_adm").textContent=(mailMsg||`Kullanıcı (${username}) eklendi (Şifre: ${finalPwd}).`)+fbAddNote;
   showAdmSubTab("list");
  }catch(err){
   $("msg_adm").textContent=typeof err==="string"?err:"Kullanıcı eklenemedi.";
@@ -5825,8 +5846,10 @@ async function adminSaveRow(btn){
    const data=await callAuthApi({action:"adminUpdateUser",username,name,email,orgs,userType,tabs,admin,newPassword,notifyApproved:nowApproved});
    if(data&&data.message)msg=data.message;
   }catch(apiErr){}
+  REG_USERS_CACHE=null;
   tr.querySelector('[data-f="pwd"]').value="";
-  $("ok_adm").textContent=msg;
+  const fbSaveNote=hasFb()?(nowApproved?" (Firebase'e onaylanıp kaydedildi)":" (Firebase'de güncellendi)"):"";
+  $("ok_adm").textContent=msg+fbSaveNote;
   if(username===CUR_USER){
    CUR_NAME=name;CUR_EMAIL=email;CUR_ORGS_RAW=orgs;CUR_USER_TYPE=userType;CUR_TABS_RAW=tabs;
    CUR_ROLE_LEVEL=parseRoleLevel(admin,username);
